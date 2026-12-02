@@ -1,37 +1,31 @@
-import { useEffect, useState } from 'react'
-import { APP_NAME } from '@shared/app-info.js'
-
-const STATUS_TEXT = {
-  disconnected: 'League client not running',
-  connecting: 'Connecting to League client…',
-  connected: 'Connected to League client',
-}
-
-function useConnectionStatus() {
-  const [status, setStatus] = useState('disconnected')
-  useEffect(() => {
-    let active = true
-    // Subscribe before fetching so a change between the two is not missed.
-    const unsubscribe = window.api.onConnectionStatusChange((next) => setStatus(next))
-    window.api.getConnectionStatus().then((current) => {
-      if (active) setStatus(current)
-    })
-    return () => {
-      active = false
-      unsubscribe()
-    }
-  }, [])
-  return status
-}
+import { useState } from 'react'
+import Sidebar from '@/components/Sidebar.jsx'
+import { useConnectionStatus, useSettings } from '@/lib/hooks.js'
+import HomePage from '@/pages/HomePage.jsx'
+import SettingsPage from '@/pages/SettingsPage.jsx'
 
 export default function App() {
+  const [page, setPage] = useState('home')
   const status = useConnectionStatus()
+  const { settings, update } = useSettings()
+
+  // Render nothing until settings load (a few ms) so the sidebar does not jump from expanded to
+  // collapsed on startup.
+  if (!settings) return <div className="h-screen bg-slate-950" />
+
   return (
-    <main className="flex h-screen flex-col items-center justify-center gap-2 bg-slate-900 text-slate-100">
-      <h1 className="text-2xl font-semibold">{APP_NAME}</h1>
-      <p className="text-sm text-slate-400" data-status={status}>
-        {STATUS_TEXT[status] ?? status}
-      </p>
-    </main>
+    <div className="flex h-screen bg-slate-950 text-slate-100">
+      <Sidebar
+        page={page}
+        onNavigate={setPage}
+        collapsed={settings.sidebarCollapsed}
+        onToggle={() => update({ sidebarCollapsed: !settings.sidebarCollapsed })}
+        status={status}
+      />
+      <main className="min-w-0 flex-1 overflow-y-auto">
+        {page === 'home' && <HomePage status={status} summoner={null} phase={null} />}
+        {page === 'settings' && <SettingsPage settings={settings} onSave={update} />}
+      </main>
+    </div>
   )
 }

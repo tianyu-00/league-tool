@@ -31,11 +31,11 @@ phase), and has a settings page whose values are stored on disk and used by the 
      `/lol-summoner/v1/current-summoner`); on `disconnected` reset summoner and phase to null.
    - Normalise LCU data into the snapshot shape here; raw LCU objects do not leave the service.
    - Test: snapshot updates from connect, events and disconnect (fake connection + fake client).
-4. IPC + preload: replace `lcu:status` / `lcu:status-changed` with `client:state` (invoke) and
+4. [partly done: settings IPC] IPC + preload: replace `lcu:status` / `lcu:status-changed` with `client:state` (invoke) and
    `client:state-changed` (push), carrying the whole snapshot; `settings:get` and
    `settings:update`. Preload exposes `getClientState`, `onClientStateChange`, `getSettings`,
    `updateSettings`. Validate `settings:update` input in main, never trust the renderer.
-5. Renderer shell:
+5. [done, Home shows empty summoner/phase until steps 3–4] Renderer shell:
    - Layout: fixed-width navigation sidebar on the left, full-height; main content fills the rest
      on the right and scrolls on its own. Tailwind only. Pages: Home and Settings, with disabled
      placeholders for later milestones (Match history). Page switching is plain React state; no

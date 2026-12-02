@@ -1,5 +1,6 @@
 import { app, BrowserWindow, ipcMain } from 'electron'
 import { IPC } from '@shared/ipc-channels.js'
+import { SettingsValidationError } from './settings/store.js'
 
 /** @typedef {import('./services/index.js').Services} Services */
 
@@ -16,6 +17,18 @@ export function registerIpc(services) {
   services.connection.onStatusChange((status) => {
     for (const win of BrowserWindow.getAllWindows()) {
       win.webContents.send(IPC.LCU_STATUS_CHANGED, status)
+    }
+  })
+
+  ipcMain.handle(IPC.SETTINGS_GET, () => services.settings.get())
+  // Errors thrown across IPC reach the renderer as a flattened string, so validation problems
+  // are returned as data instead.
+  ipcMain.handle(IPC.SETTINGS_UPDATE, async (_event, patch) => {
+    try {
+      return { ok: true, settings: await services.settings.update(patch) }
+    } catch (error) {
+      if (error instanceof SettingsValidationError) return { ok: false, issues: error.issues }
+      return { ok: false, issues: ['Could not save settings.'] }
     }
   })
 }

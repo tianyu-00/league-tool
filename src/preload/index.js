@@ -21,6 +21,15 @@ const api = {
     ipcRenderer.on(IPC.LCU_STATUS_CHANGED, listener)
     return () => ipcRenderer.removeListener(IPC.LCU_STATUS_CHANGED, listener)
   },
+
+  /** @returns {Promise<{ installDir: string | null, regionOverride: string | null, sidebarCollapsed: boolean }>} */
+  getSettings: () => ipcRenderer.invoke(IPC.SETTINGS_GET),
+
+  /**
+   * @param {object} patch  Validated in main; unknown keys or bad values are rejected.
+   * @returns {Promise<{ ok: true, settings: object } | { ok: false, issues: string[] }>}
+   */
+  updateSettings: (patch) => ipcRenderer.invoke(IPC.SETTINGS_UPDATE, patch),
 }
 
 contextBridge.exposeInMainWorld('api', api)

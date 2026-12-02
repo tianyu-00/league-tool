@@ -8,4 +8,8 @@ export const IPC = Object.freeze({
   LCU_STATUS: 'lcu:status',
   /** main -> renderer push, same payload as LCU_STATUS */
   LCU_STATUS_CHANGED: 'lcu:status-changed',
+  /** invoke -> Settings */
+  SETTINGS_GET: 'settings:get',
+  /** invoke(patch) -> { ok: true, settings } | { ok: false, issues: string[] } */
+  SETTINGS_UPDATE: 'settings:update',
 })

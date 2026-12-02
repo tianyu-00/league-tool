@@ -12,8 +12,8 @@ Work top to bottom. Details for the active item live in PLAN.md.
 
 ## M2 — Basic UI shell
 
-- [ ] App layout and navigation
-- [ ] Connection status indicator
+- [x] App layout and navigation
+- [x] Connection status indicator
 - [ ] Current summoner and gameflow phase display
 - [ ] Settings storage (region override, preferences)
 

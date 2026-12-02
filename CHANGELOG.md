@@ -13,6 +13,10 @@ All notable changes to this project are documented here. The format follows
   before saving and written atomically.
 - Settings service (`get`, `update`, `onChange`), loaded from the app data folder at startup.
   A configured install directory is checked first when looking for the League client.
+- App shell: collapsible left sidebar (Home, Settings, Match history placeholder) with the
+  connection indicator, content on the right. The collapsed state is saved.
+- Settings page: League install folder and region override, saved through `settings:get` /
+  `settings:update` IPC. Invalid input is rejected in the main process and shown inline.
 
 ## [0.2.0] - 2026-12-02
 

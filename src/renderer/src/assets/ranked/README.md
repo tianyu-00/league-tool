@@ -13,5 +13,6 @@ square so their relative sizes match the client. To update after new emblem art,
 
 Small flat tier icons (wings around a coloured gem) from the same plugin's `ranked-mini-crests`
 folder (`.../images/ranked-mini-crests/<tier>.svg`). Original SVGs, unmodified; 1–3 KB each and
-sharp at any size, so they suit small spots such as lists and inline text. TFT variants
+sharp at any size, so they suit small spots such as lists and inline text. Includes
+`unranked.svg`; the full emblems have no unranked version. TFT variants
 (`<tier>_tft.svg`) exist upstream but are not included.

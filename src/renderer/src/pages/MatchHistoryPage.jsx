@@ -227,7 +227,7 @@ export default function MatchHistoryPage({ status, loggedIn, initialPuuid = null
 
 function Shell({ children }) {
   return (
-    <section className="mx-auto max-w-3xl space-y-6 p-8">
+    <section className="mx-auto w-full max-w-[120rem] space-y-6 p-8">
       <h1 className="text-2xl font-semibold">Match history</h1>
       {children}
     </section>

@@ -15,6 +15,7 @@
  * @property {number} cs
  * @property {number} gold
  * @property {number} damageToChampions
+ * @property {number} visionScore
  * @property {(number | null)[]} items
  * @property {(number | null)[]} spells
  * @property {number[]} augments

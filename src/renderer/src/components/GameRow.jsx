@@ -52,7 +52,7 @@ export default function GameRow({ game, puuid, onOpenPlayer }) {
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        className="flex w-full flex-wrap items-center gap-x-5 gap-y-3 px-4 py-3 text-left hover:bg-raised/40 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none focus-visible:ring-inset"
+        className="flex w-full flex-wrap items-center justify-between gap-x-5 gap-y-3 px-4 py-3 text-left hover:bg-raised/40 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none focus-visible:ring-inset"
       >
         <div className="w-28 shrink-0">
           <p className={`text-sm font-semibold ${result.tone}`}>{result.label}</p>
@@ -134,7 +134,23 @@ export default function GameRow({ game, puuid, onOpenPlayer }) {
           </p>
         </div>
 
-        <div className="flex min-w-0 flex-1 items-center gap-1">
+        {/* Extra stats on wide windows. */}
+        <dl className="hidden w-32 shrink-0 text-xs tabular-nums lg:block">
+          <div className="flex justify-between gap-2">
+            <dt className="text-fg-subtle">Damage</dt>
+            <dd className="text-fg-soft">{compact(me.damageToChampions)}</dd>
+          </div>
+          <div className="flex justify-between gap-2">
+            <dt className="text-fg-subtle">Gold</dt>
+            <dd className="text-fg-soft">{compact(me.gold)}</dd>
+          </div>
+          <div className="flex justify-between gap-2">
+            <dt className="text-fg-subtle">Vision</dt>
+            <dd className="text-fg-soft">{me.visionScore}</dd>
+          </div>
+        </dl>
+
+        <div className="flex min-w-0 items-center gap-1">
           {me.items.map((id, i) => (
             <GameIcon
               key={i}
@@ -148,7 +164,7 @@ export default function GameRow({ game, puuid, onOpenPlayer }) {
 
         <svg
           viewBox="0 0 24 24"
-          className={`ml-auto size-4 shrink-0 text-fg-subtle transition-transform ${open ? 'rotate-180' : ''}`}
+          className={`size-4 shrink-0 text-fg-subtle transition-transform ${open ? 'rotate-180' : ''}`}
           fill="none"
           stroke="currentColor"
           strokeWidth="2"

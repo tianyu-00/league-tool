@@ -19,6 +19,8 @@ All notable changes to this project are documented here. The format follows
 - Home: "Recent games" shows the player's last 5 games with items, expandable like on the Match
   history page; clicking a player in a game opens their history there.
 - Game detail: both teams' tables use the same column widths, so they line up.
+- Pages use much more of wide windows (up to 120rem instead of 48rem). Game rows spread their
+  blocks across the width and, on wide windows, also show damage, gold and vision.
 - Ranked records show only wins when the client reports 0 losses, which it does for other
   players below Master, instead of a misleading 100% win rate.
 

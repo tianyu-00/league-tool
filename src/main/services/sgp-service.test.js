@@ -15,7 +15,14 @@ const HISTORY = {
   games: [
     {
       metadata: { match_id: 'EUW1_1', product: 'lol' },
-      json: { gameId: 1, queueId: 420, gameCreation: 1700000000000, gameDuration: 1800, mapId: 11 },
+      json: {
+        gameId: 1,
+        queueId: 420,
+        gameCreation: 1700000000000,
+        gameDuration: 1800,
+        mapId: 11,
+        participants: [],
+      },
     },
   ],
 }

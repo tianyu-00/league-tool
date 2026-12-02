@@ -19,7 +19,7 @@ Own region only (see `docs/sgp.md`).
    - Paging: pages do not overlap; past the end the response is `{ games: [] }`, so "Load more"
      stops when a page comes back short.
    - Icons and names come from the game-data lists; names are in the client's language.
-1. `src/main/sgp`: extend the match history schema from the summary to full games: per game the
+1. [done] `src/main/sgp`: extend the match history schema from the summary to full games: per game the
    queue, start time, duration and both teams; per participant the fields from step 0. Zod at the
    boundary, normalised JSDoc types. Test with a trimmed real-shape fixture.
 2. Player lookup (`src/main/services/player-service.js`): parse and validate a Riot ID, resolve it

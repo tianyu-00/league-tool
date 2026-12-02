@@ -145,20 +145,21 @@ describe('SGP match history', () => {
     ],
   }
 
-  it('calls the platform edge with the RSO token and returns the summary shape', async () => {
+  it('calls the platform edge with the RSO token and returns normalised games', async () => {
     const { client, fetchImpl } = setup([json(RAW_HISTORY)])
     const page = await client.getMatchHistoryPage(PUUID, { start: 0, count: 1 })
-    expect(page).toEqual({
-      games: [
-        {
-          matchId: 'EUW1_42',
-          gameId: 42,
-          queueId: 420,
-          startedAt: 1700000000000,
-          durationSec: 1834,
-        },
-      ],
+    expect(page.games).toHaveLength(1)
+    expect(page.games[0]).toMatchObject({
+      matchId: 'EUW1_42',
+      gameId: 42,
+      queueId: 420,
+      gameMode: 'CLASSIC',
+      startedAt: 1700000000000,
+      durationSec: 1834,
+      teams: [],
     })
+    // Full participant normalisation is covered in schemas.test.js.
+    expect(page.games[0].participants[0]).toMatchObject({ puuid: PUUID, championId: 1, kills: 0 })
     const [url, init] = fetchImpl.mock.calls[0]
     expect(url).toBe(
       `https://euc1-red.pp.sgp.pvp.net/match-history-query/v1/products/lol/player/${PUUID}/SUMMARY?startIndex=0&count=1`,

@@ -68,6 +68,9 @@ platformId, queueId, seasonId, teams, tournamentCode`.
   `totalMinionsKilled`, `neutralMinionsKilled`, `goldEarned`, `totalDamageDealtToChampions`,
   `visionScore`, `item0`–`item6`, `summoner1Id`, `summoner2Id`, `perks`, `teamPosition`,
   `playerSubteamId` (Arena).
+- Summoner spells: Hextech ARAM (queue 2400) has no `summoner1Id`/`summoner2Id`; the spell ids are
+  in `spell1Id`/`spell2Id` instead (in Summoner's Rift data `spell1Casts` etc. are ability casts).
+  Augments: `playerAugment1`–`playerAugment6` (0 when unused; four per player in queue 2400).
 - `perks`: `{ statPerks, styles: [{ description: 'primaryStyle' | 'subStyle', style,
 selections: [{ perk, var1–3 }] }] }`. Modes without runes (e.g. queue 2400) report all zeros;
   `teamPosition` is `''` outside Summoner's Rift.

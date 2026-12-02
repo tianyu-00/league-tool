@@ -17,19 +17,69 @@
  */
 
 /**
- * One game in a match history page. Minimal for now; M4 adds participants and teams.
+ * Runes a player took. Null on the participant when the mode has none (all ids are 0).
  *
- * @typedef {Object} SgpMatchSummary
+ * @typedef {Object} SgpRunes
+ * @property {number} primaryStyle  e.g. 8000 (Precision).
+ * @property {number | null} keystone  First primary selection, e.g. 8010.
+ * @property {number | null} subStyle
+ */
+
+/**
+ * One player in a game.
+ *
+ * @typedef {Object} SgpParticipant
+ * @property {string} puuid
+ * @property {string} gameName  Riot ID name; '' if missing.
+ * @property {string} tagLine  Riot ID tag; '' if missing.
+ * @property {number} championId
+ * @property {string} championName  Riot's internal English key, e.g. `MonkeyKing`.
+ * @property {number} champLevel
+ * @property {number} teamId  100 or 200.
+ * @property {number | null} subteamId  Arena team; null outside Arena.
+ * @property {boolean} win
+ * @property {number} kills
+ * @property {number} deaths
+ * @property {number} assists
+ * @property {number} cs  Minions plus neutral monsters.
+ * @property {number} gold
+ * @property {number} damageToChampions
+ * @property {number} visionScore
+ * @property {(number | null)[]} items  7 slots (item0–item6); null for an empty slot.
+ * @property {(number | null)[]} spells  2 summoner spell ids; null if missing.
+ * @property {number[]} augments  Augment ids in modes that have them (Hextech ARAM, Arena);
+ *   empty otherwise.
+ * @property {SgpRunes | null} runes
+ * @property {string | null} position  `TOP`, `JUNGLE`, `MIDDLE`, `BOTTOM`, `UTILITY`; null outside
+ *   Summoner's Rift.
+ */
+
+/**
+ * @typedef {Object} SgpTeam
+ * @property {number} teamId
+ * @property {boolean} win
+ * @property {number[]} bans  Champion ids; empty without bans.
+ * @property {Record<string, number>} objectives  Kills per objective, e.g. `{ tower: 9 }`.
+ */
+
+/**
+ * One game in a match history page.
+ *
+ * @typedef {Object} SgpMatch
  * @property {string} matchId  e.g. `EUW1_7123456789`.
  * @property {number} gameId
  * @property {number} queueId
+ * @property {string} gameMode  e.g. `CLASSIC`, `ARAM`, `KIWI`.
+ * @property {number} mapId
  * @property {number} startedAt  ms since epoch (`gameCreation`).
  * @property {number} durationSec
+ * @property {SgpTeam[]} teams
+ * @property {SgpParticipant[]} participants
  */
 
 /**
  * @typedef {Object} SgpMatchHistoryPage
- * @property {SgpMatchSummary[]} games  Newest first.
+ * @property {SgpMatch[]} games  Newest first.
  */
 
 export {}

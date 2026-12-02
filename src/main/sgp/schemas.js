@@ -5,30 +5,167 @@ import { z } from 'zod'
 
 /** @typedef {import('./types.js').SgpSummoner} SgpSummoner */
 /** @typedef {import('./types.js').SgpMatchHistoryPage} SgpMatchHistoryPage */
+/** @typedef {import('./types.js').SgpParticipant} SgpParticipant */
+/** @typedef {import('./types.js').SgpRunes} SgpRunes */
 
-// match-history-query SUMMARY: { games: [{ metadata, json }] }. Only the fields M3 needs.
-const matchSchema = z.object({
-  metadata: z.object({ match_id: z.string().min(1) }),
-  json: z.object({
-    gameId: z.number().int(),
-    queueId: z.number().int(),
-    gameCreation: z.number(),
-    gameDuration: z.number().nonnegative(),
-  }),
-})
+// Lenient field types: a stat Riot leaves out or changes type becomes 0 / '' / false instead of
+// failing the whole page. Only identifiers and times are required.
+const num = z.number().catch(0)
+const str = z.string().catch('')
+const bool = z.boolean().catch(false)
+const id = (value) => (Number.isInteger(value) && value > 0 ? value : null)
 
-export const matchHistorySchema = z.object({ games: z.array(matchSchema) }).transform(
-  (raw) =>
-    /** @type {SgpMatchHistoryPage} */ ({
-      games: raw.games.map(({ metadata, json }) => ({
-        matchId: metadata.match_id,
-        gameId: json.gameId,
-        queueId: json.queueId,
-        startedAt: json.gameCreation,
-        durationSec: json.gameDuration,
-      })),
+const perksSchema = z
+  .object({
+    styles: z
+      .array(
+        z.object({
+          description: str,
+          style: num,
+          selections: z.array(z.object({ perk: num })).catch([]),
+        }),
+      )
+      .catch([]),
+  })
+  .catch({ styles: [] })
+
+/**
+ * @param {z.infer<typeof perksSchema>} perks
+ * @returns {SgpRunes | null}
+ */
+function normaliseRunes(perks) {
+  const primary = perks.styles.find((s) => s.description === 'primaryStyle')
+  const sub = perks.styles.find((s) => s.description === 'subStyle')
+  if (!primary || !id(primary.style)) return null // modes without runes report zeros
+  return {
+    primaryStyle: primary.style,
+    keystone: id(primary.selections[0]?.perk),
+    subStyle: id(sub?.style),
+  }
+}
+
+const participantSchema = z
+  .object({
+    // Lenient too: bots in co-op games may not carry a real puuid.
+    puuid: str,
+    riotIdGameName: str,
+    riotIdTagline: str,
+    championId: num,
+    championName: str,
+    champLevel: num,
+    teamId: num,
+    playerSubteamId: num,
+    win: bool,
+    kills: num,
+    deaths: num,
+    assists: num,
+    totalMinionsKilled: num,
+    neutralMinionsKilled: num,
+    goldEarned: num,
+    totalDamageDealtToChampions: num,
+    visionScore: num,
+    item0: num,
+    item1: num,
+    item2: num,
+    item3: num,
+    item4: num,
+    item5: num,
+    item6: num,
+    // Summoner's Rift games use summoner1Id/2Id; some modes (e.g. Hextech ARAM, queue 2400) only
+    // report spell1Id/2Id.
+    summoner1Id: num,
+    summoner2Id: num,
+    spell1Id: num,
+    spell2Id: num,
+    playerAugment1: num,
+    playerAugment2: num,
+    playerAugment3: num,
+    playerAugment4: num,
+    playerAugment5: num,
+    playerAugment6: num,
+    perks: perksSchema,
+    teamPosition: str,
+  })
+  .transform(
+    (p) =>
+      /** @type {SgpParticipant} */ ({
+        puuid: p.puuid,
+        gameName: p.riotIdGameName,
+        tagLine: p.riotIdTagline,
+        championId: p.championId,
+        championName: p.championName,
+        champLevel: p.champLevel,
+        teamId: p.teamId,
+        subteamId: id(p.playerSubteamId),
+        win: p.win,
+        kills: p.kills,
+        deaths: p.deaths,
+        assists: p.assists,
+        cs: p.totalMinionsKilled + p.neutralMinionsKilled,
+        gold: p.goldEarned,
+        damageToChampions: p.totalDamageDealtToChampions,
+        visionScore: p.visionScore,
+        items: [p.item0, p.item1, p.item2, p.item3, p.item4, p.item5, p.item6].map(id),
+        spells: [id(p.summoner1Id) ?? id(p.spell1Id), id(p.summoner2Id) ?? id(p.spell2Id)],
+        augments: [
+          p.playerAugment1,
+          p.playerAugment2,
+          p.playerAugment3,
+          p.playerAugment4,
+          p.playerAugment5,
+          p.playerAugment6,
+        ]
+          .map(id)
+          .filter((value) => value !== null),
+        runes: normaliseRunes(p.perks),
+        position: p.teamPosition || null,
+      }),
+  )
+
+const teamSchema = z
+  .object({
+    teamId: num,
+    win: bool,
+    bans: z.array(z.object({ championId: num })).catch([]),
+    objectives: z.record(z.string(), z.object({ kills: num }).catch({ kills: 0 })).catch({}),
+  })
+  .transform((t) => ({
+    teamId: t.teamId,
+    win: t.win,
+    bans: t.bans.map((b) => id(b.championId)).filter((v) => v !== null),
+    objectives: Object.fromEntries(Object.entries(t.objectives).map(([k, v]) => [k, v.kills])),
+  }))
+
+// match-history-query SUMMARY: { games: [{ metadata, json }] }.
+const matchSchema = z
+  .object({
+    metadata: z.object({ match_id: z.string().min(1) }),
+    json: z.object({
+      gameId: z.number().int(),
+      queueId: z.number().int(),
+      gameMode: str,
+      mapId: num,
+      gameCreation: z.number(),
+      gameDuration: z.number().nonnegative(),
+      teams: z.array(teamSchema).catch([]),
+      participants: z.array(participantSchema),
     }),
-)
+  })
+  .transform(({ metadata, json }) => ({
+    matchId: metadata.match_id,
+    gameId: json.gameId,
+    queueId: json.queueId,
+    gameMode: json.gameMode,
+    mapId: json.mapId,
+    startedAt: json.gameCreation,
+    durationSec: json.gameDuration,
+    teams: json.teams,
+    participants: json.participants,
+  }))
+
+export const matchHistorySchema = z
+  .object({ games: z.array(matchSchema) })
+  .transform((raw) => /** @type {SgpMatchHistoryPage} */ ({ games: raw.games }))
 
 // Unknown keys are stripped by z.object, so only what is listed here can leave this module.
 export const summonerSchema = z

@@ -72,7 +72,8 @@ export default function SettingsPage({ settings, onSave }) {
           </select>
         </Field>
 
-        <div className="flex items-center gap-4">
+        <div className="flex items-center justify-end gap-4">
+          {result?.ok && !dirty && <span className="text-sm text-emerald-400">Saved</span>}
           <button
             type="submit"
             disabled={!dirty || saving}
@@ -80,7 +81,6 @@ export default function SettingsPage({ settings, onSave }) {
           >
             {saving ? 'Saving…' : 'Save'}
           </button>
-          {result?.ok && !dirty && <span className="text-sm text-emerald-400">Saved</span>}
         </div>
 
         {result && !result.ok && (

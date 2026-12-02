@@ -64,6 +64,12 @@ All notable changes to this project are documented here. The format follows
   mapped to names in the client's language and to icons, loaded once and reloaded after a client
   restart.
 
+### Fixed
+
+- Requests to Riot that get no answer (dropped or stale connection, timeout) or a server error
+  (5xx) are retried once before showing an error; the cause is logged in the main process.
+- Errors loading a player or checking Riot's servers have a "Try again" button; before, only an
+  app restart recovered from them.
 ## [0.4.0] - 2026-12-02
 
 ### Added

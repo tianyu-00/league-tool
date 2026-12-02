@@ -35,6 +35,39 @@ export function parseRetryAfter(header, now = Date.now()) {
   return DEFAULT_RETRY_AFTER_MS
 }
 
+/**
+ * Failures worth one more try: no answer at all (a dropped or stale connection, a timeout) or a
+ * server error. 4xx answers, bad input and bad responses would fail the same way again.
+ *
+ * @param {unknown} error
+ */
+function isTransient(error) {
+  if (!(error instanceof SgpError)) return false
+  return (
+    error.code === 'NETWORK' ||
+    error.code === 'TIMEOUT' ||
+    (error.code === 'HTTP' && (error.status ?? 0) >= 500)
+  )
+}
+
+/**
+ * Short description of why a request failed, for the log: the error and the low-level code
+ * (e.g. ECONNRESET, UND_ERR_SOCKET) fetch wraps in its cause. Never includes tokens.
+ *
+ * @param {SgpError} error
+ */
+function describeFailure(error) {
+  /** @type {any} */
+  let cause = error.cause
+  const codes = []
+  while (cause && codes.length < 3) {
+    if (cause.code) codes.push(cause.code)
+    else if (cause.name && cause.name !== 'Error') codes.push(cause.name)
+    cause = cause.cause
+  }
+  return codes.length ? `${error.message} (${codes.join(' / ')})` : error.message
+}
+
 /** How long each endpoint's results are cached. */
 const TTL_MS = {
   summoner: 5 * 60_000,
@@ -44,7 +77,8 @@ const TTL_MS = {
 /**
  * Read-only HTTPS client for SGP. Every call goes cache -> token -> rate limiter -> fetch:
  * cached results are reused, the token provider handles 403 (refresh + one retry), the limiter
- * spaces requests per host and backs off after a 429. Bodies are validated with zod and returned
+ * spaces requests per host and backs off after a 429. A request that gets no answer or a 5xx is
+ * retried once after `retryDelayMs`. Bodies are validated with zod and returned
  * normalised. All failures are SgpErrors; messages never contain tokens.
  *
  * @param {{
@@ -54,6 +88,8 @@ const TTL_MS = {
  *   limiter?: import('./rate-limit.js').SgpRateLimiter,
  *   fetchImpl?: typeof fetch,
  *   timeoutMs?: number,
+ *   retryDelayMs?: number,
+ *   log?: (message: string) => void,
  * }} options
  */
 export function createSgpClient({
@@ -63,6 +99,8 @@ export function createSgpClient({
   limiter = createRateLimiter(),
   fetchImpl = fetch,
   timeoutMs = 10_000,
+  retryDelayMs = 500,
+  log = (message) => console.warn(message),
 }) {
   /**
    * @template T
@@ -74,11 +112,25 @@ export function createSgpClient({
   function call(endpoint, path, schema) {
     const { baseUrl, token: kind } = resolveEndpoint(endpoint, getRegion())
     // The token is not part of the key: the cache is cleared whenever the account changes.
-    return cache.getOrLoad(`${baseUrl}${path}`, TTL_MS[endpoint] ?? 60_000, () =>
+    const attempt = () =>
       tokens.withToken(kind, (token) =>
         limiter.schedule(baseUrl, () => fetchOnce(endpoint, baseUrl, path, schema, token)),
-      ),
-    )
+      )
+    return cache.getOrLoad(`${baseUrl}${path}`, TTL_MS[endpoint] ?? 60_000, async () => {
+      try {
+        return await attempt()
+      } catch (error) {
+        if (!isTransient(error)) throw error
+        log(`${describeFailure(/** @type {SgpError} */ (error))}; retrying once`)
+        await new Promise((resolve) => setTimeout(resolve, retryDelayMs))
+        try {
+          return await attempt()
+        } catch (again) {
+          if (again instanceof SgpError) log(`${describeFailure(again)}; giving up`)
+          throw again
+        }
+      }
+    })
   }
 
   /**

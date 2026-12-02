@@ -201,9 +201,16 @@ export default function MatchHistoryPage({
       </form>
 
       {sgp.state === 'error' ? (
-        <Empty>{sgp.error}</Empty>
+        // The login check failed; checking again re-runs it and, once it passes, loads the player.
+        <Empty>
+          <p className="mb-3">{sgp.error}</p>
+          <TryAgain onClick={() => window.api.checkSgp()} />
+        </Empty>
       ) : playerError ? (
-        <Empty>{playerError}</Empty>
+        <Empty>
+          <p className="mb-3">{playerError}</p>
+          <TryAgain onClick={() => loadPlayer(initialPuuid ?? undefined)} />
+        </Empty>
       ) : (
         <>
           <PlayerCard
@@ -250,13 +257,7 @@ export default function MatchHistoryPage({
               {pageError && (
                 <div className="flex items-center justify-between gap-4 rounded-lg border border-line bg-surface px-4 py-3 text-sm">
                   <span className="text-danger">{pageError}</span>
-                  <button
-                    type="button"
-                    onClick={() => player && loadPage(player.puuid, games.length)}
-                    className="h-8 rounded-md border border-line-strong px-3 text-xs font-medium text-fg-soft hover:bg-raised hover:text-fg"
-                  >
-                    Try again
-                  </button>
+                  <TryAgain onClick={() => player && loadPage(player.puuid, games.length)} />
                 </div>
               )}
 
@@ -290,6 +291,19 @@ function Empty({ children }) {
     <div className="rounded-lg border border-dashed border-line-strong p-8 text-center text-fg-muted">
       {children}
     </div>
+  )
+}
+
+/** @param {{ onClick: () => void }} props */
+function TryAgain({ onClick }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="h-8 shrink-0 rounded-md border border-line-strong px-3 text-xs font-medium text-fg-soft hover:bg-raised hover:text-fg focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+    >
+      Try again
+    </button>
   )
 }
 

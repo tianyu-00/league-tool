@@ -49,7 +49,14 @@ function setup(responses) {
   let region = REGION
   // No spacing between requests so the tests stay fast; the limiter has its own tests.
   const limiter = createRateLimiter({ minIntervalMs: 0 })
-  const client = createSgpClient({ tokens, getRegion: () => region, fetchImpl, limiter })
+  const client = createSgpClient({
+    tokens,
+    getRegion: () => region,
+    fetchImpl,
+    limiter,
+    retryDelayMs: 0,
+    log: () => {},
+  })
   return { client, fetchImpl, fetchToken, setRegion: (r) => (region = r) }
 }
 
@@ -110,11 +117,29 @@ describe('SGP client', () => {
     await expect(client.getSummoner(PUUID)).rejects.toMatchObject({ code: 'INVALID_RESPONSE' })
   })
 
-  it('maps network failures and timeouts', async () => {
-    const timeout = Object.assign(new Error('timed out'), { name: 'TimeoutError' })
-    const { client } = setup([new TypeError('fetch failed'), timeout])
+  it('maps network failures and timeouts (after one retry each)', async () => {
+    const timeout = () => Object.assign(new Error('timed out'), { name: 'TimeoutError' })
+    const failed = () => new TypeError('fetch failed')
+    const { client, fetchImpl } = setup([failed(), failed(), timeout(), timeout()])
     await expect(client.getSummoner(PUUID)).rejects.toMatchObject({ code: 'NETWORK' })
     await expect(client.getSummoner(PUUID)).rejects.toMatchObject({ code: 'TIMEOUT' })
+    expect(fetchImpl).toHaveBeenCalledTimes(4)
+  })
+
+  it('retries once when there is no answer or a 5xx, but not on a 4xx', async () => {
+    const { client, fetchImpl } = setup([
+      new TypeError('fetch failed'),
+      json(RAW_SUMMONER),
+      text('oops', 500),
+      json(RAW_SUMMONER),
+      text('nope', 404),
+    ])
+    await expect(client.getSummoner(PUUID)).resolves.toMatchObject({ puuid: PUUID })
+    client.clearCache()
+    await expect(client.getSummoner(PUUID)).resolves.toMatchObject({ puuid: PUUID })
+    client.clearCache()
+    await expect(client.getSummoner(PUUID)).rejects.toMatchObject({ code: 'HTTP', status: 404 })
+    expect(fetchImpl).toHaveBeenCalledTimes(5)
   })
 
   it('sends nothing for a malformed puuid or a region without hosts', async () => {

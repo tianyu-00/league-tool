@@ -1,7 +1,9 @@
 import { z } from 'zod'
 import { LcuError } from '../lcu/client.js'
+import { parseRanked } from './client-state-service.js'
 
 /** @typedef {import('../lcu/client.js').LcuClient} LcuClient */
+/** @typedef {import('./client-state-service.js').Ranked} Ranked */
 
 /**
  * A player as the UI needs them.
@@ -36,6 +38,13 @@ export class PlayerError extends Error {
 const NAME = /^[^#\p{C}]{1,16}$/u
 const TAG = /^[\p{L}\p{N}]{2,5}$/u
 const PUUID = /^[A-Za-z0-9_-]{1,128}$/
+
+/** @param {unknown} puuid */
+function checkPuuid(puuid) {
+  if (typeof puuid !== 'string' || !PUUID.test(puuid)) {
+    throw new PlayerError('NOT_FOUND', 'Unknown player.')
+  }
+}
 
 /**
  * Split `Name#TAG` at the last `#`. Surrounding spaces are trimmed; spaces inside the name kept.
@@ -80,14 +89,15 @@ const summonerSchema = z
  */
 export function createPlayerService({ lcu }) {
   /**
+   * GET from the LCU with LCU failures mapped to PlayerErrors.
+   *
    * @param {string} path
    * @param {string} notFoundMessage
-   * @returns {Promise<Player>}
+   * @returns {Promise<unknown>}
    */
-  async function fetchPlayer(path, notFoundMessage) {
-    let raw
+  async function get(path, notFoundMessage) {
     try {
-      raw = await lcu.get(path)
+      return await lcu.get(path)
     } catch (error) {
       if (error instanceof LcuError && error.code === 'NOT_CONNECTED') {
         throw new PlayerError('NOT_CONNECTED', 'Start the League client to look up players.', error)
@@ -97,6 +107,15 @@ export function createPlayerService({ lcu }) {
       }
       throw new PlayerError('FAILED', 'The League client could not look up this player.', error)
     }
+  }
+
+  /**
+   * @param {string} path
+   * @param {string} notFoundMessage
+   * @returns {Promise<Player>}
+   */
+  async function fetchPlayer(path, notFoundMessage) {
+    const raw = await get(path, notFoundMessage)
     const parsed = summonerSchema.safeParse(raw)
     if (!parsed.success) {
       throw new PlayerError('FAILED', 'The League client returned an unexpected answer.')
@@ -128,10 +147,25 @@ export function createPlayerService({ lcu }) {
      * @throws {PlayerError}
      */
     async getPlayer(puuid) {
-      if (typeof puuid !== 'string' || !PUUID.test(puuid)) {
-        throw new PlayerError('NOT_FOUND', 'Unknown player.')
-      }
+      checkPuuid(puuid)
       return fetchPlayer(`/lol-summoner/v2/summoners/puuid/${puuid}`, 'Unknown player.')
+    },
+
+    /**
+     * A player's ranked standing (Solo/Duo, Flex, best finish last season), same shape as the
+     * logged-in player's own.
+     *
+     * @param {unknown} puuid  Untrusted, from the renderer.
+     * @returns {Promise<Ranked>}
+     * @throws {PlayerError}
+     */
+    async getPlayerRanked(puuid) {
+      checkPuuid(puuid)
+      const raw = await get(`/lol-ranked/v1/ranked-stats/${puuid}`, 'Unknown player.')
+      const ranked = parseRanked(raw)
+      if (!ranked)
+        throw new PlayerError('FAILED', 'The League client returned an unexpected answer.')
+      return ranked
     },
   }
 }

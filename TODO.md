@@ -29,7 +29,7 @@ Work top to bottom. Details for the active item live in PLAN.md.
 - [x] Player lookup (name/tag -> PUUID)
 - [ ] Match history list with pagination
 - [ ] Match detail view
-- [ ] Ranked info
+- [x] Ranked info
 
 ## M5 — Features (one at a time, no gameplay automation)
 

@@ -79,6 +79,40 @@ describe('player service', () => {
     expect(lcu.get).not.toHaveBeenCalled()
   })
 
+  it("returns another player's ranked standing in the same shape as the player's own", async () => {
+    const { players, lcu } = setup(async () => ({
+      queueMap: {
+        RANKED_SOLO_5x5: {
+          tier: 'DIAMOND',
+          division: 'IV',
+          leaguePoints: 12,
+          wins: 40,
+          losses: 35,
+        },
+      },
+      highestPreviousSeasonEndTier: 'EMERALD',
+      highestPreviousSeasonEndDivision: 'I',
+    }))
+    const ranked = await players.getPlayerRanked(RAW.puuid)
+    expect(lcu.get).toHaveBeenCalledWith(`/lol-ranked/v1/ranked-stats/${RAW.puuid}`)
+    expect(ranked).toEqual({
+      solo: {
+        tier: 'DIAMOND',
+        division: 'IV',
+        leaguePoints: 12,
+        wins: 40,
+        losses: 35,
+        placementsLeft: null,
+      },
+      flex: null,
+      lastSeasonBest: { tier: 'EMERALD', division: 'I' },
+    })
+    await expect(players.getPlayerRanked('not a puuid!')).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    })
+    expect(lcu.get).toHaveBeenCalledTimes(1)
+  })
+
   it('reports a closed client as NOT_CONNECTED and odd answers as FAILED', async () => {
     const closed = setup(async (path) => {
       throw new LcuError('not connected', { code: 'NOT_CONNECTED', path })

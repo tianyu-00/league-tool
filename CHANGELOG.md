@@ -23,6 +23,8 @@ All notable changes to this project are documented here. The format follows
 - Player lookup through the League client: Riot IDs (`Name#TAG`, any script, case and spacing
   forgiving) resolve to the player's puuid, official spelling, level and icon; typed errors for
   invalid input, unknown players and a closed client.
+- Ranked standing for any player on the region (`/lol-ranked/v1/ranked-stats/{puuid}`), in the
+  same shape as the player's own.
 - `lcu-asset://` protocol: serves profile icons from the League client to the renderer through
   main. Only numeric profile icon ids are served; the page may use it for images only.
 

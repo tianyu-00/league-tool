@@ -17,3 +17,7 @@ A lightweight companion for the League of legends.
 | Names                                                                       | Description                                    |
 | --------------------------------------------------------------------------- | ---------------------------------------------- |
 | [LCU and Riot Client API](https://github.com/KebsCS/lcu-and-riotclient-api) | League of Legends LCU and Riot Client API Docs |
+
+## Disclaimer
+
+**This application is not officially supported or endorsed by Riot Games**. All rights are reserved by Riot Games. Use it at your own risk, as it may violate the game's terms of service.

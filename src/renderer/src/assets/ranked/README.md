@@ -8,3 +8,10 @@ The files are the originals, unmodified: a 16:9 canvas (1280×720; emerald and p
 2560×1440) with the emblem in the middle. `components/RankEmblem.jsx` frames them with one shared
 square so their relative sizes match the client. To update after new emblem art, download the ten
 `emblem-<tier>.png` files again.
+
+## Mini crests (`mini/`)
+
+Small flat tier icons (wings around a coloured gem) from the same plugin's `ranked-mini-crests`
+folder (`.../images/ranked-mini-crests/<tier>.svg`). Original SVGs, unmodified; 1–3 KB each and
+sharp at any size, so they suit small spots such as lists and inline text. TFT variants
+(`<tier>_tft.svg`) exist upstream but are not included.

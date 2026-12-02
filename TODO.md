@@ -6,7 +6,7 @@ Work top to bottom. Details for the active item live in PLAN.md.
 
 - [x] Find and parse the lockfile (path discovery, parsing)
 - [x] LCU REST client (basic auth, self-signed TLS limited to the LCU)
-- [ ] LCU websocket with event subscription and event parsing
+- [x] LCU websocket with event subscription and event parsing
 - [ ] Connection state machine: connect, detect client exit, auto-reconnect
 - [ ] Expose connection status to the UI through the service layer
 

@@ -13,7 +13,7 @@ websocket events, and recover when the client restarts. No UI beyond a status va
 2. [done] `src/main/lcu/client.js`: REST client over `https://127.0.0.1:{port}` with basic auth
    (`riot:{password}`), JSON in/out, TLS verification relaxed for this local host only.
    Typed errors for "not connected" and non-2xx.
-3. `src/main/lcu/socket.js`: `wss://127.0.0.1:{port}` with the same auth, subscribe to
+3. [done] `src/main/lcu/socket.js`: `wss://127.0.0.1:{port}` with the same auth, subscribe to
    `OnJsonApiEvent`, parse frames `[8, "OnJsonApiEvent", {uri, eventType, data}]` into events.
    - Test: event frame parsing, including malformed frames being ignored.
 4. `src/main/lcu/connection.js`: state machine `disconnected -> connecting -> connected`;
@@ -42,7 +42,14 @@ websocket events, and recover when the client restarts. No UI beyond a status va
     returns `{ region: 'EUW', webRegion: 'euw', locale, webLanguage }`.
   - The LCU certificate chains to a Riot root CA (`SELF_SIGNED_CERT_IN_CHAIN`). The client
     relaxes verification on its own agent only; pinning that root CA is a possible hardening.
-  - Still to verify: websocket frame format (step 3).
+  - Websocket: subprotocol `wamp`, same basic auth. First message is a welcome frame
+    `[0, sessionId, 1, server]`. After `[5, "OnJsonApiEvent"]`, events arrive as text frames
+    `[8, "OnJsonApiEvent", { uri, eventType, data }]`; `Delete` carries `data: null`.
+  - Event volume: ~150 distinct URIs in a few minutes of lobby create/leave, mostly noise
+    (client-config, settings, chat). Consumers should filter by URI prefix.
+  - Useful events seen: `/lol-gameflow/v1/gameflow-phase` (string, e.g. `Lobby`/`None`),
+    `/lol-gameflow/v1/session`, `/lol-lobby/v2/lobby`, `/lol-summoner/v1/current-summoner/...`,
+    and `/lol-league-session/v1/league-session-token` (likely relevant to SGP auth in M3).
 
 ## Done when
 

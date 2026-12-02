@@ -1,6 +1,7 @@
 import ProfileIcon from '@/components/ProfileIcon.jsx'
 import { phaseLabel, phaseTone } from '@/lib/gameflow.js'
 import { useSgpStatus } from '@/lib/hooks.js'
+import { rankLabel, recordLabel, tierClass } from '@/lib/ranked.js'
 
 const TONES = {
   idle: { dot: 'bg-fg-faint', text: 'text-fg-muted' },
@@ -18,7 +19,7 @@ const TONES = {
  *   phase: string | null,
  * }} props
  */
-export default function HomePage({ status, summoner, phase }) {
+export default function HomePage({ status, summoner, phase, ranked }) {
   const { status: sgp } = useSgpStatus()
 
   return (
@@ -68,6 +69,8 @@ export default function HomePage({ status, summoner, phase }) {
             <PhasePill phase={phase} />
           </div>
 
+          <RankedSection ranked={ranked} />
+
           <section className="space-y-3" aria-labelledby="recent-games">
             <h2
               id="recent-games"
@@ -82,6 +85,78 @@ export default function HomePage({ status, summoner, phase }) {
         </>
       )}
     </section>
+  )
+}
+
+/**
+ * @param {{ ranked: { solo: import('@/lib/ranked.js').QueueRank | null,
+ *   flex: import('@/lib/ranked.js').QueueRank | null,
+ *   lastSeasonBest: { tier: string, division: string | null } | null } | null }} props
+ */
+function RankedSection({ ranked }) {
+  const lastSeason = ranked?.lastSeasonBest
+  return (
+    <section className="space-y-3" aria-labelledby="ranked">
+      <h2 id="ranked" className="text-xs font-medium tracking-wide text-fg-subtle uppercase">
+        Ranked
+      </h2>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <RankTile queue="Solo/Duo" rank={ranked?.solo} loading={!ranked} />
+        <RankTile queue="Flex" rank={ranked?.flex} loading={!ranked} />
+      </div>
+      {lastSeason && (
+        <p className="text-xs text-fg-subtle">
+          Best finish last season:{' '}
+          <span className={`font-medium ${tierClass(lastSeason.tier)}`}>
+            {rankLabel(lastSeason.tier, lastSeason.division)}
+          </span>
+        </p>
+      )}
+    </section>
+  )
+}
+
+/**
+ * @param {{ queue: string, rank: import('@/lib/ranked.js').QueueRank | null | undefined,
+ *   loading: boolean }} props
+ */
+function RankTile({ queue, rank, loading }) {
+  const label = rank ? rankLabel(rank.tier, rank.division) : null
+  const record = rank ? recordLabel(rank) : null
+
+  let detail = null
+  if (rank && !label) {
+    detail = rank.placementsLeft
+      ? `${rank.placementsLeft} placement ${rank.placementsLeft === 1 ? 'game' : 'games'} left`
+      : 'No ranked games this season'
+  } else if (record) {
+    detail = record
+  }
+
+  return (
+    <div className="rounded-lg border border-line bg-surface p-5">
+      <p className="text-xs font-medium tracking-wide text-fg-subtle uppercase">{queue}</p>
+      {loading ? (
+        <div className="mt-3 space-y-2">
+          <div className="h-6 w-28 animate-pulse rounded bg-raised" />
+          <div className="h-4 w-20 animate-pulse rounded bg-raised" />
+        </div>
+      ) : (
+        <>
+          <p className="mt-2 flex items-baseline gap-2">
+            <span
+              className={`text-lg font-semibold ${label ? tierClass(rank?.tier ?? null) : 'text-fg-muted'}`}
+            >
+              {label ?? 'Unranked'}
+            </span>
+            {label && (
+              <span className="text-sm text-fg-muted tabular-nums">{rank?.leaguePoints} LP</span>
+            )}
+          </p>
+          {detail && <p className="mt-1 text-sm text-fg-subtle tabular-nums">{detail}</p>}
+        </>
+      )}
+    </div>
   )
 }
 

@@ -10,6 +10,9 @@ All notable changes to this project are documented here. The format follows
 
 - Home: profile header with the player's profile icon, name and tag, level and region, and the
   game status as a coloured pill; a "Recent games" section ready for match history.
+- Home: a Ranked section with Solo/Duo and Flex (tier, division, LP, wins/losses and win rate, or
+  "Unranked" with placement games left) and the best finish last season. Read from the LCU
+  (`/lol-ranked/v1/current-ranked-stats`) and kept current from client events.
 
 ### Added
 

@@ -32,6 +32,18 @@
   --color-ok: #86efac;
   --color-warn: #fcd34d;
   --color-danger: #fca5a5;
+
+  /* Ranked tiers (text colours, readable on the dark surfaces) */
+  --color-tier-iron: #9a8f8a;
+  --color-tier-bronze: #c4896a;
+  --color-tier-silver: #b8c2d0;
+  --color-tier-gold: #e6c35c;
+  --color-tier-platinum: #5ec8b8;
+  --color-tier-emerald: #3ccf86;
+  --color-tier-diamond: #8ea8ff;
+  --color-tier-master: #c77dff;
+  --color-tier-grandmaster: #f0706a;
+  --color-tier-challenger: #f5d47a;
 }
 
 /* Custom title bar: regions that drag the window, and controls inside them that must not. */

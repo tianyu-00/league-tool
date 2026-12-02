@@ -1,7 +1,7 @@
 import { EventEmitter } from 'node:events'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { LcuError } from '../lcu/client.js'
-import { createClientStateService } from './client-state-service.js'
+import { createClientStateService, parseRanked } from './client-state-service.js'
 
 const RAW_SUMMONER = {
   accountId: 1,
@@ -19,6 +19,40 @@ const SUMMONER = {
   puuid: 'puuid-1',
   summonerLevel: 123,
   profileIconId: 29,
+}
+
+// current-ranked-stats, trimmed; values invented.
+const RAW_RANKED = {
+  queueMap: {
+    RANKED_SOLO_5x5: {
+      tier: 'GOLD',
+      division: 'II',
+      leaguePoints: 45,
+      wins: 12,
+      losses: 10,
+      isProvisional: false,
+      provisionalGamesRemaining: 0,
+    },
+    RANKED_FLEX_SR: {
+      tier: '',
+      division: 'NA',
+      leaguePoints: 0,
+      wins: 0,
+      losses: 0,
+      isProvisional: true,
+      provisionalGamesRemaining: 5,
+    },
+  },
+  highestPreviousSeasonEndTier: 'SILVER',
+  highestPreviousSeasonEndDivision: 'I',
+}
+const UNRANKED = {
+  tier: null,
+  division: null,
+  leaguePoints: 0,
+  wins: 0,
+  losses: 0,
+  placementsLeft: 5,
 }
 
 const notFound = (path) => new LcuError('404', { code: 'HTTP', path, status: 404 })
@@ -52,15 +86,46 @@ beforeEach(() => vi.useFakeTimers())
 afterEach(() => vi.useRealTimers())
 
 describe('client state service', () => {
-  it('loads a normalised summoner and the phase on connect', async () => {
+  it('loads a normalised summoner, the phase and ranked stats on connect', async () => {
     const { service, setStatus } = setup({
       '/lol-summoner/v1/current-summoner': [RAW_SUMMONER],
       '/lol-gameflow/v1/gameflow-phase': ['Lobby'],
+      '/lol-ranked/v1/current-ranked-stats': [RAW_RANKED],
     })
     setStatus('connecting')
     setStatus('connected')
     await vi.advanceTimersByTimeAsync(0)
-    expect(service.get()).toEqual({ status: 'connected', summoner: SUMMONER, phase: 'Lobby' })
+    expect(service.get()).toEqual({
+      status: 'connected',
+      summoner: SUMMONER,
+      phase: 'Lobby',
+      ranked: {
+        solo: {
+          tier: 'GOLD',
+          division: 'II',
+          leaguePoints: 45,
+          wins: 12,
+          losses: 10,
+          placementsLeft: null,
+        },
+        flex: UNRANKED,
+        lastSeasonBest: { tier: 'SILVER', division: 'I' },
+      },
+    })
+  })
+
+  it('follows ranked updates pushed by the client', async () => {
+    const { service, setStatus, event } = setup({
+      '/lol-summoner/v1/current-summoner': [RAW_SUMMONER],
+      '/lol-gameflow/v1/gameflow-phase': ['None'],
+      '/lol-ranked/v1/current-ranked-stats': [RAW_RANKED],
+    })
+    setStatus('connected')
+    await vi.advanceTimersByTimeAsync(0)
+    const promoted = structuredClone(RAW_RANKED)
+    promoted.queueMap.RANKED_SOLO_5x5.division = 'I'
+    event('/lol-ranked/v1/current-ranked-stats', 'Update', promoted)
+    expect(service.get().ranked?.solo?.division).toBe('I')
   })
 
   it('retries while the client is still starting, then gives up quietly', async () => {
@@ -109,6 +174,43 @@ describe('client state service', () => {
 
     setStatus('disconnected') // summoner retry still pending
     await vi.advanceTimersByTimeAsync(5000)
-    expect(service.get()).toEqual({ status: 'disconnected', summoner: null, phase: null })
+    expect(service.get()).toEqual({
+      status: 'disconnected',
+      summoner: null,
+      phase: null,
+      ranked: null,
+    })
+  })
+})
+
+describe('parseRanked', () => {
+  it("turns the client's unranked placeholders into nulls and keeps placements left", () => {
+    // Shape and values as the live client reports an unranked queue.
+    const unrankedQueue = {
+      tier: '',
+      division: 'NA',
+      leaguePoints: 0,
+      wins: 0,
+      losses: 0,
+      isProvisional: true,
+      provisionalGamesRemaining: 5,
+      highestTier: '',
+      ratedTier: 'NONE',
+    }
+    expect(
+      parseRanked({
+        queueMap: { RANKED_SOLO_5x5: unrankedQueue, RANKED_TFT: unrankedQueue },
+        highestPreviousSeasonEndTier: '',
+        highestPreviousSeasonEndDivision: 'NA',
+      }),
+    ).toEqual({ solo: UNRANKED, flex: null, lastSeasonBest: null })
+  })
+
+  it('has no division for apex tiers and returns null for a non-object', () => {
+    const ranked = parseRanked({
+      queueMap: { RANKED_SOLO_5x5: { tier: 'MASTER', division: 'NA', leaguePoints: 120 } },
+    })
+    expect(ranked?.solo).toMatchObject({ tier: 'MASTER', division: null, leaguePoints: 120 })
+    expect(parseRanked('nope')).toBeNull()
   })
 })

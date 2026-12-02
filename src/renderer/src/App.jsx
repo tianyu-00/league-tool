@@ -7,7 +7,7 @@ import SettingsPage from '@/pages/SettingsPage.jsx'
 
 export default function App() {
   const [page, setPage] = useState('home')
-  const { status, summoner, phase } = useClientState()
+  const { status, summoner, phase, ranked } = useClientState()
   const { settings, update } = useSettings()
 
   // Until settings load (a few ms) show only the bar, so the sidebar does not jump from expanded
@@ -28,7 +28,9 @@ export default function App() {
       <div className="flex min-h-0 flex-1">
         <Sidebar page={page} onNavigate={setPage} collapsed={collapsed} status={status} />
         <main className="min-w-0 flex-1 overflow-y-auto">
-          {page === 'home' && <HomePage status={status} summoner={summoner} phase={phase} />}
+          {page === 'home' && (
+            <HomePage status={status} summoner={summoner} phase={phase} ranked={ranked} />
+          )}
           {page === 'settings' && <SettingsPage settings={settings} onSave={update} />}
         </main>
       </div>

@@ -13,10 +13,10 @@ import { SettingsValidationError } from './settings/store.js'
 export function registerIpc(services) {
   ipcMain.handle(IPC.APP_GET_INFO, () => ({ version: app.getVersion() }))
 
-  ipcMain.handle(IPC.LCU_STATUS, () => services.connection.getStatus())
-  services.connection.onStatusChange((status) => {
+  ipcMain.handle(IPC.CLIENT_STATE, () => services.clientState.get())
+  services.clientState.onChange((state) => {
     for (const win of BrowserWindow.getAllWindows()) {
-      win.webContents.send(IPC.LCU_STATUS_CHANGED, status)
+      win.webContents.send(IPC.CLIENT_STATE_CHANGED, state)
     }
   })
 

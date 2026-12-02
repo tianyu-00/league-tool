@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import Sidebar from '@/components/Sidebar.jsx'
-import { useConnectionStatus, useSettings } from '@/lib/hooks.js'
+import { useClientState, useSettings } from '@/lib/hooks.js'
 import HomePage from '@/pages/HomePage.jsx'
 import SettingsPage from '@/pages/SettingsPage.jsx'
 
 export default function App() {
   const [page, setPage] = useState('home')
-  const status = useConnectionStatus()
+  const { status, summoner, phase } = useClientState()
   const { settings, update } = useSettings()
 
   // Render nothing until settings load (a few ms) so the sidebar does not jump from expanded to
@@ -23,7 +23,7 @@ export default function App() {
         status={status}
       />
       <main className="min-w-0 flex-1 overflow-y-auto">
-        {page === 'home' && <HomePage status={status} summoner={null} phase={null} />}
+        {page === 'home' && <HomePage status={status} summoner={summoner} phase={phase} />}
         {page === 'settings' && <SettingsPage settings={settings} onSave={update} />}
       </main>
     </div>

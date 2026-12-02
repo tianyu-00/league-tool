@@ -5,6 +5,7 @@ import { createLcuClient } from '../lcu/client.js'
 import { LcuConnection } from '../lcu/connection.js'
 import { findCredentials } from '../lcu/lockfile.js'
 import { createSettingsStore } from '../settings/store.js'
+import { createClientStateService } from './client-state-service.js'
 import { createConnectionService } from './connection-service.js'
 import { createSettingsService } from './settings-service.js'
 
@@ -26,9 +27,13 @@ export async function createServices({ userDataDir }) {
       findCredentials({ ...options, installDir: settings.get().installDir ?? undefined }),
   })
 
+  const connectionService = createConnectionService({ connection })
+
   return {
     settings,
-    connection: createConnectionService({ connection }),
+    connection: connectionService,
+    // Created before the connection starts, so it sees the first `connected`.
+    clientState: createClientStateService({ connection: connectionService, lcu }),
   }
 }
 

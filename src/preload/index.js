@@ -8,18 +8,18 @@ import { IPC } from '@shared/ipc-channels.js'
 const api = {
   getAppInfo: () => ipcRenderer.invoke(IPC.APP_GET_INFO),
 
-  /** @returns {Promise<'disconnected' | 'connecting' | 'connected'>} */
-  getConnectionStatus: () => ipcRenderer.invoke(IPC.LCU_STATUS),
+  /** @returns {Promise<{ status: string, summoner: object | null, phase: string | null }>} */
+  getClientState: () => ipcRenderer.invoke(IPC.CLIENT_STATE),
 
   /**
-   * @param {(status: 'disconnected' | 'connecting' | 'connected') => void} callback
+   * @param {(state: { status: string, summoner: object | null, phase: string | null }) => void} callback
    * @returns {() => void} unsubscribe
    */
-  onConnectionStatusChange(callback) {
+  onClientStateChange(callback) {
     // Pass only the payload; the IPC event object must not reach the renderer.
-    const listener = (_event, status) => callback(status)
-    ipcRenderer.on(IPC.LCU_STATUS_CHANGED, listener)
-    return () => ipcRenderer.removeListener(IPC.LCU_STATUS_CHANGED, listener)
+    const listener = (_event, state) => callback(state)
+    ipcRenderer.on(IPC.CLIENT_STATE_CHANGED, listener)
+    return () => ipcRenderer.removeListener(IPC.CLIENT_STATE_CHANGED, listener)
   },
 
   /** @returns {Promise<{ installDir: string | null, regionOverride: string | null, sidebarCollapsed: boolean }>} */

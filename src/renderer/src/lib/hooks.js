@@ -9,22 +9,37 @@ import { useCallback, useEffect, useState } from 'react'
  * @property {boolean} sidebarCollapsed
  */
 
-/** @returns {ConnectionStatus} */
-export function useConnectionStatus() {
-  const [status, setStatus] = useState(/** @type {ConnectionStatus} */ ('disconnected'))
+/**
+ * @typedef {Object} ClientState
+ * @property {ConnectionStatus} status
+ * @property {{ gameName: string, tagLine: string, puuid: string, summonerLevel: number,
+ *   profileIconId: number } | null} summoner
+ * @property {string | null} phase
+ */
+
+/** @returns {ClientState} */
+export function useClientState() {
+  const [state, setState] = useState(
+    /** @type {ClientState} */ ({ status: 'disconnected', summoner: null, phase: null }),
+  )
   useEffect(() => {
     let active = true
-    // Subscribe before fetching so a change between the two is not missed.
-    const unsubscribe = window.api.onConnectionStatusChange((next) => setStatus(next))
-    window.api.getConnectionStatus().then((current) => {
-      if (active) setStatus(current)
+    let pushed = false
+    // Subscribe before fetching so a change between the two is not missed; a push that arrives
+    // before the fetch resolves is newer, so the fetch result must not overwrite it.
+    const unsubscribe = window.api.onClientStateChange((next) => {
+      pushed = true
+      setState(next)
+    })
+    window.api.getClientState().then((current) => {
+      if (active && !pushed) setState(current)
     })
     return () => {
       active = false
       unsubscribe()
     }
   }, [])
-  return status
+  return state
 }
 
 /**

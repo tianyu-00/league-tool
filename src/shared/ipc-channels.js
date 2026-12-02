@@ -4,10 +4,10 @@
  */
 export const IPC = Object.freeze({
   APP_GET_INFO: 'app:get-info',
-  /** invoke -> 'disconnected' | 'connecting' | 'connected' */
-  LCU_STATUS: 'lcu:status',
-  /** main -> renderer push, same payload as LCU_STATUS */
-  LCU_STATUS_CHANGED: 'lcu:status-changed',
+  /** invoke -> { status, summoner, phase } (ClientState) */
+  CLIENT_STATE: 'client:state',
+  /** main -> renderer push, same payload as CLIENT_STATE */
+  CLIENT_STATE_CHANGED: 'client:state-changed',
   /** invoke -> Settings */
   SETTINGS_GET: 'settings:get',
   /** invoke(patch) -> { ok: true, settings } | { ok: false, issues: string[] } */

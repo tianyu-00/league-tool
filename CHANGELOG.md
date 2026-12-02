@@ -17,6 +17,13 @@ All notable changes to this project are documented here. The format follows
   connection indicator, content on the right. The collapsed state is saved.
 - Settings page: League install folder and region override, saved through `settings:get` /
   `settings:update` IPC. Invalid input is rejected in the main process and shown inline.
+- Home shows the logged-in summoner (name, tag, level) and the current game status, updated live
+  from client events. Loading retries while the client is starting or not logged in.
+
+### Changed
+
+- `lcu:status` / `lcu:status-changed` IPC replaced by `client:state` / `client:state-changed`,
+  which carry `{ status, summoner, phase }`.
 
 ## [0.2.0] - 2026-12-02
 

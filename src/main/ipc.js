@@ -31,4 +31,12 @@ export function registerIpc(services) {
       return { ok: false, issues: ['Could not save settings.'] }
     }
   })
+
+  ipcMain.handle(IPC.SGP_STATUS, () => services.sgp.getStatus())
+  ipcMain.handle(IPC.SGP_CHECK, () => services.sgp.check())
+  services.sgp.onStatusChange((status) => {
+    for (const win of BrowserWindow.getAllWindows()) {
+      win.webContents.send(IPC.SGP_STATUS_CHANGED, status)
+    }
+  })
 }

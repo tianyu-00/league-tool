@@ -12,4 +12,10 @@ export const IPC = Object.freeze({
   SETTINGS_GET: 'settings:get',
   /** invoke(patch) -> { ok: true, settings } | { ok: false, issues: string[] } */
   SETTINGS_UPDATE: 'settings:update',
+  /** invoke -> { state, region, error } (SgpStatus) */
+  SGP_STATUS: 'sgp:status',
+  /** main -> renderer push, same payload as SGP_STATUS */
+  SGP_STATUS_CHANGED: 'sgp:status-changed',
+  /** invoke -> SgpStatus after checking again */
+  SGP_CHECK: 'sgp:check',
 })

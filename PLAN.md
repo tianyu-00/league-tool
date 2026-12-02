@@ -56,7 +56,7 @@ before any app code depends on it.
      `{ state: 'unavailable' | 'ok' | 'error', region, error? }`, checked once per login and on
      demand, never polled.
    - Clears tokens and cached data when the client disconnects or the account changes.
-6. UI, kept small:
+6. [done] UI, kept small:
    - Settings, region row: read-only, showing the client's region, e.g. "EUW (from the League
      client)", instead of the dropdown.
    - Settings, About: a "Remote data" row showing reachable / not available / the error in plain

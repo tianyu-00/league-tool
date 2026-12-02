@@ -30,6 +30,26 @@ const api = {
    * @returns {Promise<{ ok: true, settings: object } | { ok: false, issues: string[] }>}
    */
   updateSettings: (patch) => ipcRenderer.invoke(IPC.SETTINGS_UPDATE, patch),
+
+  /**
+   * Whether remote data (Riot's servers) works for the logged-in player.
+   *
+   * @returns {Promise<{ state: 'unavailable' | 'checking' | 'ok' | 'error', region: string | null, error: string | null }>}
+   */
+  getSgpStatus: () => ipcRenderer.invoke(IPC.SGP_STATUS),
+
+  /** Check again; resolves with the new status. */
+  checkSgp: () => ipcRenderer.invoke(IPC.SGP_CHECK),
+
+  /**
+   * @param {(status: { state: string, region: string | null, error: string | null }) => void} callback
+   * @returns {() => void} unsubscribe
+   */
+  onSgpStatusChange(callback) {
+    const listener = (_event, status) => callback(status)
+    ipcRenderer.on(IPC.SGP_STATUS_CHANGED, listener)
+    return () => ipcRenderer.removeListener(IPC.SGP_STATUS_CHANGED, listener)
+  },
 }
 
 contextBridge.exposeInMainWorld('api', api)

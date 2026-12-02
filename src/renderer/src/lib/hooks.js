@@ -68,6 +68,37 @@ export function useSettings() {
   return { settings, update }
 }
 
+/**
+ * @typedef {Object} SgpStatus
+ * @property {'unavailable' | 'checking' | 'ok' | 'error'} state
+ * @property {string | null} region  Platform id, e.g. `EUW1`.
+ * @property {string | null} error  Plain-language reason when state is `error`.
+ */
+
+/** Remote data (SGP) status, kept current by main; `check` asks main to check again. */
+export function useSgpStatus() {
+  const [status, setStatus] = useState(
+    /** @type {SgpStatus} */ ({ state: 'unavailable', region: null, error: null }),
+  )
+  useEffect(() => {
+    let active = true
+    let pushed = false
+    const unsubscribe = window.api.onSgpStatusChange((next) => {
+      pushed = true
+      setStatus(next)
+    })
+    window.api.getSgpStatus().then((current) => {
+      if (active && !pushed) setStatus(current)
+    })
+    return () => {
+      active = false
+      unsubscribe()
+    }
+  }, [])
+  const check = useCallback(() => window.api.checkSgp(), [])
+  return { status, check }
+}
+
 /** App version from package.json (via main); null until loaded. */
 export function useAppVersion() {
   const [version, setVersion] = useState(/** @type {string | null} */ (null))

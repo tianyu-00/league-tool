@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { APP_NAME } from '@shared/app-info.js'
-import { REGIONS } from '@shared/regions.js'
-import { useAppVersion } from '@/lib/hooks.js'
+import { useAppVersion, useSgpStatus } from '@/lib/hooks.js'
 
 // Every control has the same height (fixed, not padding-based: inputs and selects size
 // differently with padding) and fills the row's fixed-width control column.
@@ -16,24 +15,20 @@ const CONTROL =
  */
 export default function SettingsPage({ settings, onSave }) {
   const [installDir, setInstallDir] = useState(settings.installDir ?? '')
-  const [region, setRegion] = useState(settings.regionOverride ?? '')
   const version = useAppVersion()
+  const { status: sgp, check } = useSgpStatus()
   const [saving, setSaving] = useState(false)
   const [result, setResult] = useState(
     /** @type {{ ok: boolean, issues?: string[] } | null} */ (null),
   )
 
-  const dirty =
-    installDir.trim() !== (settings.installDir ?? '') || region !== (settings.regionOverride ?? '')
+  const dirty = installDir.trim() !== (settings.installDir ?? '')
 
   async function handleSubmit(event) {
     event.preventDefault()
     setSaving(true)
     setResult(null)
-    const next = await onSave({
-      installDir: installDir.trim() || null,
-      regionOverride: region || null,
-    })
+    const next = await onSave({ installDir: installDir.trim() || null })
     setSaving(false)
     setResult(next)
     if (next.ok) setInstallDir((value) => value.trim())
@@ -62,23 +57,12 @@ export default function SettingsPage({ settings, onSave }) {
           </SettingRow>
 
           <SettingRow
-            id="region"
             title="Region"
-            description="Server used for match history and player lookup."
+            description="Taken from the League client. Used for match history and player lookup."
           >
-            <select
-              id="region"
-              value={region}
-              onChange={(e) => setRegion(e.target.value)}
-              className={CONTROL}
-            >
-              <option value="">Auto (from client)</option>
-              {REGIONS.map((r) => (
-                <option key={r.code} value={r.code}>
-                  {r.name} ({r.code})
-                </option>
-              ))}
-            </select>
+            <p className="text-sm text-fg-muted sm:text-right">
+              {sgp.region ?? 'Log in to the League client'}
+            </p>
           </SettingRow>
         </SettingsGroup>
 
@@ -103,6 +87,12 @@ export default function SettingsPage({ settings, onSave }) {
       </form>
 
       <SettingsGroup title="About">
+        <SettingRow
+          title="Remote data"
+          description="Match history and player lookup come from Riot's servers."
+        >
+          <RemoteDataStatus status={sgp} onCheck={check} />
+        </SettingRow>
         <SettingRow title="Version" description={APP_NAME}>
           <p className="text-sm text-fg-muted tabular-nums sm:text-right">
             {version ? `v${version}` : '…'}
@@ -110,6 +100,42 @@ export default function SettingsPage({ settings, onSave }) {
         </SettingRow>
       </SettingsGroup>
     </section>
+  )
+}
+
+const SGP_STATE = {
+  unavailable: { text: 'Log in to the League client', dot: 'bg-fg-faint' },
+  checking: { text: 'Checking…', dot: 'bg-warn animate-pulse' },
+  ok: { text: 'Working', dot: 'bg-ok' },
+  error: { text: 'Not working', dot: 'bg-danger' },
+}
+
+/**
+ * @param {{ status: import('@/lib/hooks.js').SgpStatus, onCheck: () => void }} props
+ */
+function RemoteDataStatus({ status, onCheck }) {
+  const { text, dot } = SGP_STATE[status.state] ?? SGP_STATE.unavailable
+  const canCheck = status.state === 'ok' || status.state === 'error'
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center justify-between gap-3">
+        <span role="status" className="flex items-center gap-2 text-sm text-fg-muted">
+          <span className={`size-2 shrink-0 rounded-full ${dot}`} />
+          {text}
+        </span>
+        <button
+          type="button"
+          onClick={onCheck}
+          disabled={!canCheck}
+          className="h-8 shrink-0 rounded-md border border-line-strong px-3 text-xs font-medium text-fg-soft hover:bg-raised hover:text-fg focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          Check again
+        </button>
+      </div>
+      {status.state === 'error' && status.error && (
+        <p className="text-xs text-danger">{status.error}</p>
+      )}
+    </div>
   )
 }
 

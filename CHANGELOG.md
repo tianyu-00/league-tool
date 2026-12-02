@@ -26,6 +26,12 @@ All notable changes to this project are documented here. The format follows
   Match history endpoint (first page, summary fields).
 - `docs/sgp.md`: SGP hosts, tokens, endpoints and errors verified against a live client.
 
+### Changed
+
+- Settings: the region is now read-only and comes from the League client; a "Remote data" row
+  in About shows whether Riot's servers can be reached, with a Check again button
+  (`sgp:status`, `sgp:check`, `sgp:status-changed` IPC). The stored region override is unused.
+
 ## [0.3.0] - 2026-12-02
 
 ### Added

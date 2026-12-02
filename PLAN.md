@@ -21,7 +21,7 @@ before any app code depends on it.
    - Platform id from `/lol-chat/v1/me` (`EUW1`).
    - A missing token or a route on the wrong host gives `403 "RBAC: access denied"`, not 401. An
      unknown puuid gives 200 with no games. 429 was not provoked.
-1. `src/main/sgp/hosts.js`: which SGP host serves which endpoint.
+1. [done] `src/main/sgp/hosts.js`: which SGP host serves which endpoint.
    - Hosts come from the client config (`league_edge.url`, `player_platform_edge.url`), read by
      the service through the LCU and passed in; no hard-coded host table.
    - Each endpoint declares its host (`league` or `platform`) and token (`rso` or `session`).

@@ -20,7 +20,7 @@ Work top to bottom. Details for the active item live in PLAN.md.
 ## M3 — SGP foundation
 
 - [ ] Obtain session/entitlement tokens via the LCU; handle expiry and refresh
-- [ ] Region -> SGP server mapping
+- [x] Region -> SGP server mapping
 - [ ] SGP client with zod validation at the boundary, graceful failure
 - [ ] Response cache and request rate limiter
 

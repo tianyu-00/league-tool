@@ -4,6 +4,15 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/) (fix = patch, feature = minor, breaking = major).
 
+## [Unreleased]
+
+### Added
+
+- SGP host resolution: each endpoint maps to the client's `league_edge` or
+  `player_platform_edge` host and to the token it needs. Only `https` hosts under
+  `.sgp.pvp.net` are accepted, so tokens cannot be sent elsewhere. Typed `SgpError`.
+- `docs/sgp.md`: SGP hosts, tokens, endpoints and errors verified against a live client.
+
 ## [0.3.0] - 2026-12-02
 
 ### Added

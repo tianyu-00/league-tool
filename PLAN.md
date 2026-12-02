@@ -10,7 +10,7 @@ websocket events, and recover when the client restarts. No UI beyond a status va
      override. Fall back to reading the `LeagueClientUx` process command line
      (`--app-port`, `--remoting-auth-token`) if the lockfile is missing.
    - Test: parsing (valid, malformed, trailing newline).
-2. `src/main/lcu/client.js`: REST client over `https://127.0.0.1:{port}` with basic auth
+2. [done] `src/main/lcu/client.js`: REST client over `https://127.0.0.1:{port}` with basic auth
    (`riot:{password}`), JSON in/out, TLS verification relaxed for this local host only.
    Typed errors for "not connected" and non-2xx.
 3. `src/main/lcu/socket.js`: `wss://127.0.0.1:{port}` with the same auth, subscribe to
@@ -40,6 +40,8 @@ websocket events, and recover when the client restarts. No UI beyond a status va
   - Reading the command line via PowerShell CIM takes ~0.5 s, so it is only a fallback.
   - Basic auth `riot:<password>` works over `https://127.0.0.1:<port>`; `/riotclient/region-locale`
     returns `{ region: 'EUW', webRegion: 'euw', locale, webLanguage }`.
+  - The LCU certificate chains to a Riot root CA (`SELF_SIGNED_CERT_IN_CHAIN`). The client
+    relaxes verification on its own agent only; pinning that root CA is a possible hardening.
   - Still to verify: websocket frame format (step 3).
 
 ## Done when

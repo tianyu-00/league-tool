@@ -10,6 +10,8 @@ All notable changes to this project are documented here. The format follows
 
 - LCU credential discovery: lockfile in the configured or default install directory, falling back
   to the running `LeagueClientUx` process (its install directory, then its arguments).
+- LCU REST client: basic auth, JSON in/out, certificate checks relaxed only for the local LCU,
+  typed `LcuError` codes (`NOT_CONNECTED`, `HTTP`, `TIMEOUT`, `BAD_RESPONSE`).
 
 ## [0.1.0] - 2026-12-02
 

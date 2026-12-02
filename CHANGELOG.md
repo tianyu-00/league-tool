@@ -11,6 +11,9 @@ All notable changes to this project are documented here. The format follows
 - SGP host resolution: each endpoint maps to the client's `league_edge` or
   `player_platform_edge` host and to the token it needs. Only `https` hosts under
   `.sgp.pvp.net` are accepted, so tokens cannot be sent elsewhere. Typed `SgpError`.
+- SGP token provider: RSO and session tokens fetched through the LCU, cached until shortly
+  before they expire, shared between concurrent callers, refreshed and retried once after a
+  403, and dropped on reset.
 - `docs/sgp.md`: SGP hosts, tokens, endpoints and errors verified against a live client.
 
 ## [0.3.0] - 2026-12-02

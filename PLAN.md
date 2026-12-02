@@ -28,7 +28,7 @@ before any app code depends on it.
    - Missing config -> typed `UNSUPPORTED_REGION` error, not a guessed host.
    - Own region only (see the decision below).
    - Test: endpoint -> host/token resolution, missing config.
-2. `src/main/sgp/tokens.js`: token provider for both tokens.
+2. [done] `src/main/sgp/tokens.js`: token provider for both tokens.
    - Takes an injected `fetchTokens()` (the service passes one that calls the LCU), so `sgp`
      never imports `lcu`.
    - Caches each token; refreshes shortly before its `exp` (the session token lasts only

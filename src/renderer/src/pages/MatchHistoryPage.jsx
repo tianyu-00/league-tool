@@ -9,8 +9,9 @@ import { useGameNames, useSgpStatus } from '@/lib/hooks.js'
 const PAGE_SIZE = 20
 
 /**
- * Look up a player by Riot ID (empty = yourself) and browse their games. The next page loads by
- * itself when the end of the list scrolls into view.
+ * One player's match history (one tab). The next page loads by itself when the end of the list
+ * scrolls into view. Opening another player (search, a name in a game or the side panel) goes
+ * through `onOpenPlayer`, which opens or switches to that player's tab.
  *
  * @param {{
  *   status: 'disconnected' | 'connecting' | 'connected',
@@ -19,8 +20,10 @@ const PAGE_SIZE = 20
  *   ownPuuid?: string | null,
  *   ownRanked?: import('@/components/PlayerCard.jsx').CardRanked | null,
  *   phase?: string | null,
+ *   onOpenPlayer: (puuid: string | null) => void,
+ *   onPlayerLoaded?: (player: { gameName: string, tagLine: string, profileIconId: number }) => void,
  * }} props
- *   initialPuuid: player to open first; null/undefined = the logged-in player.
+ *   initialPuuid: this tab's player; null/undefined = the logged-in player.
  *   ownPuuid / ownRanked / phase: the logged-in player, their rank as the client pushes it (live,
  *   e.g. right after a ranked game) and the client's game status, used on their own card.
  */
@@ -31,6 +34,8 @@ export default function MatchHistoryPage({
   ownPuuid = null,
   ownRanked = null,
   phase = null,
+  onOpenPlayer,
+  onPlayerLoaded,
 }) {
   const { status: sgp } = useSgpStatus()
   const [query, setQuery] = useState('')
@@ -72,8 +77,8 @@ export default function MatchHistoryPage({
     setHasMore(result.hasMore)
   }, [])
 
-  /** Show a player: reset everything and load their card, rank and first page. */
-  const openPlayer = useCallback(
+  /** Load this tab's player: their card, rank and first page. */
+  const loadPlayer = useCallback(
     async (puuid) => {
       const current = ++session.current
       setPlayer(null)
@@ -94,6 +99,7 @@ export default function MatchHistoryPage({
         return
       }
       setPlayer(found.player)
+      onPlayerLoaded?.(found.player)
       window.api.getPlayerRanked(found.player.puuid).then((r) => {
         if (current !== session.current) return
         if (r.ok) setRanked(r.ranked)
@@ -101,16 +107,16 @@ export default function MatchHistoryPage({
       })
       loadPage(found.player.puuid, 0)
     },
-    [loadPage],
+    [loadPage, onPlayerLoaded],
   )
 
   // Start with the requested player (or the logged-in one) once remote data is available.
   const ready = status === 'connected' && loggedIn && sgp.state === 'ok'
   useEffect(() => {
     if (ready && !player && !playerError && session.current === 0) {
-      openPlayer(initialPuuid ?? undefined)
+      loadPlayer(initialPuuid ?? undefined)
     }
-  }, [ready, player, playerError, openPlayer, initialPuuid])
+  }, [ready, player, playerError, loadPlayer, initialPuuid])
 
   // Load the next page when the end of the list comes into view.
   useEffect(() => {
@@ -134,7 +140,7 @@ export default function MatchHistoryPage({
     setSearchError(null)
     const text = query.trim()
     if (!text) {
-      openPlayer(undefined)
+      onOpenPlayer(null)
       return
     }
     setSearching(true)
@@ -144,7 +150,8 @@ export default function MatchHistoryPage({
       setSearchError(result.error.message)
       return
     }
-    openPlayer(result.player.puuid)
+    setQuery('')
+    onOpenPlayer(result.player.puuid)
   }
 
   const isSelf = !!player && player.puuid === ownPuuid
@@ -215,7 +222,7 @@ export default function MatchHistoryPage({
                   puuid={player.puuid}
                   queueFilter={queueFilter}
                   onQueueFilter={setQueueFilter}
-                  onOpenPlayer={openPlayer}
+                  onOpenPlayer={onOpenPlayer}
                 />
               )}
             </div>
@@ -228,7 +235,7 @@ export default function MatchHistoryPage({
                       key={game.matchId}
                       game={game}
                       puuid={player.puuid}
-                      onOpenPlayer={openPlayer}
+                      onOpenPlayer={onOpenPlayer}
                     />
                   ))}
               </ul>

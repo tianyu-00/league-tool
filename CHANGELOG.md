@@ -19,6 +19,10 @@ All notable changes to this project are documented here. The format follows
 - Match history is now the start page and replaces Home. The player's own card shows the live
   game status and the rank as the client pushes it; the sidebar's Match history item always
   returns to the player's own history.
+- Player tabs in the title bar: opening a player (search, game detail, the side panels) opens
+  their history in a tab with their icon and Riot ID, or switches to it if already open. Your own
+  tab is always first; other tabs close with × or a middle click (at most 10, oldest closed
+  first). Each tab keeps its games, filter and scroll position; switching accounts closes them.
 - Game detail: both teams' tables use the same column widths, so they line up.
 - Pages use more of wide windows (up to 100rem instead of 48rem).
 - Match history has two columns: on the left a queue filter, an overview of the last 20 games

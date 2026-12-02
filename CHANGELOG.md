@@ -30,7 +30,8 @@ All notable changes to this project are documented here. The format follows
   champions played, and players met more than once with and against (each panel always shown,
   with a note when empty); on the right the games, loaded 20 at a time.
 - Game rows are denser: KDA with ratio and kill participation, damage share, items, a multi-kill
-  badge, and (when there is room) both teams' players, each clickable. Rows are tinted by result.
+  badge, and both teams' players with champion and name, each clickable (shown from the
+  smallest window size; names are shortened on narrow windows). Rows are tinted by result.
 - Ranked records show only wins when the client reports 0 losses, which it does for other
   players below Master, instead of a misleading 100% win rate.
 

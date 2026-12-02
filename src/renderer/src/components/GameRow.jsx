@@ -168,9 +168,12 @@ export default function GameRow({ game, puuid, onOpenPlayer }) {
               </span>
             )}
           </div>
+          {/* Wraps between the parts only, never inside "22 hours ago". */}
           <p className="text-xs text-fg-subtle">
-            <span className={`font-semibold ${result.text}`}>{result.label}</span> · {queue} ·{' '}
-            {duration(game.durationSec)} · {timeAgo(game.startedAt)}
+            <span className={`font-semibold ${result.text}`}>{result.label}</span> ·{' '}
+            <span className="whitespace-nowrap">{queue}</span> ·{' '}
+            <span className="whitespace-nowrap">{duration(game.durationSec)}</span> ·{' '}
+            <span className="whitespace-nowrap">{timeAgo(game.startedAt)}</span>
           </p>
         </div>
 
@@ -201,7 +204,7 @@ export default function GameRow({ game, puuid, onOpenPlayer }) {
 }
 
 /**
- * Both teams' players in two columns (wide windows only).
+ * Both teams' players in two columns (hidden when the games column is narrow).
  *
  * @param {{ game: Game, me: Participant, champions: Record<number, string>,
  *   onOpenPlayer?: (puuid: string) => void }} props
@@ -210,9 +213,9 @@ function Teams({ game, me, champions, onOpenPlayer }) {
   const teamIds = [...new Set(game.participants.map((p) => p.teamId))].sort()
   const myTeam = new Set(teamOf(game, me).map((p) => p.puuid))
   return (
-    <div className="hidden shrink-0 grid-cols-2 gap-x-4 @4xl:grid">
+    <div className="hidden shrink-0 grid-cols-2 gap-x-3 @xl:grid @4xl:gap-x-4">
       {teamIds.slice(0, 2).map((teamId) => (
-        <ul key={teamId} className="w-36 space-y-0.5">
+        <ul key={teamId} className="w-28 space-y-0.5 @4xl:w-36">
           {game.participants
             .filter((p) => p.teamId === teamId)
             .slice(0, 8)

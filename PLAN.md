@@ -53,7 +53,7 @@ Own region only (see `docs/sgp.md`).
    objectives. Vision: vision score, wards placed/killed, control wards bought. Gold and
    objectives: gold earned/spent, turret and inhibitor takedowns, objectives stolen. Lenient zod
    (missing = 0) like the other fields. Test with the real-shape fixture.
-9. Game detail tabs: "Overview" (today's team tables) and "Details" (one column per player, one
+9. [done] Game detail tabs: "Overview" (today's team tables) and "Details" (one column per player, one
    row per stat, grouped Combat / Damage / Vision / Gold & objectives, players' champion icons as
    column headers, best value per row highlighted).
 10. Replays through the LCU (`/lol-replays/v1/...`, verified: metadata per game with `state`

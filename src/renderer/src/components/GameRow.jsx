@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import GameIcon from '@/components/GameIcon.jsx'
+import GameStatsTable from '@/components/GameStatsTable.jsx'
 import { ObjectiveIcon } from '@/components/icons.jsx'
 import { compact, duration, kdaRatio, timeAgo } from '@/lib/format.js'
 import { useGameNames } from '@/lib/hooks.js'
@@ -265,16 +266,55 @@ function Teams({ game, me, champions, onOpenPlayer }) {
 }
 
 /**
- * Both teams of a game.
+ * A game's detail, opened from its row: the teams ("Overview") or every player's stats ("Details").
  *
  * @param {{ game: Game, puuid: string, onOpenPlayer?: (puuid: string) => void,
  *   names: { champions: Record<number, string>, items: Record<number, string> } }} props
  */
 function GameDetail({ game, puuid, onOpenPlayer, names }) {
+  const [tab, setTab] = useState(/** @type {'overview' | 'details'} */ ('overview'))
+  const tabs = [
+    { id: 'overview', label: 'Overview' },
+    { id: 'details', label: 'Details' },
+  ]
+  return (
+    <div className="space-y-4 border-t border-line bg-canvas/40 px-4 py-4">
+      <div role="tablist" aria-label="Game detail" className="flex gap-1">
+        {tabs.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            role="tab"
+            aria-selected={tab === t.id}
+            onClick={() => setTab(/** @type {any} */ (t.id))}
+            className={`h-7 rounded-md px-3 text-xs font-medium focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none ${
+              tab === t.id ? 'bg-raised text-fg' : 'text-fg-muted hover:bg-raised/60 hover:text-fg'
+            }`}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+      {tab === 'overview' ? (
+        <TeamTables game={game} puuid={puuid} onOpenPlayer={onOpenPlayer} names={names} />
+      ) : (
+        <GameStatsTable game={game} puuid={puuid} champions={names.champions} />
+      )}
+    </div>
+  )
+}
+
+/**
+ * Both teams' tables: player, KDA, damage, gold, CS and items.
+ *
+ * @param {{ game: Game, puuid: string, onOpenPlayer?: (puuid: string) => void,
+ *   names: { champions: Record<number, string>, items: Record<number, string> } }} props
+ */
+function TeamTables({ game, puuid, onOpenPlayer, names }) {
   const teamIds = [...new Set(game.participants.map((p) => p.teamId))].sort()
   const maxDamage = Math.max(1, ...game.participants.map((p) => p.damageToChampions))
   return (
-    <div className="space-y-4 border-t border-line bg-canvas/40 px-4 py-4">
+    <div className="space-y-4">
       {teamIds.map((teamId) => {
         const team = game.teams.find((t) => t.teamId === teamId)
         const players = game.participants.filter((p) => p.teamId === teamId)

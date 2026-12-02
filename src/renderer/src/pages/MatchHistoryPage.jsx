@@ -5,7 +5,8 @@ import PhasePill from '@/components/PhasePill.jsx'
 import PlayerCard from '@/components/PlayerCard.jsx'
 import { useGameNames, useSgpStatus } from '@/lib/hooks.js'
 
-const PAGE_SIZE = 10
+// The first page and each scroll-loaded page: 20 games (the most one request allows).
+const PAGE_SIZE = 20
 
 /**
  * Look up a player by Riot ID (empty = yourself) and browse their games. The next page loads by

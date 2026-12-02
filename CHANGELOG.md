@@ -21,9 +21,10 @@ All notable changes to this project are documented here. The format follows
   returns to the player's own history.
 - Game detail: both teams' tables use the same column widths, so they line up.
 - Pages use more of wide windows (up to 100rem instead of 48rem).
-- Match history has two columns: on the left a queue filter, an overview of the loaded games
+- Match history has two columns: on the left a queue filter, an overview of the last 20 games
   (wins/losses with streak, average KDA, kill participation, damage share, CS per minute, sides),
-  champions played, and players met more than once with and against; on the right the games.
+  champions played, and players met more than once with and against (each panel always shown,
+  with a note when empty); on the right the games, loaded 20 at a time.
 - Game rows are denser: KDA with ratio and kill participation, damage share, items, a multi-kill
   badge, and (when there is room) both teams' players, each clickable. Rows are tinted by result.
 - Ranked records show only wins when the client reports 0 losses, which it does for other

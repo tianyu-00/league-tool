@@ -11,6 +11,8 @@ All notable changes to this project are documented here. The format follows
 - Settings store: JSON file with zod validation (install directory, region override, sidebar
   collapsed). Invalid or corrupt values fall back to defaults per field; updates are validated
   before saving and written atomically.
+- Settings service (`get`, `update`, `onChange`), loaded from the app data folder at startup.
+  A configured install directory is checked first when looking for the League client.
 
 ## [0.2.0] - 2026-12-02
 

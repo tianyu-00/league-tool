@@ -1,16 +1,35 @@
 // Service layer: the only place that combines LCU + SGP and the only API the
 // IPC handlers use. Add services here as features land.
+import { join } from 'node:path'
 import { createLcuClient } from '../lcu/client.js'
 import { LcuConnection } from '../lcu/connection.js'
+import { findCredentials } from '../lcu/lockfile.js'
+import { createSettingsStore } from '../settings/store.js'
 import { createConnectionService } from './connection-service.js'
+import { createSettingsService } from './settings-service.js'
 
-export function createServices() {
+/**
+ * @param {{ userDataDir: string }} options  Electron's `app.getPath('userData')`.
+ */
+export async function createServices({ userDataDir }) {
+  const store = createSettingsStore({ filePath: join(userDataDir, 'settings.json') })
+  await store.load()
+  const settings = createSettingsService({ store })
+
   const lcu = createLcuClient()
-  const connection = new LcuConnection({ client: lcu })
+  const connection = new LcuConnection({
+    client: lcu,
+    // Read the setting on every lookup so a changed install dir applies from the next poll.
+    // The configured dir is tried first; the default dirs and process lookup still follow, so a
+    // wrong value cannot break detection.
+    findCredentials: (options) =>
+      findCredentials({ ...options, installDir: settings.get().installDir ?? undefined }),
+  })
 
   return {
+    settings,
     connection: createConnectionService({ connection }),
   }
 }
 
-/** @typedef {ReturnType<typeof createServices>} Services */
+/** @typedef {Awaited<ReturnType<typeof createServices>>} Services */

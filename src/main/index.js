@@ -34,8 +34,8 @@ function createWindow() {
   }
 }
 
-app.whenReady().then(() => {
-  const services = createServices()
+app.whenReady().then(async () => {
+  const services = await createServices({ userDataDir: app.getPath('userData') })
   registerIpc(services)
   createWindow()
   services.connection.start()

@@ -18,7 +18,7 @@ phase), and has a settings page whose values are stored on disk and used by the 
      saving; this is where untrusted input from the renderer gets checked.
    - Test: load with missing / corrupt / partially invalid file, save then load round trip,
      invalid patch rejected without changing the stored settings.
-2. `src/main/services/settings-service.js`: `get()`, `update(patch)` (validated), `onChange`.
+2. [done] `src/main/services/settings-service.js`: `get()`, `update(patch)` (validated), `onChange`.
    Changing `installDir` is passed to the LCU connection so the next lookup checks that
    directory first (fixes the slow non-default install case from M1).
 3. `src/main/services/client-state-service.js`: one snapshot of what the UI needs from the LCU:

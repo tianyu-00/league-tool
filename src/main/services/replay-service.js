@@ -1,0 +1,256 @@
+import { isAbsolute } from 'node:path'
+import { LcuError } from '../lcu/client.js'
+
+/** @typedef {import('../lcu/client.js').LcuClient} LcuClient */
+/** @typedef {import('./connection-service.js').ConnectionService} ConnectionService */
+
+/**
+ * Replay states reported by the client (`LolReplaysMetadataState`). Anything else is read as
+ * `error`.
+ *
+ * @typedef {'checking' | 'found' | 'watch' | 'download' | 'downloading' | 'incompatible'
+ *   | 'missingOrExpired' | 'retryDownload' | 'lost' | 'error' | 'maxLimitReached'
+ *   | 'unsupported'} ReplayState
+ *
+ * @typedef {Object} Replay
+ * @property {number} gameId
+ * @property {ReplayState} state
+ * @property {number | null} progress  0–100 while downloading, otherwise null.
+ *
+ * Why the client cannot download or play replays right now; null when it can.
+ * @typedef {'disabled' | 'in-game' | 'patching' | null} ReplayBlock
+ *
+ * The game a replay belongs to, as the match data reports it. The client needs all of it to
+ * look up a game it has not seen yet (e.g. another player's game).
+ * @typedef {{ gameId: number, gameVersion: string, gameType: string, queueId: number,
+ *   endedAt: number }} ReplayGame
+ *
+ * @typedef {({ ok: true } & T) | { ok: false, error: { code: string, message: string } }} Result
+ * @template T
+ */
+
+const STATES = new Set([
+  'checking',
+  'found',
+  'watch',
+  'download',
+  'downloading',
+  'incompatible',
+  'missingOrExpired',
+  'retryDownload',
+  'lost',
+  'error',
+  'maxLimitReached',
+  'unsupported',
+])
+
+/** Sent with download and watch requests; the client records which screen asked. */
+const CONTEXT = { componentType: 'replay-button_match-history' }
+const METADATA_URI = /^\/lol-replays\/v1\/metadata\/(\d+)$/
+
+/** @param {unknown} value */
+const isGameId = (value) => Number.isSafeInteger(value) && /** @type {number} */ (value) > 0
+
+/**
+ * @param {unknown} game
+ * @returns {game is ReplayGame}
+ */
+function isReplayGame(game) {
+  const g = /** @type {any} */ (game)
+  return (
+    !!g &&
+    isGameId(g.gameId) &&
+    typeof g.gameVersion === 'string' &&
+    /^\d+(\.\d+){1,3}$/.test(g.gameVersion) &&
+    typeof g.gameType === 'string' &&
+    /^[A-Z_]{1,40}$/.test(g.gameType) &&
+    Number.isInteger(g.queueId) &&
+    g.queueId >= 0 &&
+    Number.isSafeInteger(g.endedAt) &&
+    g.endedAt > 0
+  )
+}
+
+/**
+ * The client's replay metadata in our shape. `downloadProgress` is only meaningful while
+ * downloading (it holds leftover values otherwise).
+ *
+ * @param {number} gameId
+ * @param {unknown} raw
+ * @returns {Replay}
+ */
+export function parseReplay(gameId, raw) {
+  const r = /** @type {any} */ (raw)
+  const state = STATES.has(r?.state) ? r.state : 'error'
+  const progress =
+    state === 'downloading' && Number.isFinite(r?.downloadProgress)
+      ? Math.min(100, Math.max(0, Math.round(r.downloadProgress)))
+      : null
+  return { gameId, state, progress }
+}
+
+/**
+ * @param {unknown} config  `/lol-replays/v1/configuration`
+ * @returns {ReplayBlock}
+ */
+export function replayBlock(config) {
+  const c = /** @type {any} */ (config)
+  if (!c || c.isReplaysEnabled === false || c.isReplaysForMatchHistoryEnabled === false) {
+    return 'disabled'
+  }
+  if (c.isPlayingGame || c.isPlayingReplay) return 'in-game'
+  if (c.isPatching) return 'patching'
+  return null
+}
+
+const invalid = () => ({
+  ok: /** @type {const} */ (false),
+  error: { code: 'INVALID_INPUT', message: 'Invalid replay request.' },
+})
+
+/** @param {unknown} error */
+function failed(error) {
+  const message =
+    error instanceof LcuError && error.code !== 'HTTP'
+      ? 'The League client is not reachable.'
+      : 'The League client could not handle the replay request.'
+  return { ok: /** @type {const} */ (false), error: { code: 'FAILED', message } }
+}
+
+/**
+ * Replays through the League client: look up a game's replay, download it, watch it (the client
+ * starts the game in replay mode), and open the folder the client saves them to. Changes such as
+ * download progress arrive as client events and are passed to `onChange` listeners.
+ *
+ * @param {{
+ *   lcu: Pick<LcuClient, 'get' | 'post'>,
+ *   connection: Pick<ConnectionService, 'onEvent'>,
+ *   openPath: (path: string) => Promise<string>,
+ * }} deps  openPath: Electron's `shell.openPath` (resolves '' on success, else an error text).
+ */
+export function createReplayService({ lcu, connection, openPath }) {
+  /** @type {Set<(replay: Replay) => void>} */
+  const listeners = new Set()
+  connection.onEvent((event) => {
+    const match = METADATA_URI.exec(event.uri)
+    if (!match || event.eventType === 'Delete' || listeners.size === 0) return
+    const replay = parseReplay(Number(match[1]), event.data)
+    for (const listener of listeners) listener(replay)
+  })
+
+  async function block() {
+    return replayBlock(await lcu.get('/lol-replays/v1/configuration'))
+  }
+
+  return {
+    /**
+     * A game's replay, and whether replays can be used right now. The client only knows games
+     * it has seen; others are registered with it first, as the client's own match history does.
+     *
+     * @param {unknown} game  ReplayGame
+     * @returns {Promise<Result<{ replay: Replay, block: ReplayBlock }>>}
+     */
+    async getReplay(game) {
+      if (!isReplayGame(game)) return invalid()
+      const path = `/lol-replays/v1/metadata/${game.gameId}`
+      try {
+        let raw
+        try {
+          raw = await lcu.get(path)
+        } catch (error) {
+          if (!(error instanceof LcuError && error.status === 404)) throw error
+          await lcu.post(`/lol-replays/v2/metadata/${game.gameId}/create`, {
+            gameVersion: game.gameVersion,
+            gameType: game.gameType,
+            queueId: game.queueId,
+            gameEnd: game.endedAt,
+          })
+          raw = await lcu.get(path)
+        }
+        return { ok: true, replay: parseReplay(game.gameId, raw), block: await block() }
+      } catch (error) {
+        return failed(error)
+      }
+    },
+
+    /**
+     * Start downloading; progress arrives through `onChange`.
+     *
+     * @param {unknown} gameId
+     * @returns {Promise<Result<{}>>}
+     */
+    async download(gameId) {
+      if (!isGameId(gameId)) return invalid()
+      try {
+        await lcu.post(`/lol-replays/v1/rofls/${gameId}/download`, CONTEXT)
+        return { ok: true }
+      } catch (error) {
+        return failed(error)
+      }
+    },
+
+    /**
+     * Play a downloaded replay; the client starts the game.
+     *
+     * @param {unknown} gameId
+     * @returns {Promise<Result<{}>>}
+     */
+    async watch(gameId) {
+      if (!isGameId(gameId)) return invalid()
+      try {
+        const why = await block()
+        if (why) {
+          return {
+            ok: false,
+            error: { code: 'BLOCKED', message: BLOCK_MESSAGES[why] },
+          }
+        }
+        await lcu.post(`/lol-replays/v1/rofls/${gameId}/watch`, CONTEXT)
+        return { ok: true }
+      } catch (error) {
+        return failed(error)
+      }
+    },
+
+    /**
+     * Open the client's replay folder in the file manager.
+     *
+     * @returns {Promise<Result<{}>>}
+     */
+    async openFolder() {
+      try {
+        const path = await lcu.get('/lol-replays/v1/rofls/path')
+        if (typeof path !== 'string' || !isAbsolute(path) || path.includes('\0')) {
+          return { ok: false, error: { code: 'FAILED', message: 'The replay folder is unknown.' } }
+        }
+        const problem = await openPath(path)
+        return problem
+          ? {
+              ok: false,
+              error: { code: 'FAILED', message: 'The replay folder could not be opened.' },
+            }
+          : { ok: true }
+      } catch (error) {
+        return failed(error)
+      }
+    },
+
+    /**
+     * @param {(replay: Replay) => void} listener
+     * @returns {() => void} unsubscribe
+     */
+    onChange(listener) {
+      listeners.add(listener)
+      return () => listeners.delete(listener)
+    },
+  }
+}
+
+/** @type {Record<'disabled' | 'in-game' | 'patching', string>} */
+export const BLOCK_MESSAGES = {
+  disabled: 'Replays are turned off in the League client.',
+  'in-game': 'Replays cannot be watched while a game or replay is running.',
+  patching: 'Replays are unavailable while the League client is updating.',
+}
+
+/** @typedef {ReturnType<typeof createReplayService>} ReplayService */

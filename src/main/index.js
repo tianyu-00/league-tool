@@ -67,7 +67,10 @@ function createWindow(uiScale) {
 registerAssetScheme()
 
 app.whenReady().then(async () => {
-  const services = await createServices({ userDataDir: app.getPath('userData') })
+  const services = await createServices({
+    userDataDir: app.getPath('userData'),
+    openPath: (path) => shell.openPath(path),
+  })
   registerIpc(services)
   handleAssetProtocol(services)
   createWindow(services.settings.get().uiScale)

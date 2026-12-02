@@ -111,6 +111,9 @@
  * @property {number} mapId
  * @property {number} startedAt  ms since epoch (`gameCreation`).
  * @property {number} durationSec
+ * @property {number} endedAt  ms since epoch (`gameEndTimestamp`, or start + duration).
+ * @property {string} gameVersion  e.g. `16.23.841.8428`; '' if missing. Needed for replays.
+ * @property {string} gameType  e.g. `MATCHED_GAME`; '' if missing. Needed for replays.
  * @property {SgpTeam[]} teams
  * @property {SgpParticipant[]} participants
  */

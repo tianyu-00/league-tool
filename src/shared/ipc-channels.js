@@ -28,4 +28,17 @@ export const IPC = Object.freeze({
   MATCH_HISTORY: 'match-history:get',
   /** invoke(kind) -> { [id]: name } in the client's language */
   GAME_DATA_NAMES: 'game-data:names',
+  /**
+   * invoke({ gameId, gameVersion, gameType, queueId, endedAt }) ->
+   * { ok: true, replay: { gameId, state, progress }, block } | { ok: false, error }
+   */
+  REPLAY_GET: 'replay:get',
+  /** invoke(gameId) -> { ok: true } | { ok: false, error }; progress via REPLAY_CHANGED */
+  REPLAY_DOWNLOAD: 'replay:download',
+  /** invoke(gameId) -> { ok: true } | { ok: false, error }; the client starts the replay */
+  REPLAY_WATCH: 'replay:watch',
+  /** invoke -> { ok: true } | { ok: false, error } */
+  REPLAY_OPEN_FOLDER: 'replay:open-folder',
+  /** main -> renderer push: { gameId, state, progress } */
+  REPLAY_CHANGED: 'replay:changed',
 })

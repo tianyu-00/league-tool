@@ -56,7 +56,7 @@ Own region only (see `docs/sgp.md`).
 9. [done] Game detail tabs: "Overview" (today's team tables) and "Details" (one column per player, one
    row per stat, grouped Combat / Damage / Vision / Gold & objectives, players' champion icons as
    column headers, best value per row highlighted).
-10. Replays through the LCU (`/lol-replays/v1/...`, verified: metadata per game with `state`
+10. [done] Replays through the LCU (`/lol-replays/v1/...`, verified: metadata per game with `state`
    `download`/`downloading`/`watch`/`incompatible`/`missingOrExpired`…, configuration,
    `rofls/path`): a replay service with `getReplay(gameId)`, `downloadReplay(gameId)`,
    `watchReplay(gameId)`, `openReplaysFolder()`; game ids validated in main; progress pushed while

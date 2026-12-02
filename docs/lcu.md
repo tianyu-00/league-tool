@@ -68,3 +68,27 @@ How the local League client API (LCU) behaves, as verified against a live Window
 - Queues: `/lol-game-queues/v1/queues` (96) with `name`, `shortName`, `gameMode`.
 - Names from the LCU are in the client's language (`/riotclient/region-locale` -> `locale`, e.g.
   `zh_CN`): queue, champion, item and spell names come back localised. `alias` stays English.
+
+## Replays (verified 2026-12-02, client 16.23)
+
+From the client's own API description (`POST /help`) and live calls:
+
+- `GET /lol-replays/v1/configuration`: `isReplaysEnabled`, `isReplaysForMatchHistoryEnabled`,
+  `isPlayingGame`, `isPlayingReplay`, `isPatching`, `gameVersion`, …
+- `GET /lol-replays/v1/metadata/{gameId}` -> `{ gameId, state, downloadProgress }`. `state` is one
+  of `checking`, `found`, `watch`, `download`, `downloading`, `incompatible`, `missingOrExpired`,
+  `retryDownload`, `lost`, `error`, `maxLimitReached`, `unsupported`. `downloadProgress` holds
+  leftover garbage (e.g. 2113232725) unless the state is `downloading`.
+- A game the client has not shown in its own match history (another player's game, an old game)
+  answers 404 "Plugin found no local metadata. Try using the POST metadata create endpoint first".
+  `POST /lol-replays/v2/metadata/{gameId}/create` with `{ gameVersion, gameType, queueId, gameEnd }`
+  (from the match data: `gameVersion`, `gameType`, `queueId`, `gameEndTimestamp`) registers it;
+  the next GET answers at once (`download` for current-patch games, `incompatible` for older
+  patches). Works for games the player was not in.
+- `POST /lol-replays/v1/rofls/{gameId}/download` and `.../watch`, body
+  `{ componentType: string }` (any label). Download of an ARAM replay took about 2 s; progress
+  arrives as websocket events on `/lol-replays/v1/metadata/{gameId}` (`downloading`, then
+  `watch`). Watch starts the game client in replay mode (not exercised in checks).
+- `GET /lol-replays/v1/rofls/path` -> the replay folder, e.g.
+  `C:/Users/<user>/Documents/League of Legends/Replays`.
+

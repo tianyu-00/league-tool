@@ -66,6 +66,36 @@ const api = {
    */
   getGameNames: (kind) => ipcRenderer.invoke(IPC.GAME_DATA_NAMES, kind),
 
+  // Replays through the League client. Calls resolve to { ok: true, ... } or { ok: false, error }.
+
+  /**
+   * A game's replay state, and why replays are unavailable right now (null when they are not).
+   *
+   * @param {{ gameId: number, gameVersion: string, gameType: string, queueId: number, endedAt: number }} game
+   * @returns {Promise<{ ok: true, replay: { gameId: number, state: string, progress: number | null }, block: 'disabled' | 'in-game' | 'patching' | null } | { ok: false, error: { code: string, message: string } }>}
+   */
+  getReplay: (game) => ipcRenderer.invoke(IPC.REPLAY_GET, game),
+
+  /** @param {number} gameId */
+  downloadReplay: (gameId) => ipcRenderer.invoke(IPC.REPLAY_DOWNLOAD, gameId),
+
+  /** @param {number} gameId */
+  watchReplay: (gameId) => ipcRenderer.invoke(IPC.REPLAY_WATCH, gameId),
+
+  openReplaysFolder: () => ipcRenderer.invoke(IPC.REPLAY_OPEN_FOLDER),
+
+  /**
+   * Replay changes (state, download progress) as the client reports them.
+   *
+   * @param {(replay: { gameId: number, state: string, progress: number | null }) => void} callback
+   * @returns {() => void} unsubscribe
+   */
+  onReplayChange(callback) {
+    const listener = (_event, replay) => callback(replay)
+    ipcRenderer.on(IPC.REPLAY_CHANGED, listener)
+    return () => ipcRenderer.removeListener(IPC.REPLAY_CHANGED, listener)
+  },
+
   /**
    * @param {(status: { state: string, region: string | null, error: string | null }) => void} callback
    * @returns {() => void} unsubscribe

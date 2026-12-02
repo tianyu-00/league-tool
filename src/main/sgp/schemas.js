@@ -203,6 +203,9 @@ const matchSchema = z
       mapId: num,
       gameCreation: z.number(),
       gameDuration: z.number().nonnegative(),
+      gameEndTimestamp: num,
+      gameVersion: str,
+      gameType: str,
       teams: z.array(teamSchema).catch([]),
       participants: z.array(participantSchema),
     }),
@@ -215,6 +218,10 @@ const matchSchema = z
     mapId: json.mapId,
     startedAt: json.gameCreation,
     durationSec: json.gameDuration,
+    // Older games may lack the end time; start plus duration is within seconds of it.
+    endedAt: json.gameEndTimestamp || json.gameCreation + json.gameDuration * 1000,
+    gameVersion: json.gameVersion,
+    gameType: json.gameType,
     teams: json.teams,
     participants: json.participants,
   }))

@@ -87,6 +87,8 @@ function rawGame(overrides = {}) {
       gameCreation: 1700000000000,
       gameDuration: 1834,
       gameVersion: '16.23.1',
+      gameType: 'MATCHED_GAME',
+      gameEndTimestamp: 1700001840000,
       teams: [
         {
           teamId: 100,
@@ -121,6 +123,9 @@ describe('match history schema', () => {
       mapId: 11,
       startedAt: 1700000000000,
       durationSec: 1834,
+      endedAt: 1700001840000,
+      gameVersion: '16.23.1',
+      gameType: 'MATCHED_GAME',
     })
     expect(game.teams).toEqual([
       { teamId: 100, win: true, bans: [157], objectives: { tower: 9, dragon: 2 } },

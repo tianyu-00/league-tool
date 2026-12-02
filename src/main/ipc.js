@@ -40,6 +40,18 @@ export function registerIpc(services) {
   ipcMain.handle(IPC.MATCH_HISTORY, (_event, request) => history.getMatchHistory(request))
   ipcMain.handle(IPC.GAME_DATA_NAMES, (_event, kind) => history.getNames(kind))
 
+  // Replays through the League client; inputs are validated in the service.
+  const replays = services.replays
+  ipcMain.handle(IPC.REPLAY_GET, (_event, game) => replays.getReplay(game))
+  ipcMain.handle(IPC.REPLAY_DOWNLOAD, (_event, gameId) => replays.download(gameId))
+  ipcMain.handle(IPC.REPLAY_WATCH, (_event, gameId) => replays.watch(gameId))
+  ipcMain.handle(IPC.REPLAY_OPEN_FOLDER, () => replays.openFolder())
+  replays.onChange((replay) => {
+    for (const win of BrowserWindow.getAllWindows()) {
+      win.webContents.send(IPC.REPLAY_CHANGED, replay)
+    }
+  })
+
   ipcMain.handle(IPC.SGP_STATUS, () => services.sgp.getStatus())
   ipcMain.handle(IPC.SGP_CHECK, () => services.sgp.check())
   services.sgp.onStatusChange((status) => {

@@ -11,13 +11,15 @@ import { createConnectionService } from './connection-service.js'
 import { createGameDataService } from './game-data-service.js'
 import { createMatchHistoryService } from './match-history-service.js'
 import { createPlayerService } from './player-service.js'
+import { createReplayService } from './replay-service.js'
 import { createSettingsService } from './settings-service.js'
 import { createSgpService } from './sgp-service.js'
 
 /**
- * @param {{ userDataDir: string }} options  Electron's `app.getPath('userData')`.
+ * @param {{ userDataDir: string, openPath: (path: string) => Promise<string> }} options
+ *   userDataDir: Electron's `app.getPath('userData')`; openPath: Electron's `shell.openPath`.
  */
-export async function createServices({ userDataDir }) {
+export async function createServices({ userDataDir, openPath }) {
   const store = createSettingsStore({ filePath: join(userDataDir, 'settings.json') })
   await store.load()
   const settings = createSettingsService({ store })
@@ -53,6 +55,7 @@ export async function createServices({ userDataDir }) {
     assets: createAssetService({ lcu, gameData }),
     players,
     matchHistory: createMatchHistoryService({ players, sgp, gameData }),
+    replays: createReplayService({ lcu, connection: connectionService, openPath }),
   }
 }
 

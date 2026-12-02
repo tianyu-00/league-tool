@@ -8,6 +8,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- Interface size setting (Settings > General): 90%, 100%, 115% or 130%, default 115%. The whole
+  UI scales with it, and the native window buttons resize to match the title bar. The default
+  window is now 1280×800.
 - Match history page (sidebar): search a Riot ID (empty = yourself), the player's card with rank,
   and their games, loading the next page automatically when scrolled near the bottom. Each game
   shows result, queue, duration, time ago, champion and level, summoner spells, keystone or

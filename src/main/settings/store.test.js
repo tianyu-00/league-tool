@@ -24,6 +24,11 @@ describe('parseSettings', () => {
     expect(settings).toEqual({ ...DEFAULT_SETTINGS, installDir: 'D:\\Games\\League of Legends' })
   })
 
+  it('keeps a known interface size and falls back to the default for an unknown one', () => {
+    expect(parseSettings({ uiScale: 1.3 }).uiScale).toBe(1.3)
+    expect(parseSettings({ uiScale: 7 }).uiScale).toBe(1.15)
+  })
+
   it('treats a blank install dir as auto-detect', () => {
     expect(parseSettings({ installDir: '   ' }).installDir).toBeNull()
   })
@@ -48,7 +53,12 @@ describe('settings store', () => {
     await store.update({ regionOverride: 'EUW', sidebarCollapsed: true })
 
     const reloaded = await createSettingsStore({ filePath }).load()
-    expect(reloaded).toEqual({ installDir: null, regionOverride: 'EUW', sidebarCollapsed: true })
+    expect(reloaded).toEqual({
+      installDir: null,
+      regionOverride: 'EUW',
+      sidebarCollapsed: true,
+      uiScale: 1.15,
+    })
   })
 
   it('keeps both of two concurrent updates', async () => {
@@ -66,6 +76,7 @@ describe('settings store', () => {
     ['unknown key', { theme: 'dark' }],
     ['wrong type', { sidebarCollapsed: 'true' }],
     ['unknown region', { regionOverride: 'MOON' }],
+    ['unknown interface size', { uiScale: 3 }],
     ['non-object', 'EUW'],
   ])('rejects a patch with %s and leaves settings unchanged', async (_, patch) => {
     const store = createSettingsStore({ filePath })

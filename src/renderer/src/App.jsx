@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { DEFAULT_UI_SCALE } from '@shared/ui-scale.js'
 import Sidebar from '@/components/Sidebar.jsx'
 import TitleBar from '@/components/TitleBar.jsx'
 import { useClientState, useSettings } from '@/lib/hooks.js'
@@ -10,6 +11,12 @@ export default function App() {
   const [page, setPage] = useState('home')
   const { status, summoner, phase, ranked } = useClientState()
   const { settings, update } = useSettings()
+
+  // Interface size: everything is sized in rem, so scaling the root font size scales the whole UI.
+  const uiScale = settings?.uiScale ?? DEFAULT_UI_SCALE
+  useEffect(() => {
+    document.documentElement.style.fontSize = `${uiScale * 100}%`
+  }, [uiScale])
 
   // Until settings load (a few ms) show only the bar, so the sidebar does not jump from expanded
   // to collapsed on startup and the window is draggable from the first frame.

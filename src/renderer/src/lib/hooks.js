@@ -7,6 +7,7 @@ import { useCallback, useEffect, useState } from 'react'
  * @property {string | null} installDir
  * @property {string | null} regionOverride
  * @property {boolean} sidebarCollapsed
+ * @property {number} uiScale
  */
 
 /**

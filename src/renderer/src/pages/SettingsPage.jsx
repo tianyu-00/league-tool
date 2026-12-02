@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { APP_NAME } from '@shared/app-info.js'
+import { UI_SCALES } from '@shared/ui-scale.js'
 import { useAppVersion, useSgpStatus } from '@/lib/hooks.js'
 
 // Every control has the same height (fixed, not padding-based: inputs and selects size
@@ -15,6 +16,7 @@ const CONTROL =
  */
 export default function SettingsPage({ settings, onSave }) {
   const [installDir, setInstallDir] = useState(settings.installDir ?? '')
+  const [uiScale, setUiScale] = useState(settings.uiScale)
   const version = useAppVersion()
   const { status: sgp, check } = useSgpStatus()
   const [saving, setSaving] = useState(false)
@@ -22,13 +24,13 @@ export default function SettingsPage({ settings, onSave }) {
     /** @type {{ ok: boolean, issues?: string[] } | null} */ (null),
   )
 
-  const dirty = installDir.trim() !== (settings.installDir ?? '')
+  const dirty = installDir.trim() !== (settings.installDir ?? '') || uiScale !== settings.uiScale
 
   async function handleSubmit(event) {
     event.preventDefault()
     setSaving(true)
     setResult(null)
-    const next = await onSave({ installDir: installDir.trim() || null })
+    const next = await onSave({ installDir: installDir.trim() || null, uiScale })
     setSaving(false)
     setResult(next)
     if (next.ok) setInstallDir((value) => value.trim())
@@ -54,6 +56,25 @@ export default function SettingsPage({ settings, onSave }) {
               spellCheck={false}
               className={CONTROL}
             />
+          </SettingRow>
+
+          <SettingRow
+            id="ui-scale"
+            title="Interface size"
+            description="Makes text, icons and spacing larger or smaller."
+          >
+            <select
+              id="ui-scale"
+              value={uiScale}
+              onChange={(e) => setUiScale(Number(e.target.value))}
+              className={CONTROL}
+            >
+              {UI_SCALES.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
           </SettingRow>
 
           <SettingRow

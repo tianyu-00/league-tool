@@ -2,6 +2,7 @@ import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
 import { z } from 'zod'
 import { REGION_CODES } from '@shared/regions.js'
+import { DEFAULT_UI_SCALE, UI_SCALE_VALUES } from '@shared/ui-scale.js'
 
 /**
  * @typedef {Object} Settings
@@ -9,6 +10,7 @@ import { REGION_CODES } from '@shared/regions.js'
  * @property {string | null} regionOverride  Region code from `@shared/regions.js`; null = use the
  *   client's region.
  * @property {boolean} sidebarCollapsed
+ * @property {number} uiScale  Interface size, one of `UI_SCALE_VALUES` in `@shared/ui-scale.js`.
  */
 
 /** @type {Readonly<Settings>} */
@@ -16,6 +18,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   installDir: null,
   regionOverride: null,
   sidebarCollapsed: false,
+  uiScale: DEFAULT_UI_SCALE,
 })
 
 const fields = {
@@ -27,6 +30,9 @@ const fields = {
     .transform((value) => value?.trim() || null),
   regionOverride: z.enum(/** @type {[string, ...string[]]} */ ([...REGION_CODES])).nullable(),
   sidebarCollapsed: z.boolean(),
+  uiScale: z.number().refine((value) => UI_SCALE_VALUES.includes(value), {
+    message: 'Unknown interface size',
+  }),
 }
 
 /** Patch from the renderer: known keys only, each validated. */

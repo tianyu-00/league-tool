@@ -1,15 +1,19 @@
 import { join } from 'node:path'
 import { app, BrowserWindow, shell } from 'electron'
 import { APP_NAME } from '@shared/app-info.js'
+import { titleBarHeight } from '@shared/ui-scale.js'
 import { WINDOW_THEME } from '@shared/window-theme.js'
 import { registerIpc } from './ipc.js'
 import { handleAssetProtocol, registerAssetScheme } from './protocol.js'
 import { createServices } from './services/index.js'
 
-function createWindow() {
+/** @param {number} uiScale  Interface size from the settings. */
+function createWindow(uiScale) {
   const win = new BrowserWindow({
-    width: 1100,
-    height: 720,
+    width: 1280,
+    height: 800,
+    minWidth: 800,
+    minHeight: 560,
     show: false,
     title: APP_NAME,
     backgroundColor: WINDOW_THEME.background,
@@ -19,7 +23,7 @@ function createWindow() {
     titleBarOverlay: {
       color: WINDOW_THEME.titleBar,
       symbolColor: WINDOW_THEME.titleBarSymbols,
-      height: WINDOW_THEME.titleBarHeight,
+      height: titleBarHeight(uiScale),
     },
     webPreferences: {
       preload: join(import.meta.dirname, '../preload/index.cjs'),
@@ -66,11 +70,17 @@ app.whenReady().then(async () => {
   const services = await createServices({ userDataDir: app.getPath('userData') })
   registerIpc(services)
   handleAssetProtocol(services)
-  createWindow()
+  createWindow(services.settings.get().uiScale)
+  // Keep the native window buttons as tall as the page's title bar when the size changes.
+  services.settings.onChange((settings) => {
+    for (const win of BrowserWindow.getAllWindows()) {
+      win.setTitleBarOverlay({ height: titleBarHeight(settings.uiScale) })
+    }
+  })
   services.connection.start()
   app.on('will-quit', () => services.connection.stop())
   app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow()
+    if (BrowserWindow.getAllWindows().length === 0) createWindow(services.settings.get().uiScale)
   })
 })
 

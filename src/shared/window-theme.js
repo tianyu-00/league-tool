@@ -7,7 +7,5 @@ export const WINDOW_THEME = Object.freeze({
   background: '#070b18', // --color-canvas
   titleBar: '#0e1528', // --color-surface
   titleBarSymbols: '#95a3c4', // --color-fg-muted
-  // The TitleBar component is 36px (h-9) including its 1px bottom border. The native buttons'
-  // area stops 1px short so it does not paint over that border.
-  titleBarHeight: 35,
+  // The window-buttons height depends on the interface size: see titleBarHeight() in ui-scale.js.
 })

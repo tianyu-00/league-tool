@@ -8,6 +8,7 @@ import { createSettingsStore } from '../settings/store.js'
 import { createAssetService } from './asset-service.js'
 import { createClientStateService } from './client-state-service.js'
 import { createConnectionService } from './connection-service.js'
+import { createPlayerService } from './player-service.js'
 import { createSettingsService } from './settings-service.js'
 import { createSgpService } from './sgp-service.js'
 
@@ -39,6 +40,7 @@ export async function createServices({ userDataDir }) {
     clientState,
     sgp: createSgpService({ lcu, clientState }),
     assets: createAssetService({ lcu }),
+    players: createPlayerService({ lcu }),
   }
 }
 

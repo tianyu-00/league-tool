@@ -20,6 +20,9 @@ All notable changes to this project are documented here. The format follows
 - SGP match history returns full games: mode, map, both teams (win, bans, objectives) and every
   player (Riot ID, champion, level, KDA, CS, gold, damage, vision, items, summoner spells, runes,
   augments, position). Missing or odd stats fall back to defaults instead of failing the page.
+- Player lookup through the League client: Riot IDs (`Name#TAG`, any script, case and spacing
+  forgiving) resolve to the player's puuid, official spelling, level and icon; typed errors for
+  invalid input, unknown players and a closed client.
 - `lcu-asset://` protocol: serves profile icons from the League client to the renderer through
   main. Only numeric profile icon ids are served; the page may use it for images only.
 

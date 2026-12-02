@@ -22,7 +22,7 @@ Own region only (see `docs/sgp.md`).
 1. [done] `src/main/sgp`: extend the match history schema from the summary to full games: per game the
    queue, start time, duration and both teams; per participant the fields from step 0. Zod at the
    boundary, normalised JSDoc types. Test with a trimmed real-shape fixture.
-2. Player lookup (`src/main/services/player-service.js`): parse and validate a Riot ID, resolve it
+2. [done] Player lookup (`src/main/services/player-service.js`): parse and validate a Riot ID, resolve it
    through the LCU, return `{ puuid, gameName, tagLine, level, profileIconId }` or a typed
    not-found. Test Riot ID parsing (spaces, unicode names, missing tag, too long).
 3. Ranked info for any player through the LCU, reusing the M2 ranked parser.

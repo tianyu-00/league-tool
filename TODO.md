@@ -26,7 +26,7 @@ Work top to bottom. Details for the active item live in PLAN.md.
 
 ## M4 — Match history
 
-- [ ] Player lookup (name/tag -> PUUID)
+- [x] Player lookup (name/tag -> PUUID)
 - [ ] Match history list with pagination
 - [ ] Match detail view
 - [ ] Ranked info

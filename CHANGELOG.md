@@ -4,7 +4,7 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/) (fix = patch, feature = minor, breaking = major).
 
-## [Unreleased]
+## [0.2.0] - 2026-12-02
 
 ### Added
 
@@ -17,6 +17,9 @@ All notable changes to this project are documented here. The format follows
 - LCU connection manager: polls for the client, connects, detects client exit and reconnects with
   fresh credentials; failed connects retry with capped exponential backoff. Stale lockfiles left
   by a crashed client are ignored.
+- League client connection status in the UI (`lcu:status` / `lcu:status-changed` IPC,
+  `getConnectionStatus` / `onConnectionStatusChange` on `window.api`).
+- `docs/lcu.md`: LCU behaviour verified against a live client.
 
 ## [0.1.0] - 2026-12-02
 

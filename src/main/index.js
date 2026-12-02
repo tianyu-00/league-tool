@@ -2,6 +2,7 @@ import { join } from 'node:path'
 import { app, BrowserWindow, shell } from 'electron'
 import { APP_NAME } from '@shared/app-info.js'
 import { registerIpc } from './ipc.js'
+import { createServices } from './services/index.js'
 
 function createWindow() {
   const win = new BrowserWindow({
@@ -34,8 +35,11 @@ function createWindow() {
 }
 
 app.whenReady().then(() => {
-  registerIpc()
+  const services = createServices()
+  registerIpc(services)
   createWindow()
+  services.connection.start()
+  app.on('will-quit', () => services.connection.stop())
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()
   })

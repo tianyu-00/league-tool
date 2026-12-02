@@ -60,6 +60,7 @@ Path aliases: `@shared` -> `src/shared` (all targets), `@` -> `src/renderer/src`
 ## Gotchas
 
 - Preload must be CommonJS (sandbox); the electron-vite config emits `out/preload/index.cjs`.
+- Verified LCU details (lockfile, args, websocket frames, restart timing) are in `docs/lcu.md`.
 - The LCU uses a self-signed certificate; only relax TLS verification for the local LCU connection.
 - LCU credentials come from the lockfile (`port`, `password`, `protocol`); the port and token change
   every client launch, so reconnect and re-read on client restart.

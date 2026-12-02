@@ -8,7 +8,7 @@ Work top to bottom. Details for the active item live in PLAN.md.
 - [x] LCU REST client (basic auth, self-signed TLS limited to the LCU)
 - [x] LCU websocket with event subscription and event parsing
 - [x] Connection state machine: connect, detect client exit, auto-reconnect
-- [ ] Expose connection status to the UI through the service layer
+- [x] Expose connection status to the UI through the service layer
 
 ## M2 — Basic UI shell
 

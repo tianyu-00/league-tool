@@ -5,7 +5,7 @@ websocket events, and recover when the client restarts. No UI beyond a status va
 
 ## Steps
 
-1. `src/main/lcu/lockfile.js`: locate the lockfile and parse `name:pid:port:password:protocol`.
+1. [done] `src/main/lcu/lockfile.js`: locate the lockfile and parse `name:pid:port:password:protocol`.
    - Find the install dir: default `C:\Riot Games\League of Legends\lockfile`, with a configurable
      override. Fall back to reading the `LeagueClientUx` process command line
      (`--app-port`, `--remoting-auth-token`) if the lockfile is missing.
@@ -27,7 +27,20 @@ websocket events, and recover when the client restarts. No UI beyond a status va
 ## Notes
 
 - Linux dev box cannot run the client: develop against a fake lockfile and a local mock server.
-- Verify lockfile/process-arg details against a real Windows client before closing the milestone.
+- Verified on a live Windows client (2026-12-02):
+  - Lockfile at `<install dir>\lockfile`, format `LeagueClient:<pid>:<port>:<password>:https`,
+    no trailing newline. Readable while the client holds it (open with shared read/write).
+  - `C:\ProgramData\Riot Games\Metadata\league_of_legends.live\league_of_legends.live.lockfile`
+    exists but is empty; ignore it.
+  - `LeagueClientUx.exe` args include `--app-port`, `--remoting-auth-token`,
+    `--install-directory` and `--region`. Each argument is quoted whole
+    (`"--install-directory=C:\Riot Games\League of Legends"`). Its command line also carries Riot
+    Client tokens: never log it.
+  - `--remoting-auth-token` differs from the lockfile password, but the LCU accepts both.
+  - Reading the command line via PowerShell CIM takes ~0.5 s, so it is only a fallback.
+  - Basic auth `riot:<password>` works over `https://127.0.0.1:<port>`; `/riotclient/region-locale`
+    returns `{ region: 'EUW', webRegion: 'euw', locale, webLanguage }`.
+  - Still to verify: websocket frame format (step 3).
 
 ## Done when
 

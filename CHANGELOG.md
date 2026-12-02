@@ -4,6 +4,13 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/) (fix = patch, feature = minor, breaking = major).
 
+## [Unreleased]
+
+### Added
+
+- LCU credential discovery: lockfile in the configured or default install directory, falling back
+  to the running `LeagueClientUx` process (its install directory, then its arguments).
+
 ## [0.1.0] - 2026-12-02
 
 ### Added

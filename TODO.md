@@ -4,7 +4,7 @@ Work top to bottom. Details for the active item live in PLAN.md.
 
 ## M1 — LCU connection
 
-- [ ] Find and parse the lockfile (path discovery, parsing)
+- [x] Find and parse the lockfile (path discovery, parsing)
 - [ ] LCU REST client (basic auth, self-signed TLS limited to the LCU)
 - [ ] LCU websocket with event subscription and event parsing
 - [ ] Connection state machine: connect, detect client exit, auto-reconnect

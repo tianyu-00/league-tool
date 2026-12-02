@@ -1,5 +1,7 @@
 import { useState } from 'react'
+import { APP_NAME } from '@shared/app-info.js'
 import { REGIONS } from '@shared/regions.js'
+import { useAppVersion } from '@/lib/hooks.js'
 
 // Every control has the same height (fixed, not padding-based: inputs and selects size
 // differently with padding) and fills the row's fixed-width control column.
@@ -15,6 +17,7 @@ const CONTROL =
 export default function SettingsPage({ settings, onSave }) {
   const [installDir, setInstallDir] = useState(settings.installDir ?? '')
   const [region, setRegion] = useState(settings.regionOverride ?? '')
+  const version = useAppVersion()
   const [saving, setSaving] = useState(false)
   const [result, setResult] = useState(
     /** @type {{ ok: boolean, issues?: string[] } | null} */ (null),
@@ -98,6 +101,14 @@ export default function SettingsPage({ settings, onSave }) {
           </button>
         </div>
       </form>
+
+      <SettingsGroup title="About">
+        <SettingRow title="Version" description={APP_NAME}>
+          <p className="text-sm text-fg-muted tabular-nums sm:text-right">
+            {version ? `v${version}` : '…'}
+          </p>
+        </SettingRow>
+      </SettingsGroup>
     </section>
   )
 }
@@ -114,14 +125,18 @@ function SettingsGroup({ title, children }) {
   )
 }
 
-/** One setting: title and description on the left, its control on the right. */
+/**
+ * One setting: title and description on the left, its control on the right. Without an `id`
+ * the row is read-only (no control to label), e.g. the version.
+ */
 function SettingRow({ id, title, description, children }) {
+  const Title = id ? 'label' : 'div'
   return (
     <div className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-8">
       <div className="min-w-0">
-        <label htmlFor={id} className="block text-sm font-medium text-fg">
+        <Title htmlFor={id} className="block text-sm font-medium text-fg">
           {title}
-        </label>
+        </Title>
         <p className="mt-0.5 text-xs text-fg-subtle">{description}</p>
       </div>
       <div className="w-full shrink-0 sm:w-72">{children}</div>

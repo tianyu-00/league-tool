@@ -67,3 +67,18 @@ export function useSettings() {
 
   return { settings, update }
 }
+
+/** App version from package.json (via main); null until loaded. */
+export function useAppVersion() {
+  const [version, setVersion] = useState(/** @type {string | null} */ (null))
+  useEffect(() => {
+    let active = true
+    window.api.getAppInfo().then((info) => {
+      if (active) setVersion(info.version)
+    })
+    return () => {
+      active = false
+    }
+  }, [])
+  return version
+}

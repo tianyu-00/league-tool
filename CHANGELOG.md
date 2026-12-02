@@ -19,6 +19,7 @@ All notable changes to this project are documented here. The format follows
   `settings:update` IPC. Invalid input is rejected in the main process and shown inline.
 - Home shows the logged-in summoner (name, tag, level) and the current game status, updated live
   from client events. Loading retries while the client is starting or not logged in.
+- Settings shows the app version in an About section.
 
 ### Changed
 

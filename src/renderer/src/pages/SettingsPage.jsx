@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import { REGIONS } from '@shared/regions.js'
 
+// Every control has the same height (fixed, not padding-based: inputs and selects size
+// differently with padding) and fills the row's fixed-width control column.
 const CONTROL =
-  'w-full rounded-md border border-slate-700 bg-slate-800 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-sky-500 focus:ring-1 focus:ring-sky-500 focus:outline-none'
+  'h-9 w-full rounded-md border border-slate-700 bg-slate-800 px-3 text-sm text-slate-100 placeholder:text-slate-500 focus:border-sky-500 focus:ring-1 focus:ring-sky-500 focus:outline-none'
 
 /**
  * @param {{
@@ -44,7 +46,6 @@ export default function SettingsPage({ settings, onSave }) {
             id="install-dir"
             title="League install folder"
             description="Leave empty to detect it automatically. Only needed if League is not in the default folder."
-            controlClassName="sm:w-80"
           >
             <input
               id="install-dir"
@@ -114,7 +115,7 @@ function SettingsGroup({ title, children }) {
 }
 
 /** One setting: title and description on the left, its control on the right. */
-function SettingRow({ id, title, description, controlClassName = 'sm:w-56', children }) {
+function SettingRow({ id, title, description, children }) {
   return (
     <div className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-8">
       <div className="min-w-0">
@@ -123,7 +124,7 @@ function SettingRow({ id, title, description, controlClassName = 'sm:w-56', chil
         </label>
         <p className="mt-0.5 text-xs text-slate-500">{description}</p>
       </div>
-      <div className={`w-full shrink-0 ${controlClassName}`}>{children}</div>
+      <div className="w-full shrink-0 sm:w-72">{children}</div>
     </div>
   )
 }

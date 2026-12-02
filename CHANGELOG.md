@@ -17,6 +17,9 @@ All notable changes to this project are documented here. The format follows
 - SGP client: read-only HTTPS requests with the right token per endpoint, no redirects, zod
   validation of every response, and typed errors (`HTTP`, `RATE_LIMITED`, `TIMEOUT`, `NETWORK`,
   `INVALID_RESPONSE`, `INVALID_INPUT`, …). First endpoint: summoner by puuid.
+- SGP cache and rate limiter: results cached per endpoint (summoner 5 min) with shared
+  in-flight loads; requests to each host run one at a time at least 300 ms apart, a 429 pauses
+  the host for `Retry-After` (requests fail fast meanwhile), and at most 20 can queue.
 - `docs/sgp.md`: SGP hosts, tokens, endpoints and errors verified against a live client.
 
 ## [0.3.0] - 2026-12-02

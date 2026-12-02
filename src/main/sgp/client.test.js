@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { parseRetryAfter, createSgpClient } from './client.js'
 import { createRegion } from './hosts.js'
+import { createRateLimiter } from './rate-limit.js'
 import { createTokenProvider } from './tokens.js'
 
 const REGION = createRegion({
@@ -46,7 +47,9 @@ function setup(responses) {
   const fetchToken = vi.fn(async (kind) => `${kind}-token-${++issued}`)
   const tokens = createTokenProvider({ fetchToken })
   let region = REGION
-  const client = createSgpClient({ tokens, getRegion: () => region, fetchImpl })
+  // No spacing between requests so the tests stay fast; the limiter has its own tests.
+  const limiter = createRateLimiter({ minIntervalMs: 0 })
+  const client = createSgpClient({ tokens, getRegion: () => region, fetchImpl, limiter })
   return { client, fetchImpl, fetchToken, setRegion: (r) => (region = r) }
 }
 
@@ -121,6 +124,26 @@ describe('SGP client', () => {
     await expect(client.getSummoner(PUUID)).rejects.toMatchObject({ code: 'UNSUPPORTED_REGION' })
     expect(fetchImpl).not.toHaveBeenCalled()
     expect(fetchToken).not.toHaveBeenCalled()
+  })
+})
+
+describe('SGP client with cache and rate limiter', () => {
+  it('serves a repeat request from the cache until clearCache()', async () => {
+    const { client, fetchImpl } = setup([json(RAW_SUMMONER), json({ ...RAW_SUMMONER, level: 124 })])
+    expect((await client.getSummoner(PUUID)).level).toBe(123)
+    expect((await client.getSummoner(PUUID)).level).toBe(123)
+    expect(fetchImpl).toHaveBeenCalledTimes(1)
+
+    client.clearCache()
+    expect((await client.getSummoner(PUUID)).level).toBe(124)
+    expect(fetchImpl).toHaveBeenCalledTimes(2)
+  })
+
+  it('after a 429, the next request fails without being sent', async () => {
+    const { client, fetchImpl } = setup([text('slow down', 429, { 'retry-after': '60' })])
+    await expect(client.getSummoner(PUUID)).rejects.toMatchObject({ code: 'RATE_LIMITED' })
+    await expect(client.getSummoner(PUUID)).rejects.toMatchObject({ code: 'RATE_LIMITED' })
+    expect(fetchImpl).toHaveBeenCalledTimes(1)
   })
 })
 

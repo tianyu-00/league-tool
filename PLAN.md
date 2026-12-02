@@ -43,7 +43,7 @@ before any app code depends on it.
    - Each endpoint function = request + zod schema (`schemas.js`) + normalise to a JSDoc type
      (`types.js`). Raw responses never leave `src/main/sgp`.
    - Test: zod failure, 403 path, 429 path, normalised output.
-4. `src/main/sgp/cache.js` and `src/main/sgp/rate-limit.js`.
+4. [done] `src/main/sgp/cache.js` and `src/main/sgp/rate-limit.js`.
    - Cache: TTL per endpoint, keyed by host + path, identical in-flight requests share one fetch.
    - Rate limiter per host, conservative (a few requests per second), and a 429 pauses that host
      for `Retry-After`. No caller can loop over an endpoint without going through both.

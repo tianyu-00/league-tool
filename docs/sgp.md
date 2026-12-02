@@ -62,6 +62,7 @@ platformId, queueId, seasonId, teams, tournamentCode`.
 - `json.participants`: 10 entries of ~156 fields each (`championId`, `championName`, `champLevel`,
   `assists`, `challenges`, ping counts, `PlayerScore0..11`, …).
 - `json.teams`: 2 entries with `bans, objectives, teamId, win`.
+- `json.gameDuration` is in seconds; `json.gameCreation` is ms since epoch.
 
 ### Summoner response
 

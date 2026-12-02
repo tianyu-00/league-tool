@@ -20,6 +20,10 @@ All notable changes to this project are documented here. The format follows
 - SGP cache and rate limiter: results cached per endpoint (summoner 5 min) with shared
   in-flight loads; requests to each host run one at a time at least 300 ms apart, a 429 pauses
   the host for `Retry-After` (requests fail fast meanwhile), and at most 20 can queue.
+- SGP service: after login, reads the SGP hosts, platform id and tokens from the client and
+  checks once that both hosts answer; reports `unavailable` / `checking` / `ok` / `error` with
+  plain-language errors. Tokens and cached results are dropped on logout or account change.
+  Match history endpoint (first page, summary fields).
 - `docs/sgp.md`: SGP hosts, tokens, endpoints and errors verified against a live client.
 
 ## [0.3.0] - 2026-12-02

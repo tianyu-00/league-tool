@@ -127,6 +127,56 @@ describe('SGP client', () => {
   })
 })
 
+describe('SGP match history', () => {
+  // Raw match-history-query SUMMARY shape (docs/sgp.md), trimmed; values invented.
+  const RAW_HISTORY = {
+    games: [
+      {
+        metadata: { match_id: 'EUW1_42', product: 'lol', participants: [PUUID] },
+        json: {
+          gameId: 42,
+          queueId: 420,
+          gameCreation: 1700000000000,
+          gameDuration: 1834,
+          gameMode: 'CLASSIC',
+          participants: [{ puuid: PUUID, championId: 1 }],
+        },
+      },
+    ],
+  }
+
+  it('calls the platform edge with the RSO token and returns the summary shape', async () => {
+    const { client, fetchImpl } = setup([json(RAW_HISTORY)])
+    const page = await client.getMatchHistoryPage(PUUID, { start: 0, count: 1 })
+    expect(page).toEqual({
+      games: [
+        {
+          matchId: 'EUW1_42',
+          gameId: 42,
+          queueId: 420,
+          startedAt: 1700000000000,
+          durationSec: 1834,
+        },
+      ],
+    })
+    const [url, init] = fetchImpl.mock.calls[0]
+    expect(url).toBe(
+      `https://euc1-red.pp.sgp.pvp.net/match-history-query/v1/products/lol/player/${PUUID}/SUMMARY?startIndex=0&count=1`,
+    )
+    expect(init.headers.Authorization).toBe('Bearer rso-token-1')
+  })
+
+  it('sends nothing for an invalid page', async () => {
+    const { client, fetchImpl } = setup([])
+    for (const page of [{ count: 0 }, { count: 51 }, { start: -1 }, { count: 1.5 }]) {
+      await expect(client.getMatchHistoryPage(PUUID, page)).rejects.toMatchObject({
+        code: 'INVALID_INPUT',
+      })
+    }
+    expect(fetchImpl).not.toHaveBeenCalled()
+  })
+})
+
 describe('SGP client with cache and rate limiter', () => {
   it('serves a repeat request from the cache until clearCache()', async () => {
     const { client, fetchImpl } = setup([json(RAW_SUMMONER), json({ ...RAW_SUMMONER, level: 124 })])

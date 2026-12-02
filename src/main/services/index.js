@@ -8,6 +8,7 @@ import { createSettingsStore } from '../settings/store.js'
 import { createClientStateService } from './client-state-service.js'
 import { createConnectionService } from './connection-service.js'
 import { createSettingsService } from './settings-service.js'
+import { createSgpService } from './sgp-service.js'
 
 /**
  * @param {{ userDataDir: string }} options  Electron's `app.getPath('userData')`.
@@ -28,12 +29,14 @@ export async function createServices({ userDataDir }) {
   })
 
   const connectionService = createConnectionService({ connection })
+  // Created before the connection starts, so it sees the first `connected`.
+  const clientState = createClientStateService({ connection: connectionService, lcu })
 
   return {
     settings,
     connection: connectionService,
-    // Created before the connection starts, so it sees the first `connected`.
-    clientState: createClientStateService({ connection: connectionService, lcu }),
+    clientState,
+    sgp: createSgpService({ lcu, clientState }),
   }
 }
 

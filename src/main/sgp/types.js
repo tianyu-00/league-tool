@@ -16,4 +16,20 @@
  * @property {number | null} lastGameAt  ms since epoch; null if unknown.
  */
 
+/**
+ * One game in a match history page. Minimal for now; M4 adds participants and teams.
+ *
+ * @typedef {Object} SgpMatchSummary
+ * @property {string} matchId  e.g. `EUW1_7123456789`.
+ * @property {number} gameId
+ * @property {number} queueId
+ * @property {number} startedAt  ms since epoch (`gameCreation`).
+ * @property {number} durationSec
+ */
+
+/**
+ * @typedef {Object} SgpMatchHistoryPage
+ * @property {SgpMatchSummary[]} games  Newest first.
+ */
+
 export {}

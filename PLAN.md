@@ -48,7 +48,7 @@ before any app code depends on it.
    - Rate limiter per host, conservative (a few requests per second), and a 429 pauses that host
      for `Retry-After`. No caller can loop over an endpoint without going through both.
    - Test: TTL expiry, in-flight dedupe, limiter spacing, 429 pause.
-5. First endpoint and service.
+5. [done] First endpoint and service.
    - `getMatchHistoryPage(puuid, { start, count })` with a minimal schema (game ids and count
      only); the full match schema is M4.
    - `src/main/services/sgp-service.js` combines the LCU (tokens, hosts, platform id) and client

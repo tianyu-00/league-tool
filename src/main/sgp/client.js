@@ -2,7 +2,7 @@ import { createCache } from './cache.js'
 import { SgpError } from './errors.js'
 import { resolveEndpoint } from './hosts.js'
 import { createRateLimiter } from './rate-limit.js'
-import { summonerSchema } from './schemas.js'
+import { matchHistorySchema, summonerSchema } from './schemas.js'
 
 /** @typedef {import('./hosts.js').SgpRegion} SgpRegion */
 /** @typedef {import('./tokens.js').TokenProvider} TokenProvider */
@@ -167,8 +167,27 @@ export function createSgpClient({
       return call('summoner', path, summonerSchema)
     },
 
-    /** For endpoint modules added later (match history in step 5). */
-    call,
+    /**
+     * A page of the player's match history, newest first. An unknown puuid gives no games.
+     *
+     * @param {string} puuid
+     * @param {{ start?: number, count?: number }} [page]  count: 1–50.
+     * @returns {Promise<import('./types.js').SgpMatchHistoryPage>}
+     */
+    async getMatchHistoryPage(puuid, { start = 0, count = 20 } = {}) {
+      checkPuuid(puuid)
+      if (
+        !Number.isInteger(start) ||
+        start < 0 ||
+        !Number.isInteger(count) ||
+        count < 1 ||
+        count > 50
+      ) {
+        throw new SgpError('Invalid match history page', { code: 'INVALID_INPUT' })
+      }
+      const path = `/match-history-query/v1/products/lol/player/${puuid}/SUMMARY?startIndex=${start}&count=${count}`
+      return call('matchHistory', path, matchHistorySchema)
+    },
   }
 }
 

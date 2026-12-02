@@ -11,10 +11,10 @@ export default function App() {
 
   // Render nothing until settings load (a few ms) so the sidebar does not jump from expanded to
   // collapsed on startup.
-  if (!settings) return <div className="h-screen bg-slate-950" />
+  if (!settings) return <div className="h-screen bg-canvas" />
 
   return (
-    <div className="flex h-screen bg-slate-950 text-slate-100">
+    <div className="flex h-screen bg-canvas text-fg">
       <Sidebar
         page={page}
         onNavigate={setPage}

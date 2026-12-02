@@ -13,7 +13,7 @@ export default function HomePage({ status, summoner, phase }) {
       <h1 className="text-2xl font-semibold">Home</h1>
 
       {status !== 'connected' ? (
-        <div className="rounded-lg border border-dashed border-slate-700 p-8 text-center text-slate-400">
+        <div className="rounded-lg border border-dashed border-line-strong p-8 text-center text-fg-muted">
           {status === 'connecting'
             ? 'Connecting to the League client…'
             : 'Start the League client to see your account and game status here.'}
@@ -28,11 +28,11 @@ export default function HomePage({ status, summoner, phase }) {
                   <span data-part="name" className="truncate">
                     {summoner.gameName}
                   </span>
-                  <span data-part="tag" className="shrink-0 text-sm font-normal text-slate-500">
+                  <span data-part="tag" className="shrink-0 text-sm font-normal text-fg-subtle">
                     #{summoner.tagLine}
                   </span>
                 </div>
-                <div className="mt-1 text-sm font-normal text-slate-400">
+                <div className="mt-1 text-sm font-normal text-fg-muted">
                   Level {summoner.summonerLevel}
                 </div>
               </>
@@ -49,13 +49,13 @@ export default function HomePage({ status, summoner, phase }) {
 
 function Card({ label, children }) {
   return (
-    <div className="rounded-lg border border-slate-800 bg-slate-900 p-5">
-      <dt className="text-xs font-medium tracking-wide text-slate-500 uppercase">{label}</dt>
-      <dd className="mt-2 text-lg font-semibold text-slate-100">{children}</dd>
+    <div className="rounded-lg border border-line bg-surface p-5">
+      <dt className="text-xs font-medium tracking-wide text-fg-subtle uppercase">{label}</dt>
+      <dd className="mt-2 text-lg font-semibold text-fg">{children}</dd>
     </div>
   )
 }
 
 function Placeholder() {
-  return <span className="text-slate-600">—</span>
+  return <span className="text-fg-faint">—</span>
 }

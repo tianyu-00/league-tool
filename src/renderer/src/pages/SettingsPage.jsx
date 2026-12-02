@@ -4,7 +4,7 @@ import { REGIONS } from '@shared/regions.js'
 // Every control has the same height (fixed, not padding-based: inputs and selects size
 // differently with padding) and fills the row's fixed-width control column.
 const CONTROL =
-  'h-9 w-full rounded-md border border-slate-700 bg-slate-800 px-3 text-sm text-slate-100 placeholder:text-slate-500 focus:border-sky-500 focus:ring-1 focus:ring-sky-500 focus:outline-none'
+  'h-9 w-full rounded-md border border-line-strong bg-raised px-3 text-sm text-fg placeholder:text-fg-faint focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none'
 
 /**
  * @param {{
@@ -80,7 +80,7 @@ export default function SettingsPage({ settings, onSave }) {
         </SettingsGroup>
 
         {result && !result.ok && (
-          <ul role="alert" className="space-y-1 text-sm text-red-400">
+          <ul role="alert" className="space-y-1 text-sm text-danger">
             {result.issues?.map((issue) => (
               <li key={issue}>{issue}</li>
             ))}
@@ -88,11 +88,11 @@ export default function SettingsPage({ settings, onSave }) {
         )}
 
         <div className="flex items-center justify-end gap-4">
-          {result?.ok && !dirty && <span className="text-sm text-emerald-400">Saved</span>}
+          {result?.ok && !dirty && <span className="text-sm text-ok">Saved</span>}
           <button
             type="submit"
             disabled={!dirty || saving}
-            className="rounded-md bg-sky-600 px-4 py-2 text-sm font-medium text-white hover:bg-sky-500 focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40"
+            className="rounded-md bg-accent px-4 py-2 text-sm font-medium text-on-accent hover:bg-accent-hover focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40"
           >
             {saving ? 'Saving…' : 'Save'}
           </button>
@@ -106,8 +106,8 @@ export default function SettingsPage({ settings, onSave }) {
 function SettingsGroup({ title, children }) {
   return (
     <fieldset className="space-y-2">
-      <legend className="mb-2 text-sm font-semibold text-slate-300">{title}</legend>
-      <div className="divide-y divide-slate-800 rounded-lg border border-slate-800 bg-slate-900">
+      <legend className="mb-2 text-sm font-semibold text-fg-soft">{title}</legend>
+      <div className="divide-y divide-line rounded-lg border border-line bg-surface">
         {children}
       </div>
     </fieldset>
@@ -119,10 +119,10 @@ function SettingRow({ id, title, description, children }) {
   return (
     <div className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-8">
       <div className="min-w-0">
-        <label htmlFor={id} className="block text-sm font-medium text-slate-100">
+        <label htmlFor={id} className="block text-sm font-medium text-fg">
           {title}
         </label>
-        <p className="mt-0.5 text-xs text-slate-500">{description}</p>
+        <p className="mt-0.5 text-xs text-fg-subtle">{description}</p>
       </div>
       <div className="w-full shrink-0 sm:w-72">{children}</div>
     </div>

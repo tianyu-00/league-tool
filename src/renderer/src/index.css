@@ -1,1 +1,41 @@
 @import 'tailwindcss';
+
+/*
+ * App palette ("Frost"). Components use these role names (bg-surface, text-fg-muted,
+ * border-line, bg-accent, …) instead of Tailwind colour families, so changing the palette only
+ * means editing this block.
+ */
+@theme {
+  /* Backgrounds, darkest to lightest */
+  --color-canvas: #0f141a; /* window background */
+  --color-surface: #171e26; /* sidebar, cards */
+  --color-raised: #212a35; /* inputs, active nav item, hover */
+
+  /* Lines */
+  --color-line: #253040; /* card borders, dividers */
+  --color-line-strong: #364456; /* control borders, dashed empty states */
+
+  /* Text, strongest to faintest */
+  --color-fg: #e5ebf2;
+  --color-fg-soft: #c3ccd8;
+  --color-fg-muted: #93a1b3;
+  --color-fg-subtle: #7d8b9e;
+  --color-fg-faint: #566377;
+
+  /* Accent */
+  --color-accent: #88c0d0;
+  --color-accent-hover: #a3d0dd;
+  --color-on-accent: #0b1a20; /* text on accent backgrounds */
+
+  /* Status */
+  --color-ok: #a3d9a5;
+  --color-warn: #ebcb8b;
+  --color-danger: #e5868d;
+}
+
+html,
+body {
+  background: var(--color-canvas);
+  color: var(--color-fg);
+  color-scheme: dark;
+}

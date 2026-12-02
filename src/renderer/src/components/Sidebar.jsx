@@ -8,9 +8,9 @@ export const PAGES = [
 ]
 
 const STATUS = {
-  connected: { text: 'Connected', dot: 'bg-emerald-500' },
-  connecting: { text: 'Connecting…', dot: 'bg-amber-400 animate-pulse' },
-  disconnected: { text: 'Client not running', dot: 'bg-slate-500' },
+  connected: { text: 'Connected', dot: 'bg-ok' },
+  connecting: { text: 'Connecting…', dot: 'bg-warn animate-pulse' },
+  disconnected: { text: 'Client not running', dot: 'bg-fg-faint' },
 }
 
 /**
@@ -30,7 +30,7 @@ export default function Sidebar({ page, onNavigate, collapsed, onToggle, status 
   return (
     <nav
       aria-label="Main"
-      className={`flex shrink-0 flex-col overflow-hidden border-r border-slate-800 bg-slate-900 transition-[width] duration-200 ${
+      className={`flex shrink-0 flex-col overflow-hidden border-r border-line bg-surface transition-[width] duration-200 ${
         collapsed ? 'w-14' : 'w-56'
       }`}
     >
@@ -41,14 +41,12 @@ export default function Sidebar({ page, onNavigate, collapsed, onToggle, status 
           aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           aria-expanded={!collapsed}
           title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          className="flex size-9 shrink-0 items-center justify-center rounded-md text-slate-400 hover:bg-slate-800 hover:text-slate-100 focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:outline-none"
+          className="flex size-9 shrink-0 items-center justify-center rounded-md text-fg-muted hover:bg-raised hover:text-fg focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
         >
           <SidebarIcon collapsed={collapsed} />
         </button>
         {!collapsed && (
-          <span className="truncate font-semibold whitespace-nowrap text-slate-100">
-            {APP_NAME}
-          </span>
+          <span className="truncate font-semibold whitespace-nowrap text-fg">{APP_NAME}</span>
         )}
       </div>
 
@@ -64,10 +62,10 @@ export default function Sidebar({ page, onNavigate, collapsed, onToggle, status 
                 aria-current={active ? 'page' : undefined}
                 aria-label={label}
                 title={disabled ? `${label} (coming later)` : collapsed ? label : undefined}
-                className={`flex h-9 w-full items-center gap-3 rounded-md px-2 text-sm whitespace-nowrap focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:outline-none ${
+                className={`flex h-9 w-full items-center gap-3 rounded-md px-2 text-sm whitespace-nowrap focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none ${
                   active
-                    ? 'bg-slate-800 text-white'
-                    : 'text-slate-400 enabled:hover:bg-slate-800/60 enabled:hover:text-slate-100'
+                    ? 'bg-raised text-fg [&_svg]:text-accent'
+                    : 'text-fg-muted enabled:hover:bg-raised/60 enabled:hover:text-fg'
                 } disabled:cursor-not-allowed disabled:opacity-40`}
               >
                 <Icon className="size-5 shrink-0" />
@@ -79,7 +77,7 @@ export default function Sidebar({ page, onNavigate, collapsed, onToggle, status 
       </ul>
 
       <div
-        className="flex h-12 items-center gap-3 border-t border-slate-800 px-[1.375rem] text-xs whitespace-nowrap text-slate-400"
+        className="flex h-12 items-center gap-3 border-t border-line px-[1.375rem] text-xs whitespace-nowrap text-fg-muted"
         title={collapsed ? text : undefined}
         role="status"
         aria-label={`League client: ${text}`}

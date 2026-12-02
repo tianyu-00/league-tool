@@ -53,6 +53,8 @@ Path aliases: `@shared` -> `src/shared` (all targets), `@` -> `src/renderer/src`
 - Security: `contextIsolation: true`, `sandbox: true`, `nodeIntegration: false`. Expose narrow
   functions from preload, never `ipcRenderer` or Node APIs. Add channel names to `src/shared/ipc-channels.js`.
 - Do not build anything that automates gameplay or gives an unfair in-game advantage (Riot's rules).
+- Colours: use the palette roles defined in `@theme` in `src/renderer/src/index.css` (`bg-surface`,
+  `text-fg-muted`, `border-line`, `bg-accent`, …), never Tailwind colour families like `slate-800`.
 - Prettier: no semicolons, single quotes, width 100. Use JSDoc for shapes of LCU/SGP data.
 - The app name is a placeholder; keep it in `src/shared/app-info.js`, `package.json` and
   `electron-builder.yml` so renaming is easy.

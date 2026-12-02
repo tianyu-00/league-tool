@@ -15,7 +15,7 @@ Work top to bottom. Details for the active item live in PLAN.md.
 - [x] App layout and navigation
 - [x] Connection status indicator
 - [x] Current summoner and gameflow phase display
-- [ ] Settings storage (region override, preferences)
+- [x] Settings storage (region override, preferences)
 
 ## M3 — SGP foundation
 

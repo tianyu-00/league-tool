@@ -34,6 +34,7 @@ src/main/            Electron main process
   lcu/               LCU client: lockfile, REST, websocket, event parsing
   sgp/               SGP client: auth/tokens, region->server map, cache, rate limit, zod schemas
   services/          service layer combining LCU + SGP; the only API IPC handlers use
+  settings/          settings file: zod schema, defaults, validated updates, atomic writes
 src/preload/         contextBridge API exposed as `window.api`
 src/renderer/        React UI (src/renderer/src), Tailwind in index.css
 src/shared/          constants shared by all three sides (IPC channel names, app name)

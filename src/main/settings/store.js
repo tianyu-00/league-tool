@@ -1,0 +1,132 @@
+import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
+import { dirname } from 'node:path'
+import { z } from 'zod'
+import { REGION_CODES } from '@shared/regions.js'
+
+/**
+ * @typedef {Object} Settings
+ * @property {string | null} installDir  League install directory; null = auto-detect.
+ * @property {string | null} regionOverride  Region code from `@shared/regions.js`; null = use the
+ *   client's region.
+ * @property {boolean} sidebarCollapsed
+ */
+
+/** @type {Readonly<Settings>} */
+export const DEFAULT_SETTINGS = Object.freeze({
+  installDir: null,
+  regionOverride: null,
+  sidebarCollapsed: false,
+})
+
+const fields = {
+  // Empty or whitespace-only means "auto-detect".
+  installDir: z
+    .string()
+    .max(1024)
+    .nullable()
+    .transform((value) => value?.trim() || null),
+  regionOverride: z.enum(/** @type {[string, ...string[]]} */ ([...REGION_CODES])).nullable(),
+  sidebarCollapsed: z.boolean(),
+}
+
+/** Patch from the renderer: known keys only, each validated. */
+const patchSchema = z.strictObject(fields).partial()
+
+export class SettingsValidationError extends Error {
+  /** @param {string[]} issues  Human-readable, one per problem. */
+  constructor(issues) {
+    super(`Invalid settings: ${issues.join('; ')}`)
+    this.name = 'SettingsValidationError'
+    this.issues = issues
+  }
+}
+
+/**
+ * Settings from untrusted file contents. Each field is validated on its own, so one bad value
+ * falls back to its default without discarding the others. Unknown keys are dropped.
+ *
+ * @param {unknown} raw
+ * @returns {Settings}
+ */
+export function parseSettings(raw) {
+  const source = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {}
+  /** @type {Record<string, unknown>} */
+  const settings = { ...DEFAULT_SETTINGS }
+  for (const [key, schema] of Object.entries(fields)) {
+    if (!(key in source)) continue
+    const result = schema.safeParse(/** @type {Record<string, unknown>} */ (source)[key])
+    if (result.success) settings[key] = result.data
+  }
+  return /** @type {Settings} */ (settings)
+}
+
+/**
+ * @param {unknown} patch
+ * @returns {Partial<Settings>}
+ * @throws {SettingsValidationError}
+ */
+export function validatePatch(patch) {
+  const result = patchSchema.safeParse(patch)
+  if (!result.success) {
+    throw new SettingsValidationError(
+      result.error.issues.map((issue) =>
+        issue.path.length ? `${issue.path.join('.')}: ${issue.message}` : issue.message,
+      ),
+    )
+  }
+  return result.data
+}
+
+/**
+ * JSON settings file. Load once at startup; `update` validates, saves and returns the new value.
+ *
+ * @param {{ filePath: string }} options
+ */
+export function createSettingsStore({ filePath }) {
+  /** @type {Settings} */
+  let current = { ...DEFAULT_SETTINGS }
+  /** @type {Promise<void>} */
+  let writing = Promise.resolve()
+
+  /** Write to a temp file and rename over the real one, so a crash never leaves half a file. */
+  async function write(/** @type {Settings} */ settings) {
+    const temp = `${filePath}.tmp`
+    await mkdir(dirname(filePath), { recursive: true })
+    await writeFile(temp, `${JSON.stringify(settings, null, 2)}\n`, 'utf8')
+    await rename(temp, filePath)
+  }
+
+  return {
+    /** Read the file. Missing or unreadable files give defaults; never throws. */
+    async load() {
+      let raw = null
+      try {
+        raw = JSON.parse(await readFile(filePath, 'utf8'))
+      } catch {
+        // Missing or corrupt file: defaults. The next update overwrites it.
+      }
+      current = parseSettings(raw)
+      return current
+    },
+
+    /** @returns {Settings} */
+    get: () => current,
+
+    /**
+     * @param {unknown} patch  Untrusted (comes from the renderer).
+     * @returns {Promise<Settings>}
+     * @throws {SettingsValidationError} store and file are left unchanged.
+     */
+    async update(patch) {
+      const next = { ...current, ...validatePatch(patch) }
+      current = next
+      // Serialise writes so concurrent updates cannot race on the temp file.
+      const done = writing.then(() => write(next))
+      writing = done.catch(() => {})
+      await done
+      return next
+    },
+  }
+}
+
+/** @typedef {ReturnType<typeof createSettingsStore>} SettingsStore */

@@ -1,0 +1,79 @@
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { DEFAULT_SETTINGS, createSettingsStore, parseSettings } from './store.js'
+
+let dir
+let filePath
+
+beforeEach(async () => {
+  dir = await mkdtemp(join(tmpdir(), 'settings-test-'))
+  filePath = join(dir, 'nested', 'settings.json')
+})
+afterEach(() => rm(dir, { recursive: true, force: true }))
+
+describe('parseSettings', () => {
+  it('keeps valid fields and falls back per field for invalid ones', () => {
+    const settings = parseSettings({
+      installDir: 'D:\\Games\\League of Legends',
+      regionOverride: 'MOON',
+      sidebarCollapsed: 'yes',
+      unknownKey: 1,
+    })
+    expect(settings).toEqual({ ...DEFAULT_SETTINGS, installDir: 'D:\\Games\\League of Legends' })
+  })
+
+  it('treats a blank install dir as auto-detect', () => {
+    expect(parseSettings({ installDir: '   ' }).installDir).toBeNull()
+  })
+
+  it.each([null, 42, 'text', ['EUW']])('gives defaults for non-object input %j', (raw) => {
+    expect(parseSettings(raw)).toEqual(DEFAULT_SETTINGS)
+  })
+})
+
+describe('settings store', () => {
+  it('gives defaults when the file is missing or corrupt', async () => {
+    expect(await createSettingsStore({ filePath }).load()).toEqual(DEFAULT_SETTINGS)
+
+    const corrupt = join(dir, 'corrupt.json')
+    await writeFile(corrupt, '{"installDir": "C:\\', 'utf8')
+    expect(await createSettingsStore({ filePath: corrupt }).load()).toEqual(DEFAULT_SETTINGS)
+  })
+
+  it('saves an update and loads it back in a fresh store', async () => {
+    const store = createSettingsStore({ filePath })
+    await store.load()
+    await store.update({ regionOverride: 'EUW', sidebarCollapsed: true })
+
+    const reloaded = await createSettingsStore({ filePath }).load()
+    expect(reloaded).toEqual({ installDir: null, regionOverride: 'EUW', sidebarCollapsed: true })
+  })
+
+  it('keeps both of two concurrent updates', async () => {
+    const store = createSettingsStore({ filePath })
+    await store.load()
+    await Promise.all([
+      store.update({ sidebarCollapsed: true }),
+      store.update({ installDir: 'D:\\LoL' }),
+    ])
+    const saved = JSON.parse(await readFile(filePath, 'utf8'))
+    expect(saved).toMatchObject({ sidebarCollapsed: true, installDir: 'D:\\LoL' })
+  })
+
+  it.each([
+    ['unknown key', { theme: 'dark' }],
+    ['wrong type', { sidebarCollapsed: 'true' }],
+    ['unknown region', { regionOverride: 'MOON' }],
+    ['non-object', 'EUW'],
+  ])('rejects a patch with %s and leaves settings unchanged', async (_, patch) => {
+    const store = createSettingsStore({ filePath })
+    await store.load()
+    await store.update({ regionOverride: 'KR' })
+
+    await expect(store.update(patch)).rejects.toMatchObject({ name: 'SettingsValidationError' })
+    expect(store.get().regionOverride).toBe('KR')
+    expect(JSON.parse(await readFile(filePath, 'utf8')).regionOverride).toBe('KR')
+  })
+})

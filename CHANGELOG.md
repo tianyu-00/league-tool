@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/) (fix = patch, feature = minor, breaking = major).
 
+## [Unreleased]
+
+### Added
+
+- Settings store: JSON file with zod validation (install directory, region override, sidebar
+  collapsed). Invalid or corrupt values fall back to defaults per field; updates are validated
+  before saving and written atomically.
+
 ## [0.2.0] - 2026-12-02
 
 ### Added

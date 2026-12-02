@@ -61,7 +61,7 @@ before any app code depends on it.
      client)", instead of the dropdown.
    - Settings, About: a "Remote data" row showing reachable / not available / the error in plain
      words, with a Check again button. New IPC `sgp:status`, `sgp:check`.
-7. Live check on Windows:
+7. [done] Live check on Windows:
    - Status shows reachable on EUW; the first match history page parses.
    - Token refresh works across an expiry; a client restart resets tokens and recovers.
    - With the client logged out or closed, the status says so clearly without crashing, and

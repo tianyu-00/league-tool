@@ -23,10 +23,11 @@ All notable changes to this project are documented here. The format follows
   any of their games are loaded, and asks Riot for that queue's games, so older games of a queue
   are found too. The side panels then describe that queue's last 20 games. Queue names use the
   client's description (e.g. "Draft Pick" instead of the shared "Normal").
-- Replays in the game detail, through the League client: "Download replay" (with a progress bar),
-  then "Watch replay", which opens it in League; otherwise the reason there is none (older patch,
-  expired, mode without replays, replays turned off). Watching is disabled during a game. A
-  folder button opens the replay folder. Works for other players' games too.
+- Replays in the game detail, through the League client: a download icon button (with a progress
+  bar while downloading), then a play icon button that opens it in League; otherwise the reason
+  there is none (older patch, expired, mode without replays, replays turned off). Watching is
+  disabled during a game. A folder button opens the replay folder. Works for other players' games
+  too.
 - Game detail has two tabs: "Overview" (both teams, as before) and "Details", a table of every
   player's stats side by side, grouped into Combat, Damage, Vision and Gold & objectives:
   multi-kills, sprees, first blood, time alive and dead, damage by type, damage taken and

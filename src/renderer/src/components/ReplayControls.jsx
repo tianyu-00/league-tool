@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { FolderIcon } from './icons.jsx'
+import { DownloadIcon, FolderIcon, PlayIcon } from './icons.jsx'
 
 /**
  * @typedef {import('./GameRow.types.js').Game} Game
@@ -23,8 +23,28 @@ const BLOCKED = {
   patching: 'Replays are unavailable while the client updates',
 }
 
-const buttonClass =
-  'h-7 rounded-md border border-line-strong px-3 text-xs font-medium text-fg-soft hover:bg-raised hover:text-fg focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent'
+/** Icon button; `aria-disabled` rather than `disabled` so the tooltip still says why. */
+const iconButtonClass =
+  'flex size-7 items-center justify-center rounded-md text-fg-muted hover:bg-raised hover:text-fg focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none aria-disabled:cursor-not-allowed aria-disabled:opacity-40 aria-disabled:hover:bg-transparent aria-disabled:hover:text-fg-muted'
+
+/**
+ * @param {{ label: string, title?: string, disabled?: boolean, onClick: () => void,
+ *   children: import('react').ReactNode }} props  title: tooltip, when it differs from the label.
+ */
+function IconButton({ label, title = label, disabled = false, onClick, children }) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={title}
+      aria-disabled={disabled || undefined}
+      onClick={() => !disabled && onClick()}
+      className={iconButtonClass}
+    >
+      {children}
+    </button>
+  )
+}
 
 /**
  * A game's replay, through the League client: download it (with progress), watch it, or why
@@ -91,26 +111,24 @@ export default function ReplayControls({ game }) {
     )
   } else if (replay.state === 'watch' || replay.state === 'found') {
     content = (
-      <button
-        type="button"
+      <IconButton
+        label="Watch replay"
+        title={block === 'in-game' ? BLOCKED['in-game'] : 'Watch replay in League'}
         disabled={busy || block === 'in-game'}
-        title={block === 'in-game' ? BLOCKED['in-game'] : 'Opens the replay in League'}
         onClick={() => run(() => window.api.watchReplay(gameId))}
-        className={buttonClass}
       >
-        Watch replay
-      </button>
+        <PlayIcon className="size-4" />
+      </IconButton>
     )
   } else if (replay.state === 'download' || replay.state === 'retryDownload') {
     content = (
-      <button
-        type="button"
+      <IconButton
+        label={replay.state === 'retryDownload' ? 'Retry replay download' : 'Download replay'}
         disabled={busy}
         onClick={() => run(() => window.api.downloadReplay(gameId))}
-        className={buttonClass}
       >
-        {replay.state === 'retryDownload' ? 'Retry download' : 'Download replay'}
-      </button>
+        <DownloadIcon className="size-4" />
+      </IconButton>
     )
   } else if (replay.state === 'checking') {
     content = <span className="text-fg-subtle">Checking replay…</span>
@@ -121,22 +139,19 @@ export default function ReplayControls({ game }) {
   }
 
   return (
-    <div className="flex items-center gap-2 text-xs">
+    <div className="flex items-center gap-1 text-xs">
       {error && (
         <span role="alert" className="text-danger">
           {error}
         </span>
       )}
       {content}
-      <button
-        type="button"
+      <IconButton
+        label="Open replay folder"
         onClick={() => run(() => window.api.openReplaysFolder())}
-        aria-label="Open replay folder"
-        title="Open replay folder"
-        className="flex size-7 items-center justify-center rounded-md text-fg-muted hover:bg-raised hover:text-fg focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
       >
         <FolderIcon className="size-4" />
-      </button>
+      </IconButton>
     </div>
   )
 }

@@ -48,6 +48,24 @@ export function FolderIcon(props) {
   )
 }
 
+export function DownloadIcon(props) {
+  return (
+    <Icon {...props}>
+      <path d="M12 4v11" />
+      <path d="M7 10l5 5 5-5" />
+      <path d="M5 20h14" />
+    </Icon>
+  )
+}
+
+export function PlayIcon(props) {
+  return (
+    <Icon {...props}>
+      <path d="M8 5.5v13l10.5-6.5z" fill="currentColor" />
+    </Icon>
+  )
+}
+
 export function SidebarIcon({ collapsed, ...props }) {
   return (
     <Icon {...props}>

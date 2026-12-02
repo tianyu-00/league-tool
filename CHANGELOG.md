@@ -1,0 +1,15 @@
+# Changelog
+
+All notable changes to this project are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
+[Semantic Versioning](https://semver.org/) (fix = patch, feature = minor, breaking = major).
+
+## [0.1.0] - 2026-12-02
+
+### Added
+
+- Project scaffold: Electron + electron-vite, React, Tailwind CSS v4, Vitest, ESLint, Prettier,
+  electron-builder (Windows NSIS).
+- Secure Electron defaults: context isolation, sandboxed renderer, preload bridge (`window.api`).
+- Placeholder module layout for LCU, SGP and the service layer.
+- Project docs: CLAUDE.md, TODO.md, PLAN.md.

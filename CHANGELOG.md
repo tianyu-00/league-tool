@@ -22,8 +22,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
-- New "Frost" colour palette: muted slate-blue surfaces with an icy-blue accent. Colours are
-  defined once as named roles in `index.css` instead of Tailwind colour classes in each component.
+- New "Midnight & Lavender" colour palette: deep navy surfaces with a pale lavender accent.
+  Colours are defined once as named roles in `index.css` instead of Tailwind colour classes in
+  each component.
 - `lcu:status` / `lcu:status-changed` IPC replaced by `client:state` / `client:state-changed`,
   which carry `{ status, summoner, phase }`.
 

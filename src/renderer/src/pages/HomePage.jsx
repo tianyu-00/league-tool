@@ -19,7 +19,7 @@ const TONES = {
  *     profileIconId: number, puuid: string } | null,
  *   phase: string | null,
  *   ranked: import('@/components/PlayerCard.jsx').CardRanked | null,
- *   onOpenHistory: () => void,
+ *   onOpenHistory: (puuid?: string) => void,
  * }} props
  */
 export default function HomePage({ status, summoner, phase, ranked, onOpenHistory }) {
@@ -64,10 +64,11 @@ export default function HomePage({ status, summoner, phase, ranked, onOpenHistor
 const RECENT_COUNT = 5
 
 /**
- * The player's last few games; clicking one (or "See all") opens the Match history page.
+ * The player's last few games. Expand one to see both teams; clicking a player there, or "See all",
+ * opens the Match history page.
  *
  * @param {{ puuid: string | null, ready: boolean, sgpError: string | null,
- *   onOpenHistory: () => void }} props
+ *   onOpenHistory: (puuid?: string) => void }} props
  */
 function RecentGames({ puuid, ready, sgpError, onOpenHistory }) {
   const [games, setGames] = useState(/** @type {any[] | null} */ (null))
@@ -97,7 +98,7 @@ function RecentGames({ puuid, ready, sgpError, onOpenHistory }) {
         </h2>
         <button
           type="button"
-          onClick={onOpenHistory}
+          onClick={() => onOpenHistory()}
           className="text-xs font-medium text-accent hover:underline focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
         >
           See all
@@ -127,8 +128,7 @@ function RecentGames({ puuid, ready, sgpError, onOpenHistory }) {
               key={game.matchId}
               game={game}
               puuid={puuid ?? ''}
-              compactRow
-              onSelect={onOpenHistory}
+              onOpenPlayer={(player) => onOpenHistory(player)}
             />
           ))}
         </ul>

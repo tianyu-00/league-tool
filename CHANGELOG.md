@@ -16,7 +16,9 @@ All notable changes to this project are documented here. The format follows
   shows result, queue, duration, time ago, champion and level, summoner spells, keystone or
   augments, KDA, CS and items; click a game to see both teams, and click a player there to open
   their history.
-- Home: "Recent games" shows the player's last 5 games; clicking one opens Match history.
+- Home: "Recent games" shows the player's last 5 games with items, expandable like on the Match
+  history page; clicking a player in a game opens their history there.
+- Game detail: both teams' tables use the same column widths, so they line up.
 - Ranked records show only wins when the client reports 0 losses, which it does for other
   players below Master, instead of a misleading 100% win rate.
 

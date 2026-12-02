@@ -9,6 +9,21 @@ import SettingsPage from '@/pages/SettingsPage.jsx'
 
 export default function App() {
   const [page, setPage] = useState('home')
+  // Whose match history to show: null = the logged-in player. `key` remounts the page so opening
+  // a different player always starts fresh.
+  const [history, setHistory] = useState({ puuid: /** @type {string | null} */ (null), key: 0 })
+
+  /** @param {string} [puuid] */
+  function openHistory(puuid) {
+    setHistory((h) => ({ puuid: puuid ?? null, key: h.key + 1 }))
+    setPage('history')
+  }
+
+  /** @param {string} id */
+  function navigate(id) {
+    if (id === 'history') openHistory()
+    else setPage(id)
+  }
   const { status, summoner, phase, ranked } = useClientState()
   const { settings, update } = useSettings()
 
@@ -34,7 +49,7 @@ export default function App() {
     <div className="flex h-screen flex-col bg-canvas text-fg">
       <TitleBar collapsed={collapsed} onToggle={() => update({ sidebarCollapsed: !collapsed })} />
       <div className="flex min-h-0 flex-1">
-        <Sidebar page={page} onNavigate={setPage} collapsed={collapsed} status={status} />
+        <Sidebar page={page} onNavigate={navigate} collapsed={collapsed} status={status} />
         <main className="min-w-0 flex-1 overflow-y-auto">
           {page === 'home' && (
             <HomePage
@@ -42,10 +57,17 @@ export default function App() {
               summoner={summoner}
               phase={phase}
               ranked={ranked}
-              onOpenHistory={() => setPage('history')}
+              onOpenHistory={openHistory}
             />
           )}
-          {page === 'history' && <MatchHistoryPage status={status} loggedIn={!!summoner} />}
+          {page === 'history' && (
+            <MatchHistoryPage
+              key={history.key}
+              status={status}
+              loggedIn={!!summoner}
+              initialPuuid={history.puuid}
+            />
+          )}
           {page === 'settings' && <SettingsPage settings={settings} onSave={update} />}
         </main>
       </div>

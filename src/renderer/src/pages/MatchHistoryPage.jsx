@@ -9,9 +9,13 @@ const PAGE_SIZE = 10
  * Look up a player by Riot ID (empty = yourself) and browse their games. The next page loads by
  * itself when the end of the list scrolls into view.
  *
- * @param {{ status: 'disconnected' | 'connecting' | 'connected', loggedIn: boolean }} props
+ * @param {{
+ *   status: 'disconnected' | 'connecting' | 'connected',
+ *   loggedIn: boolean,
+ *   initialPuuid?: string | null,
+ * }} props  initialPuuid: player to open first; null/undefined = the logged-in player.
  */
-export default function MatchHistoryPage({ status, loggedIn }) {
+export default function MatchHistoryPage({ status, loggedIn, initialPuuid = null }) {
   const { status: sgp } = useSgpStatus()
   const [query, setQuery] = useState('')
   const [searchError, setSearchError] = useState(/** @type {string | null} */ (null))
@@ -78,11 +82,13 @@ export default function MatchHistoryPage({ status, loggedIn }) {
     [loadPage],
   )
 
-  // Start with the logged-in player once remote data is available.
+  // Start with the requested player (or the logged-in one) once remote data is available.
   const ready = status === 'connected' && loggedIn && sgp.state === 'ok'
   useEffect(() => {
-    if (ready && !player && !playerError && session.current === 0) openPlayer(undefined)
-  }, [ready, player, playerError, openPlayer])
+    if (ready && !player && !playerError && session.current === 0) {
+      openPlayer(initialPuuid ?? undefined)
+    }
+  }, [ready, player, playerError, openPlayer, initialPuuid])
 
   // Load the next page when the end of the list comes into view.
   useEffect(() => {

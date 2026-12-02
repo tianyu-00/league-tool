@@ -27,12 +27,9 @@ function outcome(game, me) {
  *   game: Game,
  *   puuid: string,
  *   onOpenPlayer?: (puuid: string) => void,
- *   compactRow?: boolean,
- *   onSelect?: () => void,
  * }} props
- *   compactRow: no items and no expanding (used on Home); `onSelect` runs on click instead.
  */
-export default function GameRow({ game, puuid, onOpenPlayer, compactRow = false, onSelect }) {
+export default function GameRow({ game, puuid, onOpenPlayer }) {
   const [open, setOpen] = useState(false)
   const queues = useGameNames('queue')
   const champions = useGameNames('champion')
@@ -53,8 +50,8 @@ export default function GameRow({ game, puuid, onOpenPlayer, compactRow = false,
     >
       <button
         type="button"
-        onClick={() => (compactRow ? onSelect?.() : setOpen((v) => !v))}
-        aria-expanded={compactRow ? undefined : open}
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
         className="flex w-full flex-wrap items-center gap-x-5 gap-y-3 px-4 py-3 text-left hover:bg-raised/40 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none focus-visible:ring-inset"
       >
         <div className="w-28 shrink-0">
@@ -137,32 +134,28 @@ export default function GameRow({ game, puuid, onOpenPlayer, compactRow = false,
           </p>
         </div>
 
-        {!compactRow && (
-          <div className="flex min-w-0 flex-1 items-center gap-1">
-            {me.items.map((id, i) => (
-              <GameIcon
-                key={i}
-                kind="item"
-                id={id}
-                title={id ? items[id] : undefined}
-                className={i === 6 ? 'ml-1 size-6' : 'size-6'}
-              />
-            ))}
-          </div>
-        )}
+        <div className="flex min-w-0 flex-1 items-center gap-1">
+          {me.items.map((id, i) => (
+            <GameIcon
+              key={i}
+              kind="item"
+              id={id}
+              title={id ? items[id] : undefined}
+              className={i === 6 ? 'ml-1 size-6' : 'size-6'}
+            />
+          ))}
+        </div>
 
-        {!compactRow && (
-          <svg
-            viewBox="0 0 24 24"
-            className={`ml-auto size-4 shrink-0 text-fg-subtle transition-transform ${open ? 'rotate-180' : ''}`}
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            aria-hidden="true"
-          >
-            <path d="m6 9 6 6 6-6" />
-          </svg>
-        )}
+        <svg
+          viewBox="0 0 24 24"
+          className={`ml-auto size-4 shrink-0 text-fg-subtle transition-transform ${open ? 'rotate-180' : ''}`}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          aria-hidden="true"
+        >
+          <path d="m6 9 6 6 6-6" />
+        </svg>
       </button>
 
       {open && (
@@ -193,7 +186,7 @@ function GameDetail({ game, puuid, onOpenPlayer, names }) {
         const players = game.participants.filter((p) => p.teamId === teamId)
         const won = team ? team.win : players[0]?.win
         return (
-          <table key={teamId} className="w-full text-xs">
+          <table key={teamId} className="w-full table-fixed text-xs">
             <caption className="mb-2 text-left text-xs">
               <span className={`font-semibold ${won ? 'text-ok' : 'text-danger'}`}>
                 {won ? 'Victory' : 'Defeat'}
@@ -211,14 +204,15 @@ function GameDetail({ game, puuid, onOpenPlayer, names }) {
                   </span>
                 )}
             </caption>
+            {/* Fixed column widths so both teams' tables line up. */}
             <thead className="text-left text-[0.6875rem] text-fg-subtle">
               <tr>
-                <th className="pb-1 font-medium">Player</th>
-                <th className="pb-1 font-medium">KDA</th>
-                <th className="pb-1 font-medium">Damage</th>
-                <th className="pb-1 font-medium">Gold</th>
-                <th className="pb-1 font-medium">CS</th>
-                <th className="pb-1 font-medium">Items</th>
+                <th className="w-[28%] pb-1 font-medium">Player</th>
+                <th className="w-[11%] pb-1 font-medium">KDA</th>
+                <th className="w-[19%] pb-1 font-medium">Damage</th>
+                <th className="w-[8%] pb-1 font-medium">Gold</th>
+                <th className="w-[7%] pb-1 font-medium">CS</th>
+                <th className="w-[27%] pb-1 font-medium">Items</th>
               </tr>
             </thead>
             <tbody>

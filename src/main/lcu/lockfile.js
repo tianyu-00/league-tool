@@ -88,6 +88,21 @@ export async function readLockfile(installDir, read = (path) => readFile(path, '
 }
 
 /**
+ * Whether a process with this pid exists. Signal 0 checks without affecting the process; EPERM
+ * means it exists but belongs to another user.
+ *
+ * @param {number} pid
+ */
+export function isProcessAlive(pid) {
+  try {
+    process.kill(pid, 0)
+    return true
+  } catch (error) {
+    return /** @type {NodeJS.ErrnoException} */ (error).code === 'EPERM'
+  }
+}
+
+/**
  * Command line of the running `LeagueClientUx` process, or null if it is not running or the
  * command line cannot be read (e.g. the client runs elevated and this process does not).
  *
@@ -127,20 +142,31 @@ export function getClientCommandLine() {
  * @param {string} [options.installDir] User-configured install directory.
  * @param {string[]} [options.defaultDirs]
  * @param {(installDir: string) => Promise<LcuCredentials | null>} [options.readLockfile]
+ * @param {boolean} [options.useProcess] Fall back to the process lookup (~0.5 s on Windows).
  * @param {() => Promise<string | null>} [options.getCommandLine]
+ * @param {(pid: number) => boolean} [options.isAlive] Used to skip stale lockfiles left by a crash.
  * @returns {Promise<LcuCredentials | null>}
  */
 export async function findCredentials({
   installDir,
   defaultDirs = DEFAULT_INSTALL_DIRS[process.platform] ?? [],
-  readLockfile: read = readLockfile,
+  readLockfile: readDir = readLockfile,
+  useProcess = true,
   getCommandLine = getClientCommandLine,
+  isAlive = isProcessAlive,
 } = {}) {
+  /** @param {string} dir */
+  const read = async (dir) => {
+    const credentials = await readDir(dir)
+    return credentials && (!credentials.pid || isAlive(credentials.pid)) ? credentials : null
+  }
+
   const dirs = installDir ? [installDir, ...defaultDirs] : defaultDirs
   for (const dir of dirs) {
     const credentials = await read(dir)
     if (credentials) return credentials
   }
+  if (!useProcess) return null
 
   const commandLine = await getCommandLine()
   if (!commandLine) return null

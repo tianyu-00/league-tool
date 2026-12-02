@@ -16,7 +16,7 @@ websocket events, and recover when the client restarts. No UI beyond a status va
 3. [done] `src/main/lcu/socket.js`: `wss://127.0.0.1:{port}` with the same auth, subscribe to
    `OnJsonApiEvent`, parse frames `[8, "OnJsonApiEvent", {uri, eventType, data}]` into events.
    - Test: event frame parsing, including malformed frames being ignored.
-4. `src/main/lcu/connection.js`: state machine `disconnected -> connecting -> connected`;
+4. [done] `src/main/lcu/connection.js`: state machine `disconnected -> connecting -> connected`;
    poll for the lockfile while disconnected, detect socket close, reconnect with backoff.
    - Test: reconnect behaviour with a fake lockfile source and fake socket (inject dependencies).
 5. `src/main/services/connection-service.js`: wraps the connection, emits status changes.
@@ -50,6 +50,13 @@ websocket events, and recover when the client restarts. No UI beyond a status va
   - Useful events seen: `/lol-gameflow/v1/gameflow-phase` (string, e.g. `Lobby`/`None`),
     `/lol-gameflow/v1/session`, `/lol-lobby/v2/lobby`, `/lol-summoner/v1/current-summoner/...`,
     and `/lol-league-session/v1/league-session-token` (likely relevant to SGP auth in M3).
+  - Client restart: the lockfile is removed on exit and rewritten on launch with a new port and
+    password. The new lockfile appears a few seconds before the LCU accepts connections, so the
+    first socket attempts are refused (retried with backoff, status stays `connecting`). Live run:
+    exit detected immediately, reconnected ~7 s after the lockfile appeared.
+  - A lockfile whose pid is no longer running is treated as stale (crash leftover) and skipped.
+  - A non-default install is only found by the process lookup (every ~30 s while disconnected)
+    until the install-dir setting lands in M2.
 
 ## Done when
 

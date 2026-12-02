@@ -14,6 +14,9 @@ All notable changes to this project are documented here. The format follows
   typed `LcuError` codes (`NOT_CONNECTED`, `HTTP`, `TIMEOUT`, `BAD_RESPONSE`).
 - LCU websocket: subscribes to all JSON API events and emits parsed `{ uri, eventType, data }`
   events; malformed or unrelated frames are ignored.
+- LCU connection manager: polls for the client, connects, detects client exit and reconnects with
+  fresh credentials; failed connects retry with capped exponential backoff. Stale lockfiles left
+  by a crashed client are ignored.
 
 ## [0.1.0] - 2026-12-02
 

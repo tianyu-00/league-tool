@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { findCredentials, parseCommandLine, parseLockfile } from './lockfile.js'
+import { findCredentials as find, parseCommandLine, parseLockfile } from './lockfile.js'
 
 const LOCKFILE = 'LeagueClient:23964:64689:abcDEF123_-xyz:https'
 
@@ -61,6 +61,7 @@ describe('parseCommandLine', () => {
 
 describe('findCredentials', () => {
   const creds = parseLockfile(LOCKFILE)
+  const findCredentials = (options) => find({ isAlive: () => true, ...options })
 
   it('prefers the configured install dir lockfile and skips the process lookup', async () => {
     const readLockfile = vi.fn(async (dir) => (dir === 'D:\\LoL' ? creds : null))
@@ -94,6 +95,16 @@ describe('findCredentials', () => {
       getCommandLine: async () => COMMAND_LINE,
     })
     expect(result).toMatchObject({ port: 64689, password: 'lcuTOKEN', source: 'process' })
+  })
+
+  it('skips a stale lockfile whose process has exited', async () => {
+    const result = await findCredentials({
+      defaultDirs: ['C:\\Riot Games\\League of Legends'],
+      readLockfile: async () => creds,
+      isAlive: () => false,
+      useProcess: false,
+    })
+    expect(result).toBeNull()
   })
 
   it('returns null when the client is not running', async () => {

@@ -20,5 +20,5 @@ so `RankEmblem.jsx` shows it whole.
 Small flat tier icons (wings around a coloured gem) from the same plugin's `ranked-mini-crests`
 folder (`.../images/ranked-mini-crests/<tier>.svg`). Original SVGs, unmodified; 1–3 KB each and
 sharp at any size, so they suit small spots such as lists and inline text. Includes
-`unranked.svg`; the full emblems have no unranked version. TFT variants
-(`<tier>_tft.svg`) exist upstream but are not included.
+`unranked.svg`; the full emblems have no unranked version. The TFT variants are included too
+(`<tier>_tft.svg` and `unranked-tft.svg`), for TFT features later.

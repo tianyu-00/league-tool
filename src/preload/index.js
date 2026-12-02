@@ -41,6 +41,31 @@ const api = {
   /** Check again; resolves with the new status. */
   checkSgp: () => ipcRenderer.invoke(IPC.SGP_CHECK),
 
+  // Match history. Every call resolves to { ok: true, ... } or { ok: false, error: { code, message } }.
+
+  /** @param {string} riotId  e.g. `Name#TAG` */
+  lookupPlayer: (riotId) => ipcRenderer.invoke(IPC.PLAYER_LOOKUP, riotId),
+
+  /** @param {string} [puuid]  Omit for the logged-in player. */
+  getPlayer: (puuid) => ipcRenderer.invoke(IPC.PLAYER_GET, puuid),
+
+  /** @param {string} puuid */
+  getPlayerRanked: (puuid) => ipcRenderer.invoke(IPC.PLAYER_RANKED, puuid),
+
+  /**
+   * @param {{ puuid: string, start?: number, count?: number }} request  count 1–20 (default 10).
+   * @returns {Promise<{ ok: true, games: object[], hasMore: boolean } | { ok: false, error: { code: string, message: string } }>}
+   */
+  getMatchHistory: (request) => ipcRenderer.invoke(IPC.MATCH_HISTORY, request),
+
+  /**
+   * Names in the client's language.
+   *
+   * @param {'champion' | 'item' | 'summoner-spell' | 'rune' | 'rune-style' | 'augment' | 'queue'} kind
+   * @returns {Promise<Record<number, string>>}
+   */
+  getGameNames: (kind) => ipcRenderer.invoke(IPC.GAME_DATA_NAMES, kind),
+
   /**
    * @param {(status: { state: string, region: string | null, error: string | null }) => void} callback
    * @returns {() => void} unsubscribe

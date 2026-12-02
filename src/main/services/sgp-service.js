@@ -45,6 +45,8 @@ export function describeSgpError(error) {
     case 'TIMEOUT':
     case 'NETWORK':
       return "Could not reach Riot's servers. Check your internet connection."
+    case 'INVALID_INPUT':
+      return 'Unknown player.'
     case 'INVALID_RESPONSE':
       return "Riot's servers answered in an unexpected format. The app may need an update."
     case 'HTTP':
@@ -175,8 +177,25 @@ export function createSgpService({ lcu, clientState, fetchImpl, limiter }) {
       return () => emitter.off('change', listener)
     },
 
+    /** puuid of the logged-in player, or null. */
+    getOwnPuuid: () => puuid,
+
     /**
-     * The logged-in player's match history (used by M4).
+     * A page of any player's match history on the logged-in player's region. Requires a login
+     * (the RSO token comes from it).
+     *
+     * @param {string} player  puuid; validated by the SGP client.
+     * @param {{ start?: number, count?: number }} [page]
+     */
+    getMatchHistory(player, page) {
+      if (!puuid) {
+        return Promise.reject(new SgpError('Not logged in', { code: 'NO_TOKEN' }))
+      }
+      return client.getMatchHistoryPage(player, page)
+    },
+
+    /**
+     * The logged-in player's match history.
      *
      * @param {{ start?: number, count?: number }} [page]
      */

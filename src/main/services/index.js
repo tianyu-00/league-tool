@@ -9,6 +9,7 @@ import { createAssetService } from './asset-service.js'
 import { createClientStateService } from './client-state-service.js'
 import { createConnectionService } from './connection-service.js'
 import { createGameDataService } from './game-data-service.js'
+import { createMatchHistoryService } from './match-history-service.js'
 import { createPlayerService } from './player-service.js'
 import { createSettingsService } from './settings-service.js'
 import { createSgpService } from './sgp-service.js'
@@ -40,14 +41,18 @@ export async function createServices({ userDataDir }) {
     if (status !== 'connected') gameData.reset()
   })
 
+  const sgp = createSgpService({ lcu, clientState })
+  const players = createPlayerService({ lcu })
+
   return {
     settings,
     connection: connectionService,
     clientState,
-    sgp: createSgpService({ lcu, clientState }),
+    sgp,
     gameData,
     assets: createAssetService({ lcu, gameData }),
-    players: createPlayerService({ lcu }),
+    players,
+    matchHistory: createMatchHistoryService({ players, sgp, gameData }),
   }
 }
 

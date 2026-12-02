@@ -32,6 +32,14 @@ export function registerIpc(services) {
     }
   })
 
+  // Match history: every handler returns { ok, ... } data; inputs are validated in the service.
+  const history = services.matchHistory
+  ipcMain.handle(IPC.PLAYER_LOOKUP, (_event, riotId) => history.lookupPlayer(riotId))
+  ipcMain.handle(IPC.PLAYER_GET, (_event, puuid) => history.getPlayer(puuid))
+  ipcMain.handle(IPC.PLAYER_RANKED, (_event, puuid) => history.getPlayerRanked(puuid))
+  ipcMain.handle(IPC.MATCH_HISTORY, (_event, request) => history.getMatchHistory(request))
+  ipcMain.handle(IPC.GAME_DATA_NAMES, (_event, kind) => history.getNames(kind))
+
   ipcMain.handle(IPC.SGP_STATUS, () => services.sgp.getStatus())
   ipcMain.handle(IPC.SGP_CHECK, () => services.sgp.check())
   services.sgp.onStatusChange((status) => {

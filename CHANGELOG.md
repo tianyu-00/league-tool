@@ -25,6 +25,9 @@ All notable changes to this project are documented here. The format follows
   invalid input, unknown players and a closed client.
 - Ranked standing for any player on the region (`/lol-ranked/v1/ranked-stats/{puuid}`), in the
   same shape as the player's own.
+- Match history API for the renderer: `player:lookup`, `player:get`, `player:ranked`,
+  `match-history:get` (pages of up to 20 games with `hasMore`) and `game-data:names`. Inputs are
+  validated in main; results and errors come back as data with plain-language messages.
 - `lcu-asset://` protocol: serves images from the League client to the renderer through main:
   profile, champion, item, summoner spell, rune, rune style and augment icons. Only these kinds
   with numeric ids are served (item, spell, rune and augment paths come from the client's

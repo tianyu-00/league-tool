@@ -29,7 +29,7 @@ Own region only (see `docs/sgp.md`).
 4. [done] Icons: extend the `lcu-asset://` protocol with `champion/<id>`, `item/<id>`,
    `summoner-spell/<id>` and `rune-style/<id>`, mapping ids to game-data paths from cached LCU
    lists. Still a whitelist of kinds with numeric ids. Test refusals and the id -> path mapping.
-5. Match history service and IPC: `lookupPlayer(riotId)`, `getPlayerRanked(puuid)`,
+5. [done] Match history service and IPC: `lookupPlayer(riotId)`, `getPlayerRanked(puuid)`,
    `getMatchHistory(puuid, { start, count })`, all validated in main and returning typed errors as
    data (like `settings:update`). Pages go through the SGP cache, so paging back is free.
 6. UI:

@@ -18,4 +18,14 @@ export const IPC = Object.freeze({
   SGP_STATUS_CHANGED: 'sgp:status-changed',
   /** invoke -> SgpStatus after checking again */
   SGP_CHECK: 'sgp:check',
+  /** invoke(riotId) -> { ok: true, player } | { ok: false, error: { code, message } } */
+  PLAYER_LOOKUP: 'player:lookup',
+  /** invoke(puuid?) -> same as PLAYER_LOOKUP; no puuid = the logged-in player */
+  PLAYER_GET: 'player:get',
+  /** invoke(puuid) -> { ok: true, ranked } | { ok: false, error } */
+  PLAYER_RANKED: 'player:ranked',
+  /** invoke({ puuid, start, count }) -> { ok: true, games, hasMore } | { ok: false, error } */
+  MATCH_HISTORY: 'match-history:get',
+  /** invoke(kind) -> { [id]: name } in the client's language */
+  GAME_DATA_NAMES: 'game-data:names',
 })

@@ -19,7 +19,7 @@ const CONFIG = {
 }
 const notFound = (path) => new LcuError('404', { code: 'HTTP', path, status: 404 })
 
-function setup(routes = {}) {
+function setup(routes = {}, files = []) {
   const events = new EventEmitter()
   const lcu = {
     get: vi.fn(async (path) => {
@@ -38,7 +38,8 @@ function setup(routes = {}) {
     },
   }
   const openPath = vi.fn(async () => '')
-  const service = createReplayService({ lcu, connection, openPath })
+  const listDir = vi.fn(async () => files)
+  const service = createReplayService({ lcu, connection, openPath, listDir })
   return { service, lcu, events, openPath }
 }
 
@@ -75,6 +76,30 @@ describe('replay service', () => {
       gameType: GAME.gameType,
       queueId: GAME.queueId,
       gameEnd: GAME.endedAt,
+    })
+  })
+
+  describe('a replay whose file was deleted', () => {
+    const routes = {
+      '/lol-replays/v1/metadata/8062826906': { state: 'watch', downloadProgress: 100 },
+      '/lol-replays/v1/configuration': CONFIG,
+      '/lol-replays/v1/rofls/path': 'C:/Replays',
+    }
+    const watch = '/lol-replays/v1/rofls/8062826906/watch'
+    const download = '/lol-replays/v1/rofls/8062826906/download'
+
+    it('shows as downloadable, and is reset in the client before downloading', async () => {
+      const { service, lcu } = setup(routes, ['EUW1-1234.rofl'])
+      expect(await service.getReplay(GAME)).toMatchObject({ replay: { state: 'download' } })
+      expect(await service.download(GAME.gameId)).toEqual({ ok: true })
+      expect(lcu.post.mock.calls.map(([path]) => path)).toEqual([watch, download])
+    })
+
+    it('is left alone while the file is there', async () => {
+      const { service, lcu } = setup(routes, ['EUW1-8062826906.rofl'])
+      expect(await service.getReplay(GAME)).toMatchObject({ replay: { state: 'watch' } })
+      await service.download(GAME.gameId)
+      expect(lcu.post.mock.calls.map(([path]) => path)).toEqual([download])
     })
   })
 

@@ -90,5 +90,10 @@ From the client's own API description (`POST /help`) and live calls:
   arrives as websocket events on `/lol-replays/v1/metadata/{gameId}` (`downloading`, then
   `watch`). Watch starts the game client in replay mode (not exercised in checks).
 - `GET /lol-replays/v1/rofls/path` -> the replay folder, e.g.
-  `C:/Users/<user>/Documents/League of Legends/Replays`.
+  `C:/Users/<user>/Documents/League of Legends/Replays`. Files are named
+  `<platformId>-<gameId>.rofl` (e.g. `EUW1-8062826906.rofl`).
+- Deleting a `.rofl` file is not noticed: the metadata stays `watch`, and `download` answers 204
+  but does nothing. `POST /lol-replays/v1/rofls/scan` (204) and re-running the v2 create do not
+  refresh it either. A `watch` request for the missing file starts nothing and resets the state to
+  `download` (verified 2026-12-02), after which `download` works again.
 

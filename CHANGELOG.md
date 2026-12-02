@@ -87,6 +87,8 @@ All notable changes to this project are documented here. The format follows
   (5xx) are retried once before showing an error; the cause is logged in the main process.
 - Errors loading a player or checking Riot's servers have a "Try again" button; before, only an
   app restart recovered from them.
+- A replay whose file was deleted from the replay folder shows "Download replay" again and can be
+  downloaded; before, it kept showing "Watch replay" because the League client still listed it.
 
 ## [0.4.0] - 2026-12-02
 

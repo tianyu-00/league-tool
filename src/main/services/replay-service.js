@@ -1,3 +1,4 @@
+import { readdir } from 'node:fs/promises'
 import { isAbsolute } from 'node:path'
 import { LcuError } from '../lcu/client.js'
 
@@ -126,9 +127,11 @@ function failed(error) {
  *   lcu: Pick<LcuClient, 'get' | 'post'>,
  *   connection: Pick<ConnectionService, 'onEvent'>,
  *   openPath: (path: string) => Promise<string>,
+ *   listDir?: (path: string) => Promise<string[]>,
  * }} deps  openPath: Electron's `shell.openPath` (resolves '' on success, else an error text).
+ *   listDir: file names in a folder (for tests).
  */
-export function createReplayService({ lcu, connection, openPath }) {
+export function createReplayService({ lcu, connection, openPath, listDir = readdir }) {
   /** @type {Set<(replay: Replay) => void>} */
   const listeners = new Set()
   connection.onEvent((event) => {
@@ -140,6 +143,41 @@ export function createReplayService({ lcu, connection, openPath }) {
 
   async function block() {
     return replayBlock(await lcu.get('/lol-replays/v1/configuration'))
+  }
+
+  /** The client's replay folder, or null when it reports something unusable. */
+  async function folder() {
+    const path = await lcu.get('/lol-replays/v1/rofls/path')
+    return typeof path === 'string' && isAbsolute(path) && !path.includes('\0') ? path : null
+  }
+
+  /**
+   * Whether the game's replay file (`<platform>-<gameId>.rofl`) is in the replay folder. True
+   * when the folder cannot be read, so the client's own answer stands.
+   *
+   * @param {number} gameId
+   */
+  async function hasFile(gameId) {
+    try {
+      const path = await folder()
+      if (!path) return true
+      const suffix = `-${gameId}.rofl`
+      return (await listDir(path)).some((name) => name.toLowerCase().endsWith(suffix))
+    } catch {
+      return true
+    }
+  }
+
+  /**
+   * The client remembers a downloaded replay even after its file is deleted, and then ignores
+   * download requests. A deleted file shows as downloadable again.
+   *
+   * @param {Replay} replay
+   * @returns {Promise<Replay>}
+   */
+  async function checkFile(replay) {
+    if (replay.state !== 'watch' && replay.state !== 'found') return replay
+    return (await hasFile(replay.gameId)) ? replay : { ...replay, state: 'download' }
   }
 
   return {
@@ -167,7 +205,8 @@ export function createReplayService({ lcu, connection, openPath }) {
           })
           raw = await lcu.get(path)
         }
-        return { ok: true, replay: parseReplay(game.gameId, raw), block: await block() }
+        const replay = await checkFile(parseReplay(game.gameId, raw))
+        return { ok: true, replay, block: await block() }
       } catch (error) {
         return failed(error)
       }
@@ -182,6 +221,13 @@ export function createReplayService({ lcu, connection, openPath }) {
     async download(gameId) {
       if (!isGameId(gameId)) return invalid()
       try {
+        // A replay the client still thinks is downloaded (its file was deleted): the client only
+        // notices when asked to play it, which, with the file missing, starts nothing and resets
+        // the replay to downloadable.
+        const known = parseReplay(gameId, await lcu.get(`/lol-replays/v1/metadata/${gameId}`))
+        if ((known.state === 'watch' || known.state === 'found') && !(await hasFile(gameId))) {
+          await lcu.post(`/lol-replays/v1/rofls/${gameId}/watch`, CONTEXT)
+        }
         await lcu.post(`/lol-replays/v1/rofls/${gameId}/download`, CONTEXT)
         return { ok: true }
       } catch (error) {
@@ -219,8 +265,8 @@ export function createReplayService({ lcu, connection, openPath }) {
      */
     async openFolder() {
       try {
-        const path = await lcu.get('/lol-replays/v1/rofls/path')
-        if (typeof path !== 'string' || !isAbsolute(path) || path.includes('\0')) {
+        const path = await folder()
+        if (!path) {
           return { ok: false, error: { code: 'FAILED', message: 'The replay folder is unknown.' } }
         }
         const problem = await openPath(path)

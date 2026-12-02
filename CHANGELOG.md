@@ -14,6 +14,9 @@ All notable changes to this project are documented here. The format follows
 - SGP token provider: RSO and session tokens fetched through the LCU, cached until shortly
   before they expire, shared between concurrent callers, refreshed and retried once after a
   403, and dropped on reset.
+- SGP client: read-only HTTPS requests with the right token per endpoint, no redirects, zod
+  validation of every response, and typed errors (`HTTP`, `RATE_LIMITED`, `TIMEOUT`, `NETWORK`,
+  `INVALID_RESPONSE`, `INVALID_INPUT`, …). First endpoint: summoner by puuid.
 - `docs/sgp.md`: SGP hosts, tokens, endpoints and errors verified against a live client.
 
 ## [0.3.0] - 2026-12-02

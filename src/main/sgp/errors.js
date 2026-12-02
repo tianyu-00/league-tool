@@ -1,7 +1,8 @@
 /**
- * @typedef {'NO_TOKEN' | 'UNSUPPORTED_REGION' | 'HTTP' | 'RATE_LIMITED' | 'TIMEOUT' | 'NETWORK'
- *   | 'INVALID_RESPONSE'} SgpErrorCode
+ * @typedef {'NO_TOKEN' | 'UNSUPPORTED_REGION' | 'INVALID_INPUT' | 'HTTP' | 'RATE_LIMITED'
+ *   | 'TIMEOUT' | 'NETWORK' | 'INVALID_RESPONSE'} SgpErrorCode
  *   NO_TOKEN: the LCU could not provide the token this endpoint needs (not logged in, client gone).
+ *   INVALID_INPUT: a parameter (e.g. a puuid) is malformed; nothing was sent.
  *   UNSUPPORTED_REGION: no usable SGP host for this endpoint in the client's config.
  *   HTTP: SGP answered with a non-2xx status (403 also covers a bad or expired token).
  *   RATE_LIMITED: 429; `retryAfterMs` says how long to wait.

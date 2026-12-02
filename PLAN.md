@@ -36,7 +36,7 @@ before any app code depends on it.
      in-flight fetch; `reset()` on LCU disconnect or account change.
    - Tokens are secrets: never logged, never sent to the renderer, only sent to SGP hosts.
    - Test: refresh before expiry, refresh-once on 403, single in-flight fetch, reset.
-3. `src/main/sgp/client.js`: HTTPS requests to SGP hosts.
+3. [done] `src/main/sgp/client.js`: HTTPS requests to SGP hosts.
    - Normal TLS verification (only the LCU connection relaxes it), bearer token, timeout.
    - Typed `SgpError` codes: `NO_TOKEN`, `UNSUPPORTED_REGION`, `HTTP` (with status),
      `RATE_LIMITED` (with retry-after), `TIMEOUT`, `NETWORK`, `INVALID_RESPONSE` (zod failure).

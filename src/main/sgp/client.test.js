@@ -1,0 +1,136 @@
+import { describe, expect, it, vi } from 'vitest'
+import { parseRetryAfter, createSgpClient } from './client.js'
+import { createRegion } from './hosts.js'
+import { createTokenProvider } from './tokens.js'
+
+const REGION = createRegion({
+  leagueEdgeUrl: 'https://euw-red.lol.sgp.pvp.net',
+  platformEdgeUrl: 'https://euc1-red.pp.sgp.pvp.net',
+  platformId: 'EUW1',
+})
+const PUUID = '9fbce536-05f7-5120-bf20-2b11b5c10ef4'
+
+// Raw summoner-ledge response shape (docs/sgp.md); values invented.
+const RAW_SUMMONER = {
+  id: 1,
+  puuid: PUUID,
+  accountId: 2,
+  name: '',
+  internalName: '',
+  profileIconId: 29,
+  level: 123,
+  expPoints: 10,
+  levelAndXpVersion: 3,
+  revisionId: 4,
+  revisionDate: 1700000000000,
+  lastGameDate: 1700000000000,
+  nameChangeFlag: false,
+  unnamed: false,
+  privacy: 'PUBLIC',
+  expToNextLevel: 100,
+}
+
+const json = (body, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
+const text = (body, status, headers = {}) =>
+  new Response(body, { status, headers: { 'content-type': 'text/plain', ...headers } })
+
+function setup(responses) {
+  const queue = [...responses]
+  const fetchImpl = vi.fn(async () => {
+    const next = queue.shift()
+    if (next instanceof Error) throw next
+    return next
+  })
+  let issued = 0
+  const fetchToken = vi.fn(async (kind) => `${kind}-token-${++issued}`)
+  const tokens = createTokenProvider({ fetchToken })
+  let region = REGION
+  const client = createSgpClient({ tokens, getRegion: () => region, fetchImpl })
+  return { client, fetchImpl, fetchToken, setRegion: (r) => (region = r) }
+}
+
+describe('SGP client', () => {
+  it('calls the league edge with the session token and returns only the normalised fields', async () => {
+    const { client, fetchImpl } = setup([json(RAW_SUMMONER)])
+    const summoner = await client.getSummoner(PUUID)
+
+    expect(summoner).toEqual({
+      puuid: PUUID,
+      level: 123,
+      profileIconId: 29,
+      privacy: 'PUBLIC',
+      lastGameAt: 1700000000000,
+    })
+    const [url, init] = fetchImpl.mock.calls[0]
+    expect(url).toBe(
+      `https://euw-red.lol.sgp.pvp.net/summoner-ledge/v1/regions/euw1/summoners/puuid/${PUUID}`,
+    )
+    expect(init.headers.Authorization).toBe('Bearer session-token-1')
+    expect(init.redirect).toBe('error')
+  })
+
+  it('refreshes the token and retries once after a 403', async () => {
+    const { client, fetchImpl } = setup([text('RBAC: access denied', 403), json(RAW_SUMMONER)])
+    await expect(client.getSummoner(PUUID)).resolves.toMatchObject({ level: 123 })
+    expect(fetchImpl.mock.calls.map(([, init]) => init.headers.Authorization)).toEqual([
+      'Bearer session-token-1',
+      'Bearer session-token-2',
+    ])
+  })
+
+  it('reports a second 403 as HTTP with the short plain-text reason', async () => {
+    const { client } = setup([text('RBAC: access denied', 403), text('RBAC: access denied', 403)])
+    const error = await client.getSummoner(PUUID).catch((e) => e)
+    expect(error).toMatchObject({ name: 'SgpError', code: 'HTTP', status: 403 })
+    expect(error.message).toContain('RBAC: access denied')
+    expect(error.message).not.toContain('token')
+  })
+
+  it('maps 429 to RATE_LIMITED with Retry-After', async () => {
+    const { client } = setup([text('slow down', 429, { 'retry-after': '7' })])
+    await expect(client.getSummoner(PUUID)).rejects.toMatchObject({
+      code: 'RATE_LIMITED',
+      retryAfterMs: 7000,
+    })
+  })
+
+  it('maps an unexpected shape or invalid JSON to INVALID_RESPONSE without quoting values', async () => {
+    const { client } = setup([
+      json({ ...RAW_SUMMONER, level: 'secret-looking-value' }),
+      new Response('<html>', { status: 200 }),
+    ])
+    const shape = await client.getSummoner(PUUID).catch((e) => e)
+    expect(shape).toMatchObject({ code: 'INVALID_RESPONSE' })
+    expect(shape.message).toContain('level')
+    expect(shape.message).not.toContain('secret-looking-value')
+    await expect(client.getSummoner(PUUID)).rejects.toMatchObject({ code: 'INVALID_RESPONSE' })
+  })
+
+  it('maps network failures and timeouts', async () => {
+    const timeout = Object.assign(new Error('timed out'), { name: 'TimeoutError' })
+    const { client } = setup([new TypeError('fetch failed'), timeout])
+    await expect(client.getSummoner(PUUID)).rejects.toMatchObject({ code: 'NETWORK' })
+    await expect(client.getSummoner(PUUID)).rejects.toMatchObject({ code: 'TIMEOUT' })
+  })
+
+  it('sends nothing for a malformed puuid or a region without hosts', async () => {
+    const { client, fetchImpl, fetchToken, setRegion } = setup([])
+    await expect(client.getSummoner('../../admin')).rejects.toMatchObject({ code: 'INVALID_INPUT' })
+    setRegion(null)
+    await expect(client.getSummoner(PUUID)).rejects.toMatchObject({ code: 'UNSUPPORTED_REGION' })
+    expect(fetchImpl).not.toHaveBeenCalled()
+    expect(fetchToken).not.toHaveBeenCalled()
+  })
+})
+
+describe('parseRetryAfter', () => {
+  it('reads seconds and HTTP dates, and falls back to 30 s', () => {
+    expect(parseRetryAfter('7')).toBe(7000)
+    expect(
+      parseRetryAfter('Wed, 02 Dec 2026 12:00:10 GMT', Date.parse('Wed, 02 Dec 2026 12:00:00 GMT')),
+    ).toBe(10_000)
+    expect(parseRetryAfter(null)).toBe(30_000)
+    expect(parseRetryAfter('soon')).toBe(30_000)
+  })
+})

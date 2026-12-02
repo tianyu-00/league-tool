@@ -21,7 +21,7 @@ Work top to bottom. Details for the active item live in PLAN.md.
 
 - [x] Obtain session/entitlement tokens via the LCU; handle expiry and refresh
 - [x] Region -> SGP server mapping
-- [ ] SGP client with zod validation at the boundary, graceful failure
+- [x] SGP client with zod validation at the boundary, graceful failure
 - [ ] Response cache and request rate limiter
 
 ## M4 — Match history

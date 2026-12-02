@@ -192,9 +192,16 @@ describe('SGP match history', () => {
     expect(init.headers.Authorization).toBe('Bearer rso-token-1')
   })
 
+  it('filters by queue with a q_<id> tag', async () => {
+    const { client, fetchImpl } = setup([json({ games: [] })])
+    await client.getMatchHistoryPage(PUUID, { count: 20, queueId: 420 })
+    expect(fetchImpl.mock.calls[0][0]).toMatch(/SUMMARY\?startIndex=0&count=20&tag=q_420$/)
+  })
+
   it('sends nothing for an invalid page', async () => {
     const { client, fetchImpl } = setup([])
-    for (const page of [{ count: 0 }, { count: 51 }, { start: -1 }, { count: 1.5 }]) {
+    const invalid = [{ count: 0 }, { count: 51 }, { start: -1 }, { count: 1.5 }, { queueId: '420' }]
+    for (const page of invalid) {
       await expect(client.getMatchHistoryPage(PUUID, page)).rejects.toMatchObject({
         code: 'INVALID_INPUT',
       })

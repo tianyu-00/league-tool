@@ -84,17 +84,19 @@ export function createMatchHistoryService({ players, sgp, gameData }) {
     },
 
     /**
-     * @param {unknown} request  `{ puuid, start, count }`; count 1–20.
+     * @param {unknown} request  `{ puuid, start, count, queueId }`; count 1–20; queueId optional
+     *   (null or missing = all queues).
      */
     async getMatchHistory(request) {
-      const { puuid, start = 0, count = 10 } = /** @type {any} */ (request ?? {})
+      const { puuid, start = 0, count = 10, queueId = null } = /** @type {any} */ (request ?? {})
       if (
         typeof puuid !== 'string' ||
         !Number.isInteger(start) ||
         start < 0 ||
         !Number.isInteger(count) ||
         count < 1 ||
-        count > PAGE_SIZE_MAX
+        count > PAGE_SIZE_MAX ||
+        (queueId !== null && !(Number.isInteger(queueId) && queueId > 0 && queueId < 100_000))
       ) {
         return {
           ok: false,
@@ -102,7 +104,11 @@ export function createMatchHistoryService({ players, sgp, gameData }) {
         }
       }
       try {
-        const page = await sgp.getMatchHistory(puuid, { start, count })
+        const page = await sgp.getMatchHistory(puuid, {
+          start,
+          count,
+          ...(queueId !== null && { queueId }),
+        })
         // A short page means the end of the history.
         return { ok: true, games: page.games, hasMore: page.games.length === count }
       } catch (error) {

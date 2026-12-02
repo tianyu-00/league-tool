@@ -61,6 +61,12 @@ describe('match history service', () => {
     expect(short).toMatchObject({ ok: true, hasMore: false })
     expect(short.games).toHaveLength(7)
     expect(sgp.getMatchHistory).toHaveBeenCalledWith(PUUID, { start: 10, count: 10 })
+    await service.getMatchHistory({ puuid: PUUID, count: 10, queueId: 420 })
+    expect(sgp.getMatchHistory).toHaveBeenLastCalledWith(PUUID, {
+      start: 0,
+      count: 10,
+      queueId: 420,
+    })
   })
 
   it.each([
@@ -69,6 +75,7 @@ describe('match history service', () => {
     ['count zero', { puuid: PUUID, count: 0 }],
     ['negative start', { puuid: PUUID, start: -10 }],
     ['fractional count', { puuid: PUUID, count: 2.5 }],
+    ['bad queue id', { puuid: PUUID, queueId: '420&x=1' }],
     ['not an object', 'EUW1_1'],
   ])('rejects a history request with %s without calling SGP', async (_, request) => {
     const { service, sgp } = setup()

@@ -51,23 +51,23 @@ export default function MatchHistoryPage({
   const [hasMore, setHasMore] = useState(false)
   const [loading, setLoading] = useState(false)
   const [pageError, setPageError] = useState(/** @type {string | null} */ (null))
-  // Queue filter (client-side over the loaded games); null = all queues.
+  // Queue filter, applied by Riot (so older games of that queue are found too); null = all.
   const [queueFilter, setQueueFilter] = useState(/** @type {number | null} */ (null))
   const queues = useGameNames('queue')
-  const shownGames =
-    queueFilter === null ? games : games.filter((game) => game.queueId === queueFilter)
 
   // Bumped whenever the shown player changes; answers for an older player are dropped.
   const session = useRef(0)
+  // Bumped whenever the game list starts over (new player or queue); older pages are dropped.
+  const list = useRef(0)
   const sentinel = useRef(/** @type {HTMLDivElement | null} */ (null))
   const scrollTop = useRef(/** @type {HTMLDivElement | null} */ (null))
 
-  const loadPage = useCallback(async (puuid, start) => {
-    const current = session.current
+  const loadPage = useCallback(async (puuid, start, queueId) => {
+    const current = list.current
     setLoading(true)
     setPageError(null)
-    const result = await window.api.getMatchHistory({ puuid, start, count: PAGE_SIZE })
-    if (current !== session.current) return
+    const result = await window.api.getMatchHistory({ puuid, start, count: PAGE_SIZE, queueId })
+    if (current !== list.current) return
     setLoading(false)
     if (!result.ok) {
       setPageError(result.error.message)
@@ -81,6 +81,7 @@ export default function MatchHistoryPage({
   const loadPlayer = useCallback(
     async (puuid) => {
       const current = ++session.current
+      list.current++
       setPlayer(null)
       setPlayerError(null)
       setRanked(null)
@@ -105,7 +106,7 @@ export default function MatchHistoryPage({
         if (r.ok) setRanked(r.ranked)
         else setRankedError(r.error.message)
       })
-      loadPage(found.player.puuid, 0)
+      loadPage(found.player.puuid, 0, null)
     },
     [loadPage, onPlayerLoaded],
   )
@@ -126,14 +127,24 @@ export default function MatchHistoryPage({
       (entries) => {
         if (entries.some((e) => e.isIntersecting)) {
           observer.disconnect()
-          loadPage(player.puuid, games.length)
+          loadPage(player.puuid, games.length, queueFilter)
         }
       },
       { rootMargin: '0px 0px 400px 0px' },
     )
     observer.observe(target)
     return () => observer.disconnect()
-  }, [player, hasMore, loading, pageError, games.length, loadPage])
+  }, [player, hasMore, loading, pageError, games.length, queueFilter, loadPage])
+
+  /** Show only one queue's games (null = all): the list starts over from Riot. */
+  function changeQueue(/** @type {number | null} */ queueId) {
+    if (!player || queueId === queueFilter) return
+    list.current++
+    setQueueFilter(queueId)
+    setGames([])
+    setHasMore(false)
+    loadPage(player.puuid, 0, queueId)
+  }
 
   async function handleSearch(event) {
     event.preventDefault()
@@ -228,7 +239,7 @@ export default function MatchHistoryPage({
                   games={games}
                   puuid={player.puuid}
                   queueFilter={queueFilter}
-                  onQueueFilter={setQueueFilter}
+                  onQueueFilter={changeQueue}
                   onOpenPlayer={onOpenPlayer}
                 />
               )}
@@ -237,7 +248,7 @@ export default function MatchHistoryPage({
             <section aria-label="Games" className="@container min-w-0 space-y-3">
               <ul className="space-y-2">
                 {player &&
-                  shownGames.map((game) => (
+                  games.map((game) => (
                     <GameRow
                       key={game.matchId}
                       game={game}
@@ -246,24 +257,24 @@ export default function MatchHistoryPage({
                     />
                   ))}
               </ul>
-              {player && queueFilter !== null && shownGames.length === 0 && !loading && (
-                <p className="py-4 text-center text-sm text-fg-subtle">
-                  No {queues[queueFilter] ?? 'games'} games in the loaded history.
-                </p>
-              )}
-
               {loading && <LoadingRows count={games.length === 0 ? 4 : 2} />}
 
               {pageError && (
                 <div className="flex items-center justify-between gap-4 rounded-lg border border-line bg-surface px-4 py-3 text-sm">
                   <span className="text-danger">{pageError}</span>
-                  <TryAgain onClick={() => player && loadPage(player.puuid, games.length)} />
+                  <TryAgain
+                    onClick={() => player && loadPage(player.puuid, games.length, queueFilter)}
+                  />
                 </div>
               )}
 
               {player && !loading && !pageError && !hasMore && (
                 <p className="py-4 text-center text-sm text-fg-subtle">
-                  {games.length === 0 ? 'No games found for this player.' : "That's all the games."}
+                  {games.length > 0
+                    ? "That's all the games."
+                    : queueFilter === null
+                      ? 'No games found for this player.'
+                      : `No ${queues[queueFilter] ?? 'games of this queue'} games found.`}
                 </p>
               )}
 

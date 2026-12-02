@@ -19,6 +19,10 @@ All notable changes to this project are documented here. The format follows
 - Match history is now the start page and replaces Home. The player's own card shows the live
   game status and the rank as the client pushes it; the sidebar's Match history item always
   returns to the player's own history.
+- The queue filter lists the common queues (ranked, normal, ARAM, rotating modes) even before
+  any of their games are loaded, and asks Riot for that queue's games, so older games of a queue
+  are found too. The side panels then describe that queue's last 20 games. Queue names use the
+  client's description (e.g. "Draft Pick" instead of the shared "Normal").
 - Player tabs in the title bar: opening a player (search, game detail, the side panels) opens
   their history in a tab with their icon and Riot ID, or switches to it if already open. Your own
   tab is always first; other tabs close with × or a middle click (at most 10, oldest closed

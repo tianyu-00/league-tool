@@ -76,6 +76,9 @@ selections: [{ perk, var1–3 }] }] }`. Modes without runes (e.g. queue 2400) re
   `teamPosition` is `''` outside Summoner's Rift.
 - `teams[].objectives`: `baron, champion, dragon, horde, inhibitor, riftHerald, tower, voidGator`.
 - Paging: `startIndex`/`count` pages do not overlap; past the end the response is `{ games: [] }`.
+- Queue filter: `&tag=q_<queueId>` returns only that queue's games, paged the same way and
+  reaching games older than any unfiltered page (verified for 400, 420, 440, 450, 2400). Each
+  game's `metadata.tags` lists e.g. `["normal", "q_2400", "_prefix"]`.
 
 ### Summoner response
 

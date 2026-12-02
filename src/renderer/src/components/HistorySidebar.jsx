@@ -12,8 +12,15 @@ const percent = (value) => (value === null ? '–' : `${Math.round(value * 100)}
 const TRACKED_GAMES = 20
 
 /**
+ * Queues offered in the filter even before any of their games are loaded: ranked first, then
+ * normal modes, then rotating modes. Names come from the client, in its language.
+ */
+const COMMON_QUEUES = [420, 440, 400, 430, 480, 490, 450, 2400, 1700, 900, 1900]
+
+/**
  * Left column of the Match history page: a queue filter and statistics over the player's last
- * 20 games (of the selected queue). Everything is computed from loaded games; no extra requests.
+ * 20 games (of the selected queue). The page loads the filtered games from Riot; the statistics
+ * are computed from them here.
  * Every panel stays visible, with a short note when it has nothing to show.
  *
  * @param {{
@@ -27,11 +34,17 @@ const TRACKED_GAMES = 20
 export default function HistorySidebar({ games, puuid, queueFilter, onQueueFilter, onOpenPlayer }) {
   const queues = useGameNames('queue')
   const champions = useGameNames('champion')
-  const filtered = queueFilter === null ? games : games.filter((g) => g.queueId === queueFilter)
-  const shown = filtered.slice(0, TRACKED_GAMES)
+  const shown = games.slice(0, TRACKED_GAMES)
   const o = computeOverview(shown, puuid)
   const { teammates, opponents } = recentPlayers(shown, puuid)
-  const queueIds = [...new Set(games.map((g) => g.queueId))]
+  // Common queues, then any other queue the loaded games (or the current filter) use.
+  const queueIds = [
+    ...new Set([
+      ...COMMON_QUEUES,
+      ...games.map((g) => g.queueId),
+      ...(queueFilter === null ? [] : [queueFilter]),
+    ]),
+  ].filter((id) => id > 0)
 
   return (
     <aside className="space-y-4">

@@ -223,21 +223,23 @@ export function createSgpClient({
      * A page of the player's match history, newest first. An unknown puuid gives no games.
      *
      * @param {string} puuid
-     * @param {{ start?: number, count?: number }} [page]  count: 1–50.
+     * @param {{ start?: number, count?: number, queueId?: number }} [page]  count: 1–50;
+     *   queueId: only games of that queue (filtered by Riot, so older games are reached too).
      * @returns {Promise<import('./types.js').SgpMatchHistoryPage>}
      */
-    async getMatchHistoryPage(puuid, { start = 0, count = 20 } = {}) {
+    async getMatchHistoryPage(puuid, { start = 0, count = 20, queueId } = {}) {
       checkPuuid(puuid)
       if (
         !Number.isInteger(start) ||
         start < 0 ||
         !Number.isInteger(count) ||
         count < 1 ||
-        count > 50
+        count > 50 ||
+        (queueId !== undefined && !(Number.isInteger(queueId) && queueId > 0 && queueId < 100_000))
       ) {
         throw new SgpError('Invalid match history page', { code: 'INVALID_INPUT' })
       }
-      const path = `/match-history-query/v1/products/lol/player/${puuid}/SUMMARY?startIndex=${start}&count=${count}`
+      const path = `/match-history-query/v1/products/lol/player/${puuid}/SUMMARY?startIndex=${start}&count=${count}${queueId ? `&tag=q_${queueId}` : ''}`
       return call('matchHistory', path, matchHistorySchema)
     },
   }

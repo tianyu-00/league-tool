@@ -12,7 +12,11 @@
 
 const ASSET_PREFIX = '/lol-game-data/assets/'
 
-/** @type {Record<GameDataKind, { path: string, entries: (json: any) => any[], name: string, icon: string | null }>} */
+/**
+ * `name`: the field holding the display name, or several to try in order (first non-empty wins).
+ *
+ * @type {Record<GameDataKind, { path: string, entries: (json: any) => any[], name: string | string[], icon: string | null }>}
+ */
 const LISTS = {
   item: { path: `${ASSET_PREFIX}v1/items.json`, entries: (j) => j, name: 'name', icon: 'iconPath' },
   'summoner-spell': {
@@ -40,7 +44,14 @@ const LISTS = {
     name: 'name',
     icon: 'squarePortraitPath',
   },
-  queue: { path: '/lol-game-queues/v1/queues', entries: (j) => j, name: 'name', icon: null },
+  // A queue's name can be shared (Normal Draft and Normal Blind are both "Normal" in some
+  // languages); the description names the exact mode.
+  queue: {
+    path: '/lol-game-queues/v1/queues',
+    entries: (j) => j,
+    name: ['description', 'name'],
+    icon: null,
+  },
 }
 
 /**
@@ -59,7 +70,11 @@ export function parseList(kind, json) {
   for (const raw of entries) {
     const id = Number(raw?.id)
     if (!Number.isInteger(id) || id <= 0) continue
-    const name = typeof raw[spec.name] === 'string' ? raw[spec.name].trim() : ''
+    const fields = Array.isArray(spec.name) ? spec.name : [spec.name]
+    const name =
+      fields
+        .map((field) => (typeof raw[field] === 'string' ? raw[field].trim() : ''))
+        .find(Boolean) ?? ''
     const icon = spec.icon ? raw[spec.icon] : null
     const iconPath =
       typeof icon === 'string' && icon.startsWith(ASSET_PREFIX) && !icon.includes('..')

@@ -16,6 +16,9 @@
  * @property {number} gold
  * @property {number} damageToChampions
  * @property {number} visionScore
+ * @property {number} largestMultiKill
+ * @property {number | null} subteamId
+ * @property {string | null} position
  * @property {(number | null)[]} items
  * @property {(number | null)[]} spells
  * @property {number[]} augments

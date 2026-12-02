@@ -37,7 +37,7 @@ export default function SettingsPage({ settings, onSave }) {
   }
 
   return (
-    <section className="mx-auto w-full max-w-[120rem] space-y-6 p-8">
+    <section className="mx-auto w-full max-w-[100rem] space-y-6 p-8">
       <h1 className="text-2xl font-semibold">Settings</h1>
 
       <form onSubmit={handleSubmit} className="space-y-4">

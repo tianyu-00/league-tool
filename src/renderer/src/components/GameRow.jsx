@@ -2,32 +2,43 @@ import { useState } from 'react'
 import GameIcon from '@/components/GameIcon.jsx'
 import { compact, duration, kdaRatio, timeAgo } from '@/lib/format.js'
 import { useGameNames } from '@/lib/hooks.js'
-
-// Games shorter than this ended in a remake; their result does not count.
-const REMAKE_SECONDS = 240
+import { isRemake, shares, teamOf } from '@/lib/stats.js'
 
 /**
  * @typedef {import('./GameRow.types.js').Game} Game
  * @typedef {import('./GameRow.types.js').Participant} Participant
  */
 
+const MULTI_KILLS = { 2: 'Double', 3: 'Triple', 4: 'Quadra', 5: 'Penta' }
+
 /** @param {Game} game @param {Participant} me */
 function outcome(game, me) {
-  if (game.durationSec < REMAKE_SECONDS)
-    return { label: 'Remake', tone: 'text-fg-muted', edge: 'border-l-line-strong' }
+  if (isRemake(game)) {
+    return {
+      label: 'Remake',
+      text: 'text-fg-muted',
+      row: 'border-line bg-surface',
+      edge: 'bg-line-strong',
+    }
+  }
   return me.win
-    ? { label: 'Victory', tone: 'text-ok', edge: 'border-l-ok' }
-    : { label: 'Defeat', tone: 'text-danger', edge: 'border-l-danger' }
+    ? { label: 'Victory', text: 'text-ok', row: 'border-ok/25 bg-ok/[0.06]', edge: 'bg-ok' }
+    : {
+        label: 'Defeat',
+        text: 'text-danger',
+        row: 'border-danger/25 bg-danger/[0.06]',
+        edge: 'bg-danger',
+      }
 }
 
+const percent = (value) => (value === null ? '–' : `${Math.round(value * 100)}%`)
+
 /**
- * One game from a player's point of view. Click to expand the full scoreboard.
+ * One game from a player's point of view: a dense summary with both teams on the right (on wide
+ * windows). Click the row to expand the full scoreboard; click a player name to open their
+ * history.
  *
- * @param {{
- *   game: Game,
- *   puuid: string,
- *   onOpenPlayer?: (puuid: string) => void,
- * }} props
+ * @param {{ game: Game, puuid: string, onOpenPlayer?: (puuid: string) => void }} props
  */
 export default function GameRow({ game, puuid, onOpenPlayer }) {
   const [open, setOpen] = useState(false)
@@ -43,40 +54,42 @@ export default function GameRow({ game, puuid, onOpenPlayer }) {
   const result = outcome(game, me)
   const minutes = Math.max(1, game.durationSec / 60)
   const queue = queues[game.queueId] ?? `Queue ${game.queueId}`
+  const { killParticipation, damageShare } = shares(game, me)
+  const multiKill = MULTI_KILLS[me.largestMultiKill]
+  const toggle = () => setOpen((v) => !v)
 
   return (
-    <li
-      className={`overflow-hidden rounded-lg border border-l-4 border-line bg-surface ${result.edge}`}
-    >
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
+    <li className={`relative overflow-hidden rounded-lg border ${result.row}`}>
+      <span className={`absolute inset-y-0 left-0 w-1 ${result.edge}`} aria-hidden="true" />
+      {/* The whole row toggles the scoreboard; player names inside are their own buttons. */}
+      <div
+        role="button"
+        tabIndex={0}
         aria-expanded={open}
-        className="flex w-full flex-wrap items-center justify-between gap-x-5 gap-y-3 px-4 py-3 text-left hover:bg-raised/40 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none focus-visible:ring-inset"
+        onClick={toggle}
+        onKeyDown={(e) => {
+          if (e.target !== e.currentTarget) return
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault()
+            toggle()
+          }
+        }}
+        className="flex cursor-pointer items-center gap-4 py-2.5 pr-3 pl-4 hover:bg-raised/30 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none focus-visible:ring-inset"
       >
-        <div className="w-28 shrink-0">
-          <p className={`text-sm font-semibold ${result.tone}`}>{result.label}</p>
-          <p className="truncate text-xs text-fg-muted" title={queue}>
-            {queue}
-          </p>
-          <p className="text-xs text-fg-subtle tabular-nums">
-            {duration(game.durationSec)} · {timeAgo(game.startedAt)}
-          </p>
+        <div className="relative shrink-0">
+          <GameIcon
+            kind="champion"
+            id={me.championId}
+            title={champions[me.championId]}
+            className="size-12"
+            rounded="rounded-lg"
+          />
+          <span className="absolute -right-1 -bottom-1 rounded bg-canvas px-1 text-[0.625rem] leading-4 text-fg-soft tabular-nums">
+            {me.champLevel}
+          </span>
         </div>
 
-        <div className="flex shrink-0 items-center gap-2">
-          <div className="relative">
-            <GameIcon
-              kind="champion"
-              id={me.championId}
-              title={champions[me.championId]}
-              className="size-11"
-              rounded="rounded-lg"
-            />
-            <span className="absolute -right-1 -bottom-1 rounded bg-canvas px-1 text-[0.625rem] leading-4 text-fg-soft tabular-nums">
-              {me.champLevel}
-            </span>
-          </div>
+        <div className="flex shrink-0 gap-1">
           <div className="grid gap-1">
             {me.spells.map((id, i) => (
               <GameIcon
@@ -122,45 +135,46 @@ export default function GameRow({ game, puuid, onOpenPlayer }) {
           )}
         </div>
 
-        <div className="w-24 shrink-0">
-          <p className="text-sm font-semibold tabular-nums">
-            {me.kills} <span className="text-fg-subtle">/</span>{' '}
-            <span className="text-danger">{me.deaths}</span>{' '}
-            <span className="text-fg-subtle">/</span> {me.assists}
-          </p>
-          <p className="text-xs text-fg-muted tabular-nums">{kdaRatio(me)} KDA</p>
-          <p className="text-xs text-fg-subtle tabular-nums">
-            {me.cs} CS ({(me.cs / minutes).toFixed(1)})
+        <div className="min-w-0 flex-1 space-y-1.5">
+          <div className="flex flex-wrap items-baseline gap-x-5 gap-y-1">
+            <p className="text-base font-semibold tabular-nums">
+              {me.kills} <span className="text-fg-subtle">/</span>{' '}
+              <span className="text-danger">{me.deaths}</span>{' '}
+              <span className="text-fg-subtle">/</span> {me.assists}
+              <span className="ml-2 text-xs font-normal text-fg-muted">
+                {kdaRatio(me)} · {percent(killParticipation)} KP
+              </span>
+            </p>
+            <p className="text-xs text-fg-muted tabular-nums">
+              <span className="text-sm font-semibold text-fg-soft">{percent(damageShare)}</span> dmg
+              · {compact(me.damageToChampions)} · {me.cs} CS ({(me.cs / minutes).toFixed(1)})
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <div className="flex items-center gap-0.5">
+              {me.items.map((id, i) => (
+                <GameIcon
+                  key={i}
+                  kind="item"
+                  id={id}
+                  title={id ? items[id] : undefined}
+                  className={i === 6 ? 'ml-1 size-5' : 'size-5'}
+                />
+              ))}
+            </div>
+            {multiKill && (
+              <span className="rounded bg-danger/20 px-1.5 py-0.5 text-[0.6875rem] font-medium text-danger">
+                {multiKill} kill
+              </span>
+            )}
+          </div>
+          <p className="text-xs text-fg-subtle">
+            <span className={`font-semibold ${result.text}`}>{result.label}</span> · {queue} ·{' '}
+            {duration(game.durationSec)} · {timeAgo(game.startedAt)}
           </p>
         </div>
 
-        {/* Extra stats on wide windows. */}
-        <dl className="hidden w-32 shrink-0 text-xs tabular-nums lg:block">
-          <div className="flex justify-between gap-2">
-            <dt className="text-fg-subtle">Damage</dt>
-            <dd className="text-fg-soft">{compact(me.damageToChampions)}</dd>
-          </div>
-          <div className="flex justify-between gap-2">
-            <dt className="text-fg-subtle">Gold</dt>
-            <dd className="text-fg-soft">{compact(me.gold)}</dd>
-          </div>
-          <div className="flex justify-between gap-2">
-            <dt className="text-fg-subtle">Vision</dt>
-            <dd className="text-fg-soft">{me.visionScore}</dd>
-          </div>
-        </dl>
-
-        <div className="flex min-w-0 items-center gap-1">
-          {me.items.map((id, i) => (
-            <GameIcon
-              key={i}
-              kind="item"
-              id={id}
-              title={id ? items[id] : undefined}
-              className={i === 6 ? 'ml-1 size-6' : 'size-6'}
-            />
-          ))}
-        </div>
+        <Teams game={game} me={me} champions={champions} onOpenPlayer={onOpenPlayer} />
 
         <svg
           viewBox="0 0 24 24"
@@ -172,7 +186,7 @@ export default function GameRow({ game, puuid, onOpenPlayer }) {
         >
           <path d="m6 9 6 6 6-6" />
         </svg>
-      </button>
+      </div>
 
       {open && (
         <GameDetail
@@ -183,6 +197,66 @@ export default function GameRow({ game, puuid, onOpenPlayer }) {
         />
       )}
     </li>
+  )
+}
+
+/**
+ * Both teams' players in two columns (wide windows only).
+ *
+ * @param {{ game: Game, me: Participant, champions: Record<number, string>,
+ *   onOpenPlayer?: (puuid: string) => void }} props
+ */
+function Teams({ game, me, champions, onOpenPlayer }) {
+  const teamIds = [...new Set(game.participants.map((p) => p.teamId))].sort()
+  const myTeam = new Set(teamOf(game, me).map((p) => p.puuid))
+  return (
+    <div className="hidden shrink-0 grid-cols-2 gap-x-4 @4xl:grid">
+      {teamIds.slice(0, 2).map((teamId) => (
+        <ul key={teamId} className="w-36 space-y-0.5">
+          {game.participants
+            .filter((p) => p.teamId === teamId)
+            .slice(0, 8)
+            .map((p, i) => {
+              const self = p.puuid === me.puuid
+              const name = p.gameName || champions[p.championId] || '—'
+              const canOpen = onOpenPlayer && p.puuid && p.gameName && !self
+              return (
+                <li
+                  key={p.puuid || i}
+                  className="flex min-w-0 items-center gap-1.5 text-xs leading-4"
+                >
+                  <GameIcon
+                    kind="champion"
+                    id={p.championId}
+                    title={champions[p.championId]}
+                    className="size-4"
+                    rounded="rounded-sm"
+                  />
+                  {canOpen ? (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        onOpenPlayer(p.puuid)
+                      }}
+                      title={`${p.gameName}#${p.tagLine}`}
+                      className={`truncate text-left hover:text-accent hover:underline focus-visible:ring-1 focus-visible:ring-accent focus-visible:outline-none ${myTeam.has(p.puuid) ? 'text-fg-soft' : 'text-fg-muted'}`}
+                    >
+                      {name}
+                    </button>
+                  ) : (
+                    <span
+                      className={`truncate ${self ? 'font-semibold text-fg' : 'text-fg-muted'}`}
+                    >
+                      {name}
+                    </span>
+                  )}
+                </li>
+              )
+            })}
+        </ul>
+      ))}
+    </div>
   )
 }
 

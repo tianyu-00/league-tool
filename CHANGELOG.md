@@ -19,8 +19,12 @@ All notable changes to this project are documented here. The format follows
 - Home: "Recent games" shows the player's last 5 games with items, expandable like on the Match
   history page; clicking a player in a game opens their history there.
 - Game detail: both teams' tables use the same column widths, so they line up.
-- Pages use much more of wide windows (up to 120rem instead of 48rem). Game rows spread their
-  blocks across the width and, on wide windows, also show damage, gold and vision.
+- Pages use more of wide windows (up to 100rem instead of 48rem).
+- Match history has two columns: on the left a queue filter, an overview of the loaded games
+  (wins/losses with streak, average KDA, kill participation, damage share, CS per minute, sides),
+  champions played, and players met more than once with and against; on the right the games.
+- Game rows are denser: KDA with ratio and kill participation, damage share, items, a multi-kill
+  badge, and (when there is room) both teams' players, each clickable. Rows are tinted by result.
 - Ranked records show only wins when the client reports 0 losses, which it does for other
   players below Master, instead of a misleading 100% win rate.
 

@@ -64,6 +64,7 @@ const participantSchema = z
     goldEarned: num,
     totalDamageDealtToChampions: num,
     visionScore: num,
+    largestMultiKill: num,
     item0: num,
     item1: num,
     item2: num,
@@ -105,6 +106,7 @@ const participantSchema = z
         gold: p.goldEarned,
         damageToChampions: p.totalDamageDealtToChampions,
         visionScore: p.visionScore,
+        largestMultiKill: p.largestMultiKill,
         items: [p.item0, p.item1, p.item2, p.item3, p.item4, p.item5, p.item6].map(id),
         spells: [id(p.summoner1Id) ?? id(p.spell1Id), id(p.summoner2Id) ?? id(p.spell2Id)],
         augments: [

@@ -32,7 +32,7 @@ export default function HomePage({ status, summoner, phase, ranked, onOpenHistor
   }
 
   return (
-    <section className="mx-auto w-full max-w-[120rem] space-y-8 p-8">
+    <section className="mx-auto w-full max-w-[100rem] space-y-8 p-8">
       <h1 className="text-2xl font-semibold">Home</h1>
 
       {status !== 'connected' ? (
@@ -88,7 +88,7 @@ function RecentGames({ puuid, ready, sgpError, onOpenHistory }) {
   }, [puuid, ready])
 
   return (
-    <section className="space-y-3" aria-labelledby="recent-games">
+    <section className="@container space-y-3" aria-labelledby="recent-games">
       <div className="flex items-baseline justify-between">
         <h2
           id="recent-games"

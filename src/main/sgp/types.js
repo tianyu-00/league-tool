@@ -45,6 +45,7 @@
  * @property {number} gold
  * @property {number} damageToChampions
  * @property {number} visionScore
+ * @property {number} largestMultiKill  1 = single kill, 2 = double … 5 = penta; 0 without kills.
  * @property {(number | null)[]} items  7 slots (item0–item6); null for an empty slot.
  * @property {(number | null)[]} spells  2 summoner spell ids; null if missing.
  * @property {number[]} augments  Augment ids in modes that have them (Hextech ARAM, Arena);

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import GameRow from '@/components/GameRow.jsx'
+import HistorySidebar from '@/components/HistorySidebar.jsx'
 import PlayerCard from '@/components/PlayerCard.jsx'
-import { useSgpStatus } from '@/lib/hooks.js'
+import { useGameNames, useSgpStatus } from '@/lib/hooks.js'
 
 const PAGE_SIZE = 10
 
@@ -30,6 +31,11 @@ export default function MatchHistoryPage({ status, loggedIn, initialPuuid = null
   const [hasMore, setHasMore] = useState(false)
   const [loading, setLoading] = useState(false)
   const [pageError, setPageError] = useState(/** @type {string | null} */ (null))
+  // Queue filter (client-side over the loaded games); null = all queues.
+  const [queueFilter, setQueueFilter] = useState(/** @type {number | null} */ (null))
+  const queues = useGameNames('queue')
+  const shownGames =
+    queueFilter === null ? games : games.filter((game) => game.queueId === queueFilter)
 
   // Bumped whenever the shown player changes; answers for an older player are dropped.
   const session = useRef(0)
@@ -60,6 +66,7 @@ export default function MatchHistoryPage({ status, loggedIn, initialPuuid = null
       setRanked(null)
       setRankedError(null)
       setGames([])
+      setQueueFilter(null)
       setHasMore(false)
       setPageError(null)
       setLoading(false)
@@ -182,43 +189,62 @@ export default function MatchHistoryPage({ status, loggedIn, initialPuuid = null
             region={sgp.region}
           />
 
-          <section aria-label="Games" className="space-y-3">
-            <ul className="space-y-2">
-              {player &&
-                games.map((game) => (
-                  <GameRow
-                    key={game.matchId}
-                    game={game}
-                    puuid={player.puuid}
-                    onOpenPlayer={openPlayer}
-                  />
-                ))}
-            </ul>
+          <div className="grid items-start gap-6 lg:grid-cols-[19rem_minmax(0,1fr)]">
+            <div className="lg:sticky lg:top-0">
+              {player && (
+                <HistorySidebar
+                  games={games}
+                  puuid={player.puuid}
+                  queueFilter={queueFilter}
+                  onQueueFilter={setQueueFilter}
+                  onOpenPlayer={openPlayer}
+                />
+              )}
+            </div>
 
-            {loading && <LoadingRows count={games.length === 0 ? 4 : 2} />}
+            <section aria-label="Games" className="@container min-w-0 space-y-3">
+              <ul className="space-y-2">
+                {player &&
+                  shownGames.map((game) => (
+                    <GameRow
+                      key={game.matchId}
+                      game={game}
+                      puuid={player.puuid}
+                      onOpenPlayer={openPlayer}
+                    />
+                  ))}
+              </ul>
+              {player && queueFilter !== null && shownGames.length === 0 && !loading && (
+                <p className="py-4 text-center text-sm text-fg-subtle">
+                  No {queues[queueFilter] ?? 'games'} games in the loaded history.
+                </p>
+              )}
 
-            {pageError && (
-              <div className="flex items-center justify-between gap-4 rounded-lg border border-line bg-surface px-4 py-3 text-sm">
-                <span className="text-danger">{pageError}</span>
-                <button
-                  type="button"
-                  onClick={() => player && loadPage(player.puuid, games.length)}
-                  className="h-8 rounded-md border border-line-strong px-3 text-xs font-medium text-fg-soft hover:bg-raised hover:text-fg"
-                >
-                  Try again
-                </button>
-              </div>
-            )}
+              {loading && <LoadingRows count={games.length === 0 ? 4 : 2} />}
 
-            {player && !loading && !pageError && !hasMore && (
-              <p className="py-4 text-center text-sm text-fg-subtle">
-                {games.length === 0 ? 'No games found for this player.' : "That's all the games."}
-              </p>
-            )}
+              {pageError && (
+                <div className="flex items-center justify-between gap-4 rounded-lg border border-line bg-surface px-4 py-3 text-sm">
+                  <span className="text-danger">{pageError}</span>
+                  <button
+                    type="button"
+                    onClick={() => player && loadPage(player.puuid, games.length)}
+                    className="h-8 rounded-md border border-line-strong px-3 text-xs font-medium text-fg-soft hover:bg-raised hover:text-fg"
+                  >
+                    Try again
+                  </button>
+                </div>
+              )}
 
-            {/* Scroll loading: the next page is requested when this comes into view. */}
-            <div ref={sentinel} aria-hidden="true" className="h-px" />
-          </section>
+              {player && !loading && !pageError && !hasMore && (
+                <p className="py-4 text-center text-sm text-fg-subtle">
+                  {games.length === 0 ? 'No games found for this player.' : "That's all the games."}
+                </p>
+              )}
+
+              {/* Scroll loading: the next page is requested when this comes into view. */}
+              <div ref={sentinel} aria-hidden="true" className="h-px" />
+            </section>
+          </div>
         </>
       )}
     </Shell>
@@ -227,7 +253,7 @@ export default function MatchHistoryPage({ status, loggedIn, initialPuuid = null
 
 function Shell({ children }) {
   return (
-    <section className="mx-auto w-full max-w-[120rem] space-y-6 p-8">
+    <section className="mx-auto w-full max-w-[100rem] space-y-6 p-8">
       <h1 className="text-2xl font-semibold">Match history</h1>
       {children}
     </section>

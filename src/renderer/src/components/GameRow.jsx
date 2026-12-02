@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import GameIcon from '@/components/GameIcon.jsx'
+import { ObjectiveIcon } from '@/components/icons.jsx'
 import { compact, duration, kdaRatio, timeAgo } from '@/lib/format.js'
 import { useGameNames } from '@/lib/hooks.js'
 import { isRemake, shares, teamOf } from '@/lib/stats.js'
@@ -288,14 +289,7 @@ function GameDetail({ game, puuid, onOpenPlayer, names }) {
                 {' '}
                 · {teamId === 100 ? 'Blue side' : teamId === 200 ? 'Red side' : `Team ${teamId}`}
               </span>
-              {team &&
-                (team.objectives.tower !== undefined || team.objectives.dragon !== undefined) && (
-                  <span className="text-fg-subtle tabular-nums">
-                    {' '}
-                    · {team.objectives.tower ?? 0} towers · {team.objectives.dragon ?? 0} dragons ·{' '}
-                    {team.objectives.baron ?? 0} barons
-                  </span>
-                )}
+              {team && <Objectives objectives={team.objectives} />}
             </caption>
             {/* Fixed column widths so both teams' tables line up. */}
             <thead className="text-left text-[0.6875rem] text-fg-subtle">
@@ -382,5 +376,38 @@ function GameDetail({ game, puuid, onOpenPlayer, names }) {
         )
       })}
     </div>
+  )
+}
+
+/** Objectives shown in the game detail, in map order; the rotating ones only when taken. */
+const OBJECTIVES = [
+  { key: 'tower', label: 'Towers', always: true },
+  { key: 'inhibitor', label: 'Inhibitors', always: false },
+  { key: 'horde', label: 'Voidgrubs', always: false },
+  { key: 'riftHerald', label: 'Rift Herald', always: false },
+  { key: 'dragon', label: 'Dragons', always: true },
+  { key: 'baron', label: 'Baron', always: true },
+  { key: 'atakhan', label: 'Atakhan', always: false },
+]
+
+/** @param {{ objectives: Record<string, number> }} props */
+function Objectives({ objectives }) {
+  // Modes without objectives (e.g. Arena) report none at all.
+  if (objectives.tower === undefined && objectives.dragon === undefined) return null
+  const shown = OBJECTIVES.filter(({ key, always }) => always || (objectives[key] ?? 0) > 0)
+  return (
+    <span className="ml-3 inline-flex items-center gap-2.5 align-middle text-fg-muted tabular-nums">
+      {shown.map(({ key, label }) => (
+        <span
+          key={key}
+          title={`${label}: ${objectives[key] ?? 0}`}
+          className="inline-flex items-center gap-1"
+        >
+          <ObjectiveIcon kind={key} />
+          <span className="sr-only">{label}</span>
+          {objectives[key] ?? 0}
+        </span>
+      ))}
+    </span>
   )
 }

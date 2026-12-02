@@ -1,6 +1,9 @@
 import { useState } from 'react'
 import { REGIONS } from '@shared/regions.js'
 
+const CONTROL =
+  'w-full rounded-md border border-slate-700 bg-slate-800 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-sky-500 focus:ring-1 focus:ring-sky-500 focus:outline-none'
+
 /**
  * @param {{
  *   settings: import('@/lib/hooks.js').Settings,
@@ -35,42 +38,53 @@ export default function SettingsPage({ settings, onSave }) {
     <section className="mx-auto max-w-3xl space-y-6 p-8">
       <h1 className="text-2xl font-semibold">Settings</h1>
 
-      <form onSubmit={handleSubmit} className="space-y-6">
-        <Field
-          id="install-dir"
-          label="League install folder"
-          hint="Leave empty to detect it automatically. Only needed if League is not in the default folder."
-        >
-          <input
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <SettingsGroup title="General">
+          <SettingRow
             id="install-dir"
-            type="text"
-            value={installDir}
-            onChange={(e) => setInstallDir(e.target.value)}
-            placeholder="C:\Riot Games\League of Legends"
-            spellCheck={false}
-            className="w-full rounded-md border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-600 focus:border-sky-500 focus:ring-1 focus:ring-sky-500 focus:outline-none"
-          />
-        </Field>
-
-        <Field
-          id="region"
-          label="Region"
-          hint="Which server to use for match history and player lookup. Auto uses the client's region."
-        >
-          <select
-            id="region"
-            value={region}
-            onChange={(e) => setRegion(e.target.value)}
-            className="w-full rounded-md border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-100 focus:border-sky-500 focus:ring-1 focus:ring-sky-500 focus:outline-none sm:w-72"
+            title="League install folder"
+            description="Leave empty to detect it automatically. Only needed if League is not in the default folder."
+            controlClassName="sm:w-80"
           >
-            <option value="">Auto (from client)</option>
-            {REGIONS.map((r) => (
-              <option key={r.code} value={r.code}>
-                {r.name} ({r.code})
-              </option>
+            <input
+              id="install-dir"
+              type="text"
+              value={installDir}
+              onChange={(e) => setInstallDir(e.target.value)}
+              placeholder="Auto-detect"
+              spellCheck={false}
+              className={CONTROL}
+            />
+          </SettingRow>
+
+          <SettingRow
+            id="region"
+            title="Region"
+            description="Server used for match history and player lookup."
+          >
+            <select
+              id="region"
+              value={region}
+              onChange={(e) => setRegion(e.target.value)}
+              className={CONTROL}
+            >
+              <option value="">Auto (from client)</option>
+              {REGIONS.map((r) => (
+                <option key={r.code} value={r.code}>
+                  {r.name} ({r.code})
+                </option>
+              ))}
+            </select>
+          </SettingRow>
+        </SettingsGroup>
+
+        {result && !result.ok && (
+          <ul role="alert" className="space-y-1 text-sm text-red-400">
+            {result.issues?.map((issue) => (
+              <li key={issue}>{issue}</li>
             ))}
-          </select>
-        </Field>
+          </ul>
+        )}
 
         <div className="flex items-center justify-end gap-4">
           {result?.ok && !dirty && <span className="text-sm text-emerald-400">Saved</span>}
@@ -82,27 +96,34 @@ export default function SettingsPage({ settings, onSave }) {
             {saving ? 'Saving…' : 'Save'}
           </button>
         </div>
-
-        {result && !result.ok && (
-          <ul role="alert" className="space-y-1 text-sm text-red-400">
-            {result.issues?.map((issue) => (
-              <li key={issue}>{issue}</li>
-            ))}
-          </ul>
-        )}
       </form>
     </section>
   )
 }
 
-function Field({ id, label, hint, children }) {
+/** A titled card of setting rows separated by dividers. */
+function SettingsGroup({ title, children }) {
   return (
-    <div className="space-y-2">
-      <label htmlFor={id} className="block text-sm font-medium text-slate-200">
-        {label}
-      </label>
-      {children}
-      <p className="text-xs text-slate-500">{hint}</p>
+    <fieldset className="space-y-2">
+      <legend className="mb-2 text-sm font-semibold text-slate-300">{title}</legend>
+      <div className="divide-y divide-slate-800 rounded-lg border border-slate-800 bg-slate-900">
+        {children}
+      </div>
+    </fieldset>
+  )
+}
+
+/** One setting: title and description on the left, its control on the right. */
+function SettingRow({ id, title, description, controlClassName = 'sm:w-56', children }) {
+  return (
+    <div className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-8">
+      <div className="min-w-0">
+        <label htmlFor={id} className="block text-sm font-medium text-slate-100">
+          {title}
+        </label>
+        <p className="mt-0.5 text-xs text-slate-500">{description}</p>
+      </div>
+      <div className={`w-full shrink-0 ${controlClassName}`}>{children}</div>
     </div>
   )
 }

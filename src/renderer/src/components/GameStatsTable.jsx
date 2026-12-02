@@ -34,13 +34,14 @@ export default function GameStatsTable({ game, puuid, champions }) {
           ? 'Red side'
           : `Team ${p.teamId}`
   const columnClass = (i) => (players[i].puuid === puuid ? 'bg-raised/60' : '')
-  // An empty column between teams. A divider line would sit on the tinted column's edge when the
-  // player is first on their team, and read as a one-sided border.
+  // An empty column before each team (after the labels and between teams). A divider line would
+  // sit on the tinted column's edge when the player is first on their team, and read as a
+  // one-sided border.
   /** @param {'th' | 'td'} Cell */
   const gap = (Cell, key) => <Cell key={key} aria-hidden="true" className="w-3 min-w-3 p-0" />
-  /** Each player's cell, with the gap before a new team. */
+  /** Each player's cell, with the gap before each team. */
   const withGaps = (cells, Cell) =>
-    cells.flatMap((cell, i) => (startsTeam[i] ? [gap(Cell, `gap-${i}`), cell] : [cell]))
+    cells.flatMap((cell, i) => (i === 0 || startsTeam[i] ? [gap(Cell, `gap-${i}`), cell] : [cell]))
 
   return (
     <div className="overflow-x-auto">
@@ -49,7 +50,7 @@ export default function GameStatsTable({ game, puuid, champions }) {
           <tr>
             <th className="w-40" />
             {teams.flatMap(({ first, size }, t) => [
-              ...(t > 0 ? [gap('th', `gap-${t}`)] : []),
+              gap('th', `gap-${t}`),
               <th
                 key={t}
                 scope="colgroup"
@@ -95,7 +96,7 @@ export default function GameStatsTable({ game, puuid, champions }) {
             <tr>
               <th
                 scope="rowgroup"
-                colSpan={players.length + teams.length}
+                colSpan={players.length + teams.length + 1}
                 className="pt-3 pb-1 text-left text-[0.6875rem] font-semibold tracking-wide text-fg-subtle uppercase"
               >
                 {group.title}

@@ -3,6 +3,7 @@ import Sidebar from '@/components/Sidebar.jsx'
 import TitleBar from '@/components/TitleBar.jsx'
 import { useClientState, useSettings } from '@/lib/hooks.js'
 import HomePage from '@/pages/HomePage.jsx'
+import MatchHistoryPage from '@/pages/MatchHistoryPage.jsx'
 import SettingsPage from '@/pages/SettingsPage.jsx'
 
 export default function App() {
@@ -29,8 +30,15 @@ export default function App() {
         <Sidebar page={page} onNavigate={setPage} collapsed={collapsed} status={status} />
         <main className="min-w-0 flex-1 overflow-y-auto">
           {page === 'home' && (
-            <HomePage status={status} summoner={summoner} phase={phase} ranked={ranked} />
+            <HomePage
+              status={status}
+              summoner={summoner}
+              phase={phase}
+              ranked={ranked}
+              onOpenHistory={() => setPage('history')}
+            />
           )}
+          {page === 'history' && <MatchHistoryPage status={status} loggedIn={!!summoner} />}
           {page === 'settings' && <SettingsPage settings={settings} onSave={update} />}
         </main>
       </div>

@@ -1,0 +1,247 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import GameRow from '@/components/GameRow.jsx'
+import PlayerCard from '@/components/PlayerCard.jsx'
+import { useSgpStatus } from '@/lib/hooks.js'
+
+const PAGE_SIZE = 10
+
+/**
+ * Look up a player by Riot ID (empty = yourself) and browse their games. The next page loads by
+ * itself when the end of the list scrolls into view.
+ *
+ * @param {{ status: 'disconnected' | 'connecting' | 'connected', loggedIn: boolean }} props
+ */
+export default function MatchHistoryPage({ status, loggedIn }) {
+  const { status: sgp } = useSgpStatus()
+  const [query, setQuery] = useState('')
+  const [searchError, setSearchError] = useState(/** @type {string | null} */ (null))
+  const [searching, setSearching] = useState(false)
+
+  const [player, setPlayer] = useState(/** @type {any} */ (null))
+  const [playerError, setPlayerError] = useState(/** @type {string | null} */ (null))
+  const [ranked, setRanked] = useState(/** @type {any} */ (null))
+  const [rankedError, setRankedError] = useState(/** @type {string | null} */ (null))
+
+  const [games, setGames] = useState(/** @type {any[]} */ ([]))
+  const [hasMore, setHasMore] = useState(false)
+  const [loading, setLoading] = useState(false)
+  const [pageError, setPageError] = useState(/** @type {string | null} */ (null))
+
+  // Bumped whenever the shown player changes; answers for an older player are dropped.
+  const session = useRef(0)
+  const sentinel = useRef(/** @type {HTMLDivElement | null} */ (null))
+  const scrollTop = useRef(/** @type {HTMLDivElement | null} */ (null))
+
+  const loadPage = useCallback(async (puuid, start) => {
+    const current = session.current
+    setLoading(true)
+    setPageError(null)
+    const result = await window.api.getMatchHistory({ puuid, start, count: PAGE_SIZE })
+    if (current !== session.current) return
+    setLoading(false)
+    if (!result.ok) {
+      setPageError(result.error.message)
+      return
+    }
+    setGames((previous) => [...previous, ...result.games])
+    setHasMore(result.hasMore)
+  }, [])
+
+  /** Show a player: reset everything and load their card, rank and first page. */
+  const openPlayer = useCallback(
+    async (puuid) => {
+      const current = ++session.current
+      setPlayer(null)
+      setPlayerError(null)
+      setRanked(null)
+      setRankedError(null)
+      setGames([])
+      setHasMore(false)
+      setPageError(null)
+      setLoading(false)
+      scrollTop.current?.scrollIntoView({ block: 'start' })
+
+      const found = await window.api.getPlayer(puuid)
+      if (current !== session.current) return
+      if (!found.ok) {
+        setPlayerError(found.error.message)
+        return
+      }
+      setPlayer(found.player)
+      window.api.getPlayerRanked(found.player.puuid).then((r) => {
+        if (current !== session.current) return
+        if (r.ok) setRanked(r.ranked)
+        else setRankedError(r.error.message)
+      })
+      loadPage(found.player.puuid, 0)
+    },
+    [loadPage],
+  )
+
+  // Start with the logged-in player once remote data is available.
+  const ready = status === 'connected' && loggedIn && sgp.state === 'ok'
+  useEffect(() => {
+    if (ready && !player && !playerError && session.current === 0) openPlayer(undefined)
+  }, [ready, player, playerError, openPlayer])
+
+  // Load the next page when the end of the list comes into view.
+  useEffect(() => {
+    const target = sentinel.current
+    if (!target || !player || !hasMore || loading || pageError) return
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          observer.disconnect()
+          loadPage(player.puuid, games.length)
+        }
+      },
+      { rootMargin: '0px 0px 400px 0px' },
+    )
+    observer.observe(target)
+    return () => observer.disconnect()
+  }, [player, hasMore, loading, pageError, games.length, loadPage])
+
+  async function handleSearch(event) {
+    event.preventDefault()
+    setSearchError(null)
+    const text = query.trim()
+    if (!text) {
+      openPlayer(undefined)
+      return
+    }
+    setSearching(true)
+    const result = await window.api.lookupPlayer(text)
+    setSearching(false)
+    if (!result.ok) {
+      setSearchError(result.error.message)
+      return
+    }
+    openPlayer(result.player.puuid)
+  }
+
+  if (status !== 'connected' || !loggedIn) {
+    return (
+      <Shell>
+        <Empty>
+          {status === 'connecting'
+            ? 'Connecting to the League client…'
+            : 'Start the League client and log in to see match history.'}
+        </Empty>
+      </Shell>
+    )
+  }
+
+  return (
+    <Shell>
+      <div ref={scrollTop} />
+      <form onSubmit={handleSearch} className="space-y-2" role="search">
+        <div className="flex gap-2">
+          <label htmlFor="riot-id" className="sr-only">
+            Riot ID
+          </label>
+          <input
+            id="riot-id"
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search a Riot ID, e.g. Name#TAG (empty: you)"
+            spellCheck={false}
+            className="h-9 min-w-0 flex-1 rounded-md border border-line-strong bg-raised px-3 text-sm text-fg placeholder:text-fg-faint focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none"
+          />
+          <button
+            type="submit"
+            disabled={searching}
+            className="h-9 rounded-md bg-accent px-4 text-sm font-medium text-on-accent hover:bg-accent-hover focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-40"
+          >
+            {searching ? 'Searching…' : 'Search'}
+          </button>
+        </div>
+        {searchError && (
+          <p role="alert" className="text-sm text-danger">
+            {searchError}
+          </p>
+        )}
+      </form>
+
+      {sgp.state === 'error' ? (
+        <Empty>{sgp.error}</Empty>
+      ) : playerError ? (
+        <Empty>{playerError}</Empty>
+      ) : (
+        <>
+          <PlayerCard
+            player={player}
+            ranked={ranked}
+            rankedError={rankedError}
+            region={sgp.region}
+          />
+
+          <section aria-label="Games" className="space-y-3">
+            <ul className="space-y-2">
+              {player &&
+                games.map((game) => (
+                  <GameRow
+                    key={game.matchId}
+                    game={game}
+                    puuid={player.puuid}
+                    onOpenPlayer={openPlayer}
+                  />
+                ))}
+            </ul>
+
+            {loading && <LoadingRows count={games.length === 0 ? 4 : 2} />}
+
+            {pageError && (
+              <div className="flex items-center justify-between gap-4 rounded-lg border border-line bg-surface px-4 py-3 text-sm">
+                <span className="text-danger">{pageError}</span>
+                <button
+                  type="button"
+                  onClick={() => player && loadPage(player.puuid, games.length)}
+                  className="h-8 rounded-md border border-line-strong px-3 text-xs font-medium text-fg-soft hover:bg-raised hover:text-fg"
+                >
+                  Try again
+                </button>
+              </div>
+            )}
+
+            {player && !loading && !pageError && !hasMore && (
+              <p className="py-4 text-center text-sm text-fg-subtle">
+                {games.length === 0 ? 'No games found for this player.' : "That's all the games."}
+              </p>
+            )}
+
+            {/* Scroll loading: the next page is requested when this comes into view. */}
+            <div ref={sentinel} aria-hidden="true" className="h-px" />
+          </section>
+        </>
+      )}
+    </Shell>
+  )
+}
+
+function Shell({ children }) {
+  return (
+    <section className="mx-auto max-w-3xl space-y-6 p-8">
+      <h1 className="text-2xl font-semibold">Match history</h1>
+      {children}
+    </section>
+  )
+}
+
+function Empty({ children }) {
+  return (
+    <div className="rounded-lg border border-dashed border-line-strong p-8 text-center text-fg-muted">
+      {children}
+    </div>
+  )
+}
+
+function LoadingRows({ count }) {
+  return (
+    <ul className="space-y-2" aria-label="Loading games">
+      {Array.from({ length: count }, (_, i) => (
+        <li key={i} className="h-[4.5rem] animate-pulse rounded-lg border border-line bg-surface" />
+      ))}
+    </ul>
+  )
+}

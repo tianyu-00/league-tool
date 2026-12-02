@@ -3,7 +3,7 @@ import { HistoryIcon, HomeIcon, SettingsIcon } from './icons.jsx'
 export const PAGES = [
   { id: 'home', label: 'Home', Icon: HomeIcon },
   { id: 'settings', label: 'Settings', Icon: SettingsIcon },
-  { id: 'history', label: 'Match history', Icon: HistoryIcon, disabled: true },
+  { id: 'history', label: 'Match history', Icon: HistoryIcon },
 ]
 
 const STATUS = {

@@ -99,6 +99,37 @@ export function useSgpStatus() {
   return { status, check }
 }
 
+/** @type {Map<string, Promise<Record<number, string>>>} */
+const namesCache = new Map()
+
+/**
+ * Names in the client's language for one kind of game data (champion, item, summoner-spell,
+ * rune, rune-style, augment, queue). Fetched once per app session and shared between components;
+ * an empty result is not kept, so it is fetched again next time (e.g. client was closed).
+ *
+ * @param {string} kind
+ * @returns {Record<number, string>}
+ */
+export function useGameNames(kind) {
+  const [names, setNames] = useState(/** @type {Record<number, string>} */ ({}))
+  useEffect(() => {
+    let active = true
+    let pending = namesCache.get(kind)
+    if (!pending) {
+      pending = window.api.getGameNames(kind)
+      namesCache.set(kind, pending)
+    }
+    pending.then((result) => {
+      if (Object.keys(result).length === 0) namesCache.delete(kind)
+      if (active) setNames(result)
+    })
+    return () => {
+      active = false
+    }
+  }, [kind])
+  return names
+}
+
 /** App version from package.json (via main); null until loaded. */
 export function useAppVersion() {
   const [version, setVersion] = useState(/** @type {string | null} */ (null))

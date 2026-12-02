@@ -1,8 +1,8 @@
-import ProfileIcon from '@/components/ProfileIcon.jsx'
-import RankEmblem from '@/components/RankEmblem.jsx'
+import { useEffect, useState } from 'react'
+import GameRow from '@/components/GameRow.jsx'
+import PlayerCard from '@/components/PlayerCard.jsx'
 import { phaseLabel, phaseTone } from '@/lib/gameflow.js'
 import { useSgpStatus } from '@/lib/hooks.js'
-import { rankLabel, recordLabel, tierClass } from '@/lib/ranked.js'
 
 const TONES = {
   idle: { dot: 'bg-fg-faint', text: 'text-fg-muted' },
@@ -16,12 +16,20 @@ const TONES = {
  * @param {{
  *   status: 'disconnected' | 'connecting' | 'connected',
  *   summoner: { gameName: string, tagLine: string, summonerLevel: number,
- *     profileIconId: number } | null,
+ *     profileIconId: number, puuid: string } | null,
  *   phase: string | null,
+ *   ranked: import('@/components/PlayerCard.jsx').CardRanked | null,
+ *   onOpenHistory: () => void,
  * }} props
  */
-export default function HomePage({ status, summoner, phase, ranked }) {
+export default function HomePage({ status, summoner, phase, ranked, onOpenHistory }) {
   const { status: sgp } = useSgpStatus()
+  const player = summoner && {
+    gameName: summoner.gameName,
+    tagLine: summoner.tagLine,
+    level: summoner.summonerLevel,
+    profileIconId: summoner.profileIconId,
+  }
 
   return (
     <section className="mx-auto max-w-3xl space-y-8 p-8">
@@ -35,138 +43,97 @@ export default function HomePage({ status, summoner, phase, ranked }) {
         </div>
       ) : (
         <>
-          <div className="rounded-lg border border-line bg-surface">
-            <div className="flex flex-wrap items-center gap-5 p-5">
-              {summoner ? (
-                <ProfileIcon iconId={summoner.profileIconId} name={summoner.gameName} />
-              ) : (
-                <div className="size-16 shrink-0 animate-pulse rounded-xl bg-raised" />
-              )}
-
-              <div className="min-w-0 flex-1">
-                {summoner ? (
-                  <>
-                    {/* Baseline-aligned so the smaller tag sits on the name's text line. */}
-                    <div className="flex min-w-0 items-baseline gap-1.5">
-                      <span data-part="name" className="truncate text-xl font-semibold">
-                        {summoner.gameName}
-                      </span>
-                      <span data-part="tag" className="shrink-0 text-sm text-fg-subtle">
-                        #{summoner.tagLine}
-                      </span>
-                    </div>
-                    <p className="mt-1 text-sm text-fg-muted tabular-nums">
-                      Level {summoner.summonerLevel}
-                      {sgp.region && <span className="text-fg-subtle"> · {sgp.region}</span>}
-                    </p>
-                  </>
-                ) : (
-                  <div className="space-y-2" aria-label="Loading account">
-                    <div className="h-5 w-40 animate-pulse rounded bg-raised" />
-                    <div className="h-4 w-24 animate-pulse rounded bg-raised" />
-                  </div>
-                )}
-              </div>
-
-              <PhasePill phase={phase} />
-            </div>
-
-            <RankedRows ranked={ranked} />
-          </div>
-
-          <section className="space-y-3" aria-labelledby="recent-games">
-            <h2
-              id="recent-games"
-              className="text-xs font-medium tracking-wide text-fg-subtle uppercase"
-            >
-              Recent games
-            </h2>
-            <div className="rounded-lg border border-dashed border-line-strong p-6 text-center text-sm text-fg-subtle">
-              Your recent games will appear here once match history is added.
-            </div>
-          </section>
+          <PlayerCard
+            player={player}
+            ranked={ranked}
+            region={sgp.region}
+            aside={<PhasePill phase={phase} />}
+          />
+          <RecentGames
+            puuid={summoner?.puuid ?? null}
+            ready={sgp.state === 'ok'}
+            sgpError={sgp.state === 'error' ? sgp.error : null}
+            onOpenHistory={onOpenHistory}
+          />
         </>
       )}
     </section>
   )
 }
 
+const RECENT_COUNT = 5
+
 /**
- * @param {{ ranked: { solo: import('@/lib/ranked.js').QueueRank | null,
- *   flex: import('@/lib/ranked.js').QueueRank | null,
- *   lastSeasonBest: { tier: string, division: string | null } | null } | null }} props
+ * The player's last few games; clicking one (or "See all") opens the Match history page.
+ *
+ * @param {{ puuid: string | null, ready: boolean, sgpError: string | null,
+ *   onOpenHistory: () => void }} props
  */
-function RankedRows({ ranked }) {
-  const lastSeason = ranked?.lastSeasonBest
+function RecentGames({ puuid, ready, sgpError, onOpenHistory }) {
+  const [games, setGames] = useState(/** @type {any[] | null} */ (null))
+  const [error, setError] = useState(/** @type {string | null} */ (null))
+
+  useEffect(() => {
+    if (!puuid || !ready) return
+    let active = true
+    window.api.getMatchHistory({ puuid, start: 0, count: RECENT_COUNT }).then((result) => {
+      if (!active) return
+      setError(result.ok ? null : result.error.message)
+      if (result.ok) setGames(result.games)
+    })
+    return () => {
+      active = false
+    }
+  }, [puuid, ready])
+
   return (
-    <div className="border-t border-line px-5 py-4">
-      <h2 className="sr-only">Ranked</h2>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <RankRow queue="Solo/Duo" rank={ranked?.solo} loading={!ranked} />
-        <RankRow queue="Flex" rank={ranked?.flex} loading={!ranked} />
+    <section className="space-y-3" aria-labelledby="recent-games">
+      <div className="flex items-baseline justify-between">
+        <h2
+          id="recent-games"
+          className="text-xs font-medium tracking-wide text-fg-subtle uppercase"
+        >
+          Recent games
+        </h2>
+        <button
+          type="button"
+          onClick={onOpenHistory}
+          className="text-xs font-medium text-accent hover:underline focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+        >
+          See all
+        </button>
       </div>
-      {lastSeason && (
-        <p className="mt-3 flex items-center gap-1.5 text-xs text-fg-subtle">
-          Best finish last season:
-          <RankEmblem tier={lastSeason.tier} className="size-8" />
-          <span className={`font-medium ${tierClass(lastSeason.tier)}`}>
-            {rankLabel(lastSeason.tier, lastSeason.division)}
-          </span>
+      {sgpError || error ? (
+        <p className="rounded-lg border border-dashed border-line-strong p-6 text-center text-sm text-fg-subtle">
+          {sgpError || error}
         </p>
+      ) : games === null ? (
+        <ul className="space-y-2" aria-label="Loading games">
+          {Array.from({ length: 3 }, (_, i) => (
+            <li
+              key={i}
+              className="h-[4.5rem] animate-pulse rounded-lg border border-line bg-surface"
+            />
+          ))}
+        </ul>
+      ) : games.length === 0 ? (
+        <p className="rounded-lg border border-dashed border-line-strong p-6 text-center text-sm text-fg-subtle">
+          No games yet.
+        </p>
+      ) : (
+        <ul className="space-y-2">
+          {games.map((game) => (
+            <GameRow
+              key={game.matchId}
+              game={game}
+              puuid={puuid ?? ''}
+              compactRow
+              onSelect={onOpenHistory}
+            />
+          ))}
+        </ul>
       )}
-    </div>
-  )
-}
-
-/**
- * @param {{ queue: string, rank: import('@/lib/ranked.js').QueueRank | null | undefined,
- *   loading: boolean }} props
- */
-function RankRow({ queue, rank, loading }) {
-  const label = rank ? rankLabel(rank.tier, rank.division) : null
-  const record = rank ? recordLabel(rank) : null
-
-  let detail = null
-  if (rank && !label) {
-    detail = rank.placementsLeft
-      ? `${rank.placementsLeft} placement ${rank.placementsLeft === 1 ? 'game' : 'games'} left`
-      : 'No ranked games this season'
-  } else if (record) {
-    detail = record
-  }
-
-  if (loading) {
-    return (
-      <div className="flex items-center gap-3">
-        <div className="size-16 shrink-0 animate-pulse rounded-full bg-raised" />
-        <div className="space-y-2">
-          <div className="h-3 w-16 animate-pulse rounded bg-raised" />
-          <div className="h-5 w-24 animate-pulse rounded bg-raised" />
-        </div>
-      </div>
-    )
-  }
-
-  return (
-    <div className="flex min-w-0 items-center gap-3">
-      <RankEmblem tier={rank?.tier ?? null} className="size-16" />
-      <div className="min-w-0">
-        <p className="text-[0.6875rem] font-medium tracking-wide text-fg-subtle uppercase">
-          {queue}
-        </p>
-        <p className="flex items-baseline gap-2">
-          <span
-            className={`font-semibold ${label ? tierClass(rank?.tier ?? null) : 'text-fg-muted'}`}
-          >
-            {label ?? 'Unranked'}
-          </span>
-          {label && (
-            <span className="text-sm text-fg-muted tabular-nums">{rank?.leaguePoints} LP</span>
-          )}
-        </p>
-        {detail && <p className="text-xs text-fg-subtle tabular-nums">{detail}</p>}
-      </div>
-    </div>
+    </section>
   )
 }
 

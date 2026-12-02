@@ -64,6 +64,35 @@ describe('asset service', () => {
     expect(gameData.iconPath).not.toHaveBeenCalled()
   })
 
+  it('sends at most 4 icon requests to the client at once and shares duplicate requests', async () => {
+    let active = 0
+    let peak = 0
+    const releases = []
+    const lcu = {
+      getRaw: vi.fn(async (path) => {
+        active++
+        peak = Math.max(peak, active)
+        await new Promise((resolve) => releases.push(resolve))
+        active--
+        return { data: Buffer.from(path), contentType: 'image/png' }
+      }),
+    }
+    const assets = createAssetService({ lcu, gameData: { iconPath: vi.fn() } })
+    // 20 different champions plus the same one requested 5 more times.
+    const requests = [
+      ...Array.from({ length: 20 }, (_, i) => assets.resolve(`lcu-asset://champion/${i + 1}`)),
+      ...Array.from({ length: 5 }, () => assets.resolve('lcu-asset://champion/1')),
+    ]
+    while (lcu.getRaw.mock.calls.length < 20 || releases.length) {
+      await new Promise((r) => setTimeout(r, 0))
+      releases.shift()?.()
+    }
+    const results = await Promise.all(requests)
+    expect(results.every((r) => r !== null)).toBe(true)
+    expect(lcu.getRaw).toHaveBeenCalledTimes(20)
+    expect(peak).toBe(4)
+  })
+
   it('returns null for icons the client does not have, and does not cache the failure', async () => {
     const { assets, lcu } = setup()
     expect(await assets.getProfileIcon(404)).toBeNull()

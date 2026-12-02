@@ -58,6 +58,9 @@ How the local League client API (LCU) behaves, as verified against a live Window
 - Another player by puuid: `/lol-summoner/v2/summoners/puuid/{puuid}` (same shape as the current
   summoner). Their rank: `/lol-ranked/v1/ranked-stats/{puuid}`, same shape as
   `/lol-ranked/v1/current-ranked-stats`.
+  - For other players below Master, `losses` is reported as 0 (e.g. Gold 62/0, Diamond flex 42/0)
+    while Master and above have real records (422/414). Wins look real. Show wins only when
+    losses are 0; never compute a win rate from them.
 - Game data lists (`/lol-game-data/assets/v1/…`): `champion-summary.json` (262; `id`, `name`,
   `alias` = English key, `squarePortraitPath`), `items.json` (`iconPath`), `summoner-spells.json`
   (`iconPath`), `perkstyles.json` (`styles`), `perks.json`, `queues.json`. Icons are served from

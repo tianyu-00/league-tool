@@ -10,6 +10,8 @@
 
 // A match history page shows up to ~200 different item, champion, spell and augment icons.
 const MAX_CACHED = 400
+// Icon requests sent to the client at the same time.
+const MAX_CONCURRENT = 4
 
 /**
  * Asset kinds served over `lcu-asset://<kind>/<id>`. Profile and champion icons have fixed paths;
@@ -32,33 +34,72 @@ const KINDS = {
  * numeric ids are served, so this cannot be used to reach other LCU endpoints. Results are cached
  * in memory (least recently used dropped first); failures are not cached.
  *
- * @param {{ lcu: Pick<LcuClient, 'getRaw'>, gameData: Pick<GameDataService, 'iconPath'> }} deps
+ * @param {{
+ *   lcu: Pick<LcuClient, 'getRaw'>,
+ *   gameData: Pick<GameDataService, 'iconPath'>,
+ *   maxConcurrent?: number,
+ * }} deps
  */
-export function createAssetService({ lcu, gameData }) {
+export function createAssetService({ lcu, gameData, maxConcurrent = MAX_CONCURRENT }) {
   /** @type {Map<string, Asset>} */
   const cache = new Map()
+  /** @type {Map<string, Promise<Asset | null>>} */
+  const inFlight = new Map()
+
+  // A page of games asks for hundreds of icons at once; sending them all to the client in
+  // parallel stalls the LCU for every other request. Only `maxConcurrent` run at a time.
+  let running = 0
+  /** @type {(() => void)[]} */
+  const waiting = []
+
+  /**
+   * @template T
+   * @param {() => Promise<T>} task
+   * @returns {Promise<T>}
+   */
+  function limited(task) {
+    return new Promise((resolve, reject) => {
+      const run = () => {
+        running++
+        task()
+          .then(resolve, reject)
+          .finally(() => {
+            running--
+            waiting.shift()?.()
+          })
+      }
+      if (running < maxConcurrent) run()
+      else waiting.push(run)
+    })
+  }
 
   /**
    * @param {string} key
    * @param {string} path
    * @returns {Promise<Asset | null>}
    */
-  async function load(key, path) {
+  function load(key, path) {
     const hit = cache.get(key)
     if (hit) {
       cache.delete(key)
       cache.set(key, hit)
-      return hit
+      return Promise.resolve(hit)
     }
-    try {
-      const { data, contentType } = await lcu.getRaw(path)
-      const asset = { data, contentType: contentType ?? 'application/octet-stream' }
-      cache.set(key, asset)
-      if (cache.size > MAX_CACHED) cache.delete(cache.keys().next().value)
-      return asset
-    } catch {
-      return null
-    }
+    // The same icon requested again while it is loading shares the one request.
+    const pending = inFlight.get(key)
+    if (pending) return pending
+
+    const loading = limited(() => lcu.getRaw(path))
+      .then(({ data, contentType }) => {
+        const asset = { data, contentType: contentType ?? 'application/octet-stream' }
+        cache.set(key, asset)
+        if (cache.size > MAX_CACHED) cache.delete(cache.keys().next().value)
+        return asset
+      })
+      .catch(() => null)
+      .finally(() => inFlight.delete(key))
+    inFlight.set(key, loading)
+    return loading
   }
 
   /**

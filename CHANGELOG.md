@@ -8,6 +8,15 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- Match history page (sidebar): search a Riot ID (empty = yourself), the player's card with rank,
+  and their games, loading the next page automatically when scrolled near the bottom. Each game
+  shows result, queue, duration, time ago, champion and level, summoner spells, keystone or
+  augments, KDA, CS and items; click a game to see both teams, and click a player there to open
+  their history.
+- Home: "Recent games" shows the player's last 5 games; clicking one opens Match history.
+- Ranked records show only wins when the client reports 0 losses, which it does for other
+  players below Master, instead of a misleading 100% win rate.
+
 - Home: profile header with the player's profile icon, name and tag, level and region, and the
   game status as a coloured pill; a "Recent games" section ready for match history.
 - Home: ranked standing inside the player card, with Solo/Duo and Flex (tier emblem, tier,
@@ -32,6 +41,8 @@ All notable changes to this project are documented here. The format follows
   profile, champion, item, summoner spell, rune, rune style and augment icons. Only these kinds
   with numeric ids are served (item, spell, rune and augment paths come from the client's
   game-data lists); the page may use it for images only.
+- Icon requests to the client are limited to 4 at a time with duplicates shared, so loading a
+  page of games no longer stalls the League client's API.
 - Game data from the client (items, summoner spells, runes, augments, champions, queues): ids
   mapped to names in the client's language and to icons, loaded once and reloaded after a client
   restart.

@@ -57,10 +57,14 @@ export function tierClass(tier) {
 
 /**
  * @param {QueueRank} rank
- * @returns {string | null} e.g. `12W 10L · 55%`; null without games.
+ * @returns {string | null} e.g. `12W 10L · 55%`; `25 wins` when no losses are reported; null
+ *   without games.
  */
 export function recordLabel({ wins, losses }) {
   const games = wins + losses
   if (games === 0) return null
+  // For other players below Master the client reports wins but 0 losses (docs/lcu.md), so a
+  // win rate would be wrong. Show the wins only.
+  if (losses === 0) return `${wins} ${wins === 1 ? 'win' : 'wins'}`
   return `${wins}W ${losses}L · ${Math.round((wins / games) * 100)}%`
 }

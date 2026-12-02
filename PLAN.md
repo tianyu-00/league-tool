@@ -16,7 +16,7 @@ Own region only (see `docs/sgp.md`).
    - Another player's rank: `/lol-ranked/v1/ranked-stats/{puuid}`, same shape as the player's own.
    - Match participants carry every planned field, including `riotIdGameName` / `riotIdTagline`.
      Modes without runes (e.g. queue 2400) report zero perks and `teamPosition: ''`.
-   - Paging: pages do not overlap; past the end the response is `{ games: [] }`, so "Load more"
+   - Paging: pages do not overlap; past the end the response is `{ games: [] }`, so scroll loading
      stops when a page comes back short.
    - Icons and names come from the game-data lists; names are in the client's language.
 1. [done] `src/main/sgp`: extend the match history schema from the summary to full games: per game the
@@ -32,9 +32,10 @@ Own region only (see `docs/sgp.md`).
 5. [done] Match history service and IPC: `lookupPlayer(riotId)`, `getPlayerRanked(puuid)`,
    `getMatchHistory(puuid, { start, count })`, all validated in main and returning typed errors as
    data (like `settings:update`). Pages go through the SGP cache, so paging back is free.
-6. UI:
+6. [done] UI:
    - Enable the Match history nav item. Page: Riot ID search box (empty = yourself), player
-     header (icon, name, level, rank emblems), list of games, "Load more" for the next page.
+     header (icon, name, level, rank emblems), list of games that loads the next page by itself
+     when scrolled near the bottom (no button), with an end-of-history note.
    - Game row: champion icon, win/loss, queue, KDA, CS, items, spells, duration, time ago.
    - Game detail: both teams with each player's champion, Riot ID, KDA, CS, damage, gold, items;
      clicking a player opens their history.
@@ -53,7 +54,7 @@ labels stay English.
 ## Notes
 
 - Own region only: players on other regions cannot be looked up until their SGP hosts are verified.
-- Every request goes through the M3 cache and rate limiter; "Load more" fetches one page at a time.
+- Every request goes through the M3 cache and rate limiter; scroll loading fetches one page at a time.
 - Carried over: the region list is only confirmed for `EUW`; Chinese (Tencent) servers are out of
   scope; 429 responses were never seen; optional faster reconnect backoff (M1 saw 7–15 s).
 

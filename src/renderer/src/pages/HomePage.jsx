@@ -1,7 +1,8 @@
 import ProfileIcon from '@/components/ProfileIcon.jsx'
+import RankEmblem from '@/components/RankEmblem.jsx'
 import { phaseLabel, phaseTone } from '@/lib/gameflow.js'
 import { useSgpStatus } from '@/lib/hooks.js'
-import { rankLabel, recordLabel, tierClass } from '@/lib/ranked.js'
+import { emblemUrl, rankLabel, recordLabel, tierClass } from '@/lib/ranked.js'
 
 const TONES = {
   idle: { dot: 'bg-fg-faint', text: 'text-fg-muted' },
@@ -34,42 +35,44 @@ export default function HomePage({ status, summoner, phase, ranked }) {
         </div>
       ) : (
         <>
-          <div className="flex flex-wrap items-center gap-5 rounded-lg border border-line bg-surface p-5">
-            {summoner ? (
-              <ProfileIcon iconId={summoner.profileIconId} name={summoner.gameName} />
-            ) : (
-              <div className="size-16 shrink-0 animate-pulse rounded-xl bg-raised" />
-            )}
-
-            <div className="min-w-0 flex-1">
+          <div className="rounded-lg border border-line bg-surface">
+            <div className="flex flex-wrap items-center gap-5 p-5">
               {summoner ? (
-                <>
-                  {/* Baseline-aligned so the smaller tag sits on the name's text line. */}
-                  <div className="flex min-w-0 items-baseline gap-1.5">
-                    <span data-part="name" className="truncate text-xl font-semibold">
-                      {summoner.gameName}
-                    </span>
-                    <span data-part="tag" className="shrink-0 text-sm text-fg-subtle">
-                      #{summoner.tagLine}
-                    </span>
-                  </div>
-                  <p className="mt-1 text-sm text-fg-muted tabular-nums">
-                    Level {summoner.summonerLevel}
-                    {sgp.region && <span className="text-fg-subtle"> · {sgp.region}</span>}
-                  </p>
-                </>
+                <ProfileIcon iconId={summoner.profileIconId} name={summoner.gameName} />
               ) : (
-                <div className="space-y-2" aria-label="Loading account">
-                  <div className="h-5 w-40 animate-pulse rounded bg-raised" />
-                  <div className="h-4 w-24 animate-pulse rounded bg-raised" />
-                </div>
+                <div className="size-16 shrink-0 animate-pulse rounded-xl bg-raised" />
               )}
+
+              <div className="min-w-0 flex-1">
+                {summoner ? (
+                  <>
+                    {/* Baseline-aligned so the smaller tag sits on the name's text line. */}
+                    <div className="flex min-w-0 items-baseline gap-1.5">
+                      <span data-part="name" className="truncate text-xl font-semibold">
+                        {summoner.gameName}
+                      </span>
+                      <span data-part="tag" className="shrink-0 text-sm text-fg-subtle">
+                        #{summoner.tagLine}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-sm text-fg-muted tabular-nums">
+                      Level {summoner.summonerLevel}
+                      {sgp.region && <span className="text-fg-subtle"> · {sgp.region}</span>}
+                    </p>
+                  </>
+                ) : (
+                  <div className="space-y-2" aria-label="Loading account">
+                    <div className="h-5 w-40 animate-pulse rounded bg-raised" />
+                    <div className="h-4 w-24 animate-pulse rounded bg-raised" />
+                  </div>
+                )}
+              </div>
+
+              <PhasePill phase={phase} />
             </div>
 
-            <PhasePill phase={phase} />
+            <RankedRows ranked={ranked} />
           </div>
-
-          <RankedSection ranked={ranked} />
 
           <section className="space-y-3" aria-labelledby="recent-games">
             <h2
@@ -93,26 +96,25 @@ export default function HomePage({ status, summoner, phase, ranked }) {
  *   flex: import('@/lib/ranked.js').QueueRank | null,
  *   lastSeasonBest: { tier: string, division: string | null } | null } | null }} props
  */
-function RankedSection({ ranked }) {
+function RankedRows({ ranked }) {
   const lastSeason = ranked?.lastSeasonBest
   return (
-    <section className="space-y-3" aria-labelledby="ranked">
-      <h2 id="ranked" className="text-xs font-medium tracking-wide text-fg-subtle uppercase">
-        Ranked
-      </h2>
+    <div className="border-t border-line px-5 py-4">
+      <h2 className="sr-only">Ranked</h2>
       <div className="grid gap-4 sm:grid-cols-2">
-        <RankTile queue="Solo/Duo" rank={ranked?.solo} loading={!ranked} />
-        <RankTile queue="Flex" rank={ranked?.flex} loading={!ranked} />
+        <RankRow queue="Solo/Duo" rank={ranked?.solo} loading={!ranked} />
+        <RankRow queue="Flex" rank={ranked?.flex} loading={!ranked} />
       </div>
       {lastSeason && (
-        <p className="text-xs text-fg-subtle">
-          Best finish last season:{' '}
+        <p className="mt-3 flex items-center gap-1.5 text-xs text-fg-subtle">
+          Best finish last season:
+          <RankEmblem tier={lastSeason.tier} className="size-8" />
           <span className={`font-medium ${tierClass(lastSeason.tier)}`}>
             {rankLabel(lastSeason.tier, lastSeason.division)}
           </span>
         </p>
       )}
-    </section>
+    </div>
   )
 }
 
@@ -120,8 +122,9 @@ function RankedSection({ ranked }) {
  * @param {{ queue: string, rank: import('@/lib/ranked.js').QueueRank | null | undefined,
  *   loading: boolean }} props
  */
-function RankTile({ queue, rank, loading }) {
+function RankRow({ queue, rank, loading }) {
   const label = rank ? rankLabel(rank.tier, rank.division) : null
+  const emblem = rank ? emblemUrl(rank.tier) : null
   const record = rank ? recordLabel(rank) : null
 
   let detail = null
@@ -133,29 +136,57 @@ function RankTile({ queue, rank, loading }) {
     detail = record
   }
 
-  return (
-    <div className="rounded-lg border border-line bg-surface p-5">
-      <p className="text-xs font-medium tracking-wide text-fg-subtle uppercase">{queue}</p>
-      {loading ? (
-        <div className="mt-3 space-y-2">
-          <div className="h-6 w-28 animate-pulse rounded bg-raised" />
-          <div className="h-4 w-20 animate-pulse rounded bg-raised" />
+  if (loading) {
+    return (
+      <div className="flex items-center gap-3">
+        <div className="size-16 shrink-0 animate-pulse rounded-full bg-raised" />
+        <div className="space-y-2">
+          <div className="h-3 w-16 animate-pulse rounded bg-raised" />
+          <div className="h-5 w-24 animate-pulse rounded bg-raised" />
         </div>
-      ) : (
-        <>
-          <p className="mt-2 flex items-baseline gap-2">
-            <span
-              className={`text-lg font-semibold ${label ? tierClass(rank?.tier ?? null) : 'text-fg-muted'}`}
-            >
-              {label ?? 'Unranked'}
-            </span>
-            {label && (
-              <span className="text-sm text-fg-muted tabular-nums">{rank?.leaguePoints} LP</span>
-            )}
-          </p>
-          {detail && <p className="mt-1 text-sm text-fg-subtle tabular-nums">{detail}</p>}
-        </>
-      )}
+      </div>
+    )
+  }
+
+  return (
+    <div className="flex min-w-0 items-center gap-3">
+      {emblem ? <RankEmblem tier={rank?.tier ?? null} className="size-16" /> : <UnrankedEmblem />}
+      <div className="min-w-0">
+        <p className="text-[0.6875rem] font-medium tracking-wide text-fg-subtle uppercase">
+          {queue}
+        </p>
+        <p className="flex items-baseline gap-2">
+          <span
+            className={`font-semibold ${label ? tierClass(rank?.tier ?? null) : 'text-fg-muted'}`}
+          >
+            {label ?? 'Unranked'}
+          </span>
+          {label && (
+            <span className="text-sm text-fg-muted tabular-nums">{rank?.leaguePoints} LP</span>
+          )}
+        </p>
+        {detail && <p className="text-xs text-fg-subtle tabular-nums">{detail}</p>}
+      </div>
+    </div>
+  )
+}
+
+/** Neutral placeholder in the emblem's spot for unranked queues. */
+function UnrankedEmblem() {
+  return (
+    <div className="flex size-16 shrink-0 items-center justify-center" aria-hidden="true">
+      <svg
+        viewBox="0 0 24 24"
+        className="size-9 text-fg-faint"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+      >
+        <path d="M12 3 4 6v5c0 4.5 3.2 8.4 8 10 4.8-1.6 8-5.5 8-10V6l-8-3Z" />
+        <path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.4" strokeLinecap="round" />
+        <circle cx="12" cy="16.5" r=".6" fill="currentColor" stroke="none" />
+      </svg>
     </div>
   )
 }

@@ -22,6 +22,21 @@ const TIER_CLASSES = {
   CHALLENGER: 'text-tier-challenger',
 }
 
+// Bundled tier emblems (see assets/ranked/README.md), keyed by tier, e.g. GOLD -> url.
+const EMBLEMS = Object.fromEntries(
+  Object.entries(
+    import.meta.glob('../assets/ranked/emblem-*.png', { eager: true, import: 'default' }),
+  ).map(([path, url]) => [path.match(/emblem-(\w+)\.png$/)[1].toUpperCase(), url]),
+)
+
+/**
+ * @param {string | null} tier
+ * @returns {string | null} Image URL of the tier's emblem, or null (unranked / unknown tier).
+ */
+export function emblemUrl(tier) {
+  return (tier && EMBLEMS[tier]) || null
+}
+
 /** @param {string} tier e.g. `GRANDMASTER` -> `Grandmaster` */
 const titleCase = (tier) => tier.charAt(0) + tier.slice(1).toLowerCase()
 

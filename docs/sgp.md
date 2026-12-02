@@ -63,6 +63,16 @@ platformId, queueId, seasonId, teams, tournamentCode`.
   `assists`, `challenges`, ping counts, `PlayerScore0..11`, …).
 - `json.teams`: 2 entries with `bans, objectives, teamId, win`.
 - `json.gameDuration` is in seconds; `json.gameCreation` is ms since epoch.
+- Participant fields used for match history: `puuid`, `riotIdGameName`, `riotIdTagline`,
+  `championId`, `championName`, `champLevel`, `teamId`, `win`, `kills`, `deaths`, `assists`,
+  `totalMinionsKilled`, `neutralMinionsKilled`, `goldEarned`, `totalDamageDealtToChampions`,
+  `visionScore`, `item0`–`item6`, `summoner1Id`, `summoner2Id`, `perks`, `teamPosition`,
+  `playerSubteamId` (Arena).
+- `perks`: `{ statPerks, styles: [{ description: 'primaryStyle' | 'subStyle', style,
+selections: [{ perk, var1–3 }] }] }`. Modes without runes (e.g. queue 2400) report all zeros;
+  `teamPosition` is `''` outside Summoner's Rift.
+- `teams[].objectives`: `baron, champion, dragon, horde, inhibitor, riftHerald, tower, voidGator`.
+- Paging: `startIndex`/`count` pages do not overlap; past the end the response is `{ games: [] }`.
 
 ### Summoner response
 

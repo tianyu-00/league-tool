@@ -10,20 +10,15 @@ Own region only (see `docs/sgp.md`).
 
 ## Steps
 
-0. Discovery on the live client (scratchpad scripts; LCU first, a few spaced SGP requests). Record
-   findings in `docs/lcu.md` / `docs/sgp.md`. Candidates, all unverified:
-   - Riot ID -> puuid through the LCU: `/lol-summoner/v1/alias/lookup?gameName=&tagLine=` or
-     `/lol-summoner/v1/summoners?name=<name#tag>`. Shape, not-found behaviour.
-   - Another player's summoner record and rank: `/lol-summoner/v2/summoners/puuid/{puuid}` and
-     `/lol-ranked/v1/ranked-stats/{puuid}` (same shape as the player's own ranked stats?).
-   - Match participant fields actually needed: Riot ID (`riotIdGameName` / `riotIdTagline`),
-     `championId` / `championName`, `teamId`, `win`, KDA, CS, gold, damage, `item0`–`item6`,
-     `summoner1Id` / `summoner2Id`, runes, `champLevel`, position. Paging with `startIndex` /
-     `count` past the first page, and what the end of history looks like.
-   - Icons from the client's game data for champions, items, summoner spells and rune styles:
-     which `/lol-game-data/assets/...` paths and JSON lists map ids to images.
-   - Queue names (`/lol-game-queues/v1/queues` or a static map) and the client locale: the client
-     reports `zh_CN`, so names from the LCU may be Chinese. Decide what language to show.
+0. [done] Discovery on the live client; findings in `docs/lcu.md` and `docs/sgp.md`. Summary:
+   - Riot ID lookup: `/lol-summoner/v1/summoners?name=<name%23tag>` (full record, 404 when
+     unknown). `alias/lookup` answers unknown names with empty strings, so it is not used.
+   - Another player's rank: `/lol-ranked/v1/ranked-stats/{puuid}`, same shape as the player's own.
+   - Match participants carry every planned field, including `riotIdGameName` / `riotIdTagline`.
+     Modes without runes (e.g. queue 2400) report zero perks and `teamPosition: ''`.
+   - Paging: pages do not overlap; past the end the response is `{ games: [] }`, so "Load more"
+     stops when a page comes back short.
+   - Icons and names come from the game-data lists; names are in the client's language.
 1. `src/main/sgp`: extend the match history schema from the summary to full games: per game the
    queue, start time, duration and both teams; per participant the fields from step 0. Zod at the
    boundary, normalised JSDoc types. Test with a trimmed real-shape fixture.
@@ -48,6 +43,12 @@ Own region only (see `docs/sgp.md`).
    - Loading, empty ("no games found") and error states in plain words.
 7. Live check: own history and paging, looking up another player, opening a game, clicking through
    to a player from a game, not-found Riot ID, client logout mid-way.
+
+## Decision: names in the client's language
+
+Champion, queue, item and spell names are shown as the client provides them (the client's
+language, e.g. Chinese for `zh_CN`), so they match what the player sees in League. The app's own
+labels stay English.
 
 ## Notes
 

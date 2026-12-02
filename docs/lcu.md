@@ -48,3 +48,20 @@ How the local League client API (LCU) behaves, as verified against a live Window
   `connecting` meanwhile. Observed: connected 7–15 s after the lockfile appeared.
 - A non-default install is only found through the process lookup (about every 30 s while
   disconnected) until the install-dir setting exists.
+
+## Players, ranked and game data (verified 2026-12-02)
+
+- Riot ID lookup: `/lol-summoner/v1/summoners?name=<gameName%23tagLine>` returns the full summoner
+  record (`puuid`, `gameName`, `tagLine`, `summonerLevel`, `profileIconId`, …) and 404 for an
+  unknown Riot ID. `/lol-summoner/v1/alias/lookup?gameName=&tagLine=` answers unknown names with
+  empty strings instead of an error, so prefer the former.
+- Another player by puuid: `/lol-summoner/v2/summoners/puuid/{puuid}` (same shape as the current
+  summoner). Their rank: `/lol-ranked/v1/ranked-stats/{puuid}`, same shape as
+  `/lol-ranked/v1/current-ranked-stats`.
+- Game data lists (`/lol-game-data/assets/v1/…`): `champion-summary.json` (262; `id`, `name`,
+  `alias` = English key, `squarePortraitPath`), `items.json` (`iconPath`), `summoner-spells.json`
+  (`iconPath`), `perkstyles.json` (`styles`), `perks.json`, `queues.json`. Icons are served from
+  the paths they list, e.g. `/lol-game-data/assets/v1/champion-icons/{id}.png`.
+- Queues: `/lol-game-queues/v1/queues` (96) with `name`, `shortName`, `gameMode`.
+- Names from the LCU are in the client's language (`/riotclient/region-locale` -> `locale`, e.g.
+  `zh_CN`): queue, champion, item and spell names come back localised. `alias` stays English.

@@ -26,7 +26,7 @@ before any app code depends on it.
      the service through the LCU and passed in; no hard-coded host table.
    - Each endpoint declares its host (`league` or `platform`) and token (`rso` or `session`).
    - Missing config -> typed `UNSUPPORTED_REGION` error, not a guessed host.
-   - Region override: see the open question below.
+   - Own region only (see the decision below).
    - Test: endpoint -> host/token resolution, missing config.
 2. `src/main/sgp/tokens.js`: token provider for both tokens.
    - Takes an injected `fetchTokens()` (the service passes one that calls the LCU), so `sgp`
@@ -51,29 +51,30 @@ before any app code depends on it.
 5. First endpoint and service.
    - `getMatchHistoryPage(puuid, { start, count })` with a minimal schema (game ids and count
      only); the full match schema is M4.
-   - `src/main/services/sgp-service.js` combines the LCU (tokens), client state (puuid, region)
-     and settings (region override). It exposes `getStatus()`:
+   - `src/main/services/sgp-service.js` combines the LCU (tokens, hosts, platform id) and client
+     state (puuid). It exposes `getStatus()`:
      `{ state: 'unavailable' | 'ok' | 'error', region, error? }`, checked once per login and on
      demand, never polled.
    - Clears tokens and cached data when the client disconnects or the account changes.
 6. UI, kept small:
-   - Settings, region row: the "Auto" option names the detected region, e.g. "Auto (EUW)".
+   - Settings, region row: read-only, showing the client's region, e.g. "EUW (from the League
+     client)", instead of the dropdown.
    - Settings, About: a "Remote data" row showing reachable / not available / the error in plain
      words, with a Check again button. New IPC `sgp:status`, `sgp:check`.
 7. Live check on Windows:
    - Status shows reachable on EUW; the first match history page parses.
    - Token refresh works across an expiry; a client restart resets tokens and recovers.
-   - A wrong region override shows a clear error without crashing; switching back recovers.
+   - With the client logged out or closed, the status says so clearly without crashing, and
+     recovers after login.
    - Nothing token-like appears in logs or reaches the renderer.
 
-## Open question: region override
+## Decision: own region only
 
 The client config only gives the hosts for the player's own region, and the match history host is
-per cluster (`euc1`), so other regions' hosts cannot be derived from the region name. Options:
-
-- Drop the override for M3: always use the client's own region and hosts. Revisit in M4 when
-  looking up players on other regions, with verified hosts for those regions.
-- Keep the override with a static host table written from memory, marked unverified.
+per cluster (`euc1`), so other regions' hosts cannot be derived from the region name. M3 always
+uses the client's own region and hosts. The `regionOverride` setting stays in the settings file
+but is unused and no longer shown; revisit in M4 when looking up players on other regions, with
+verified hosts for those regions.
 
 ## Notes
 

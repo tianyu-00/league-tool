@@ -27,7 +27,7 @@ All notable changes to this project are documented here. The format follows
   their history in a tab with their icon and Riot ID, or switches to it if already open. Your own
   tab is always first; other tabs close with × or a middle click (at most 10, oldest closed
   first). Each tab keeps its games, filter and scroll position; switching accounts closes them.
-- Game detail shows each team's objectives as icons with counts: towers, dragons and Baron always;
+- Game detail shows each team's objectives with the client's icons and counts: towers, dragons and Baron always;
   inhibitors, voidgrubs, Rift Herald and Atakhan when taken. Hover for the name.
 - Game detail: both teams' tables use the same column widths, so they line up.
 - Pages use more of wide windows (up to 82rem instead of 48rem).

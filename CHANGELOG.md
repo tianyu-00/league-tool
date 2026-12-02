@@ -24,7 +24,7 @@ All notable changes to this project are documented here. The format follows
   tab is always first; other tabs close with × or a middle click (at most 10, oldest closed
   first). Each tab keeps its games, filter and scroll position; switching accounts closes them.
 - Game detail: both teams' tables use the same column widths, so they line up.
-- Pages use more of wide windows (up to 100rem instead of 48rem).
+- Pages use more of wide windows (up to 82rem instead of 48rem).
 - Match history has two columns: on the left a queue filter, an overview of the last 20 games
   (wins/losses with streak, average KDA, kill participation, damage share, CS per minute, sides),
   champions played, and players met more than once with and against (each panel always shown,

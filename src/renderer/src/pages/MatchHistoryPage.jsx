@@ -279,7 +279,7 @@ export default function MatchHistoryPage({
 
 function Shell({ children }) {
   return (
-    <section className="mx-auto w-full max-w-[100rem] space-y-6 p-8">
+    <section className="mx-auto w-full max-w-[82rem] space-y-6 p-8">
       <h1 className="text-2xl font-semibold">Match history</h1>
       {children}
     </section>

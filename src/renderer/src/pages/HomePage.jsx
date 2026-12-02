@@ -23,8 +23,15 @@ export default function HomePage({ status, summoner, phase }) {
           <Card label="Summoner">
             {summoner ? (
               <>
-                {summoner.gameName}
-                <span className="text-slate-500">#{summoner.tagLine}</span>
+                {/* Baseline-aligned so the smaller tag sits on the name's text line. */}
+                <div className="flex min-w-0 items-baseline gap-1.5">
+                  <span data-part="name" className="truncate">
+                    {summoner.gameName}
+                  </span>
+                  <span data-part="tag" className="shrink-0 text-sm font-normal text-slate-500">
+                    #{summoner.tagLine}
+                  </span>
+                </div>
                 <div className="mt-1 text-sm font-normal text-slate-400">
                   Level {summoner.summonerLevel}
                 </div>

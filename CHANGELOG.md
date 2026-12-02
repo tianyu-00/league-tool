@@ -25,8 +25,13 @@ All notable changes to this project are documented here. The format follows
   invalid input, unknown players and a closed client.
 - Ranked standing for any player on the region (`/lol-ranked/v1/ranked-stats/{puuid}`), in the
   same shape as the player's own.
-- `lcu-asset://` protocol: serves profile icons from the League client to the renderer through
-  main. Only numeric profile icon ids are served; the page may use it for images only.
+- `lcu-asset://` protocol: serves images from the League client to the renderer through main:
+  profile, champion, item, summoner spell, rune, rune style and augment icons. Only these kinds
+  with numeric ids are served (item, spell, rune and augment paths come from the client's
+  game-data lists); the page may use it for images only.
+- Game data from the client (items, summoner spells, runes, augments, champions, queues): ids
+  mapped to names in the client's language and to icons, loaded once and reloaded after a client
+  restart.
 
 ## [0.4.0] - 2026-12-02
 

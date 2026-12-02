@@ -26,7 +26,7 @@ Own region only (see `docs/sgp.md`).
    through the LCU, return `{ puuid, gameName, tagLine, level, profileIconId }` or a typed
    not-found. Test Riot ID parsing (spaces, unicode names, missing tag, too long).
 3. [done] Ranked info for any player through the LCU, reusing the M2 ranked parser.
-4. Icons: extend the `lcu-asset://` protocol with `champion/<id>`, `item/<id>`,
+4. [done] Icons: extend the `lcu-asset://` protocol with `champion/<id>`, `item/<id>`,
    `summoner-spell/<id>` and `rune-style/<id>`, mapping ids to game-data paths from cached LCU
    lists. Still a whitelist of kinds with numeric ids. Test refusals and the id -> path mapping.
 5. Match history service and IPC: `lookupPlayer(riotId)`, `getPlayerRanked(puuid)`,

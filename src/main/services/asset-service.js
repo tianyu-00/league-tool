@@ -1,4 +1,6 @@
 /** @typedef {import('../lcu/client.js').LcuClient} LcuClient */
+/** @typedef {import('./game-data-service.js').GameDataService} GameDataService */
+/** @typedef {import('./game-data-service.js').GameDataKind} GameDataKind */
 
 /**
  * @typedef {Object} Asset
@@ -6,16 +8,33 @@
  * @property {string} contentType
  */
 
-const MAX_CACHED = 100
+// A match history page shows up to ~200 different item, champion, spell and augment icons.
+const MAX_CACHED = 400
 
 /**
- * Images from the League client (profile icons for now), fetched with the client's credentials.
- * Only whitelisted asset kinds with numeric ids are served, so this cannot be used to reach
- * other LCU endpoints. Results are cached in memory; failures are not.
+ * Asset kinds served over `lcu-asset://<kind>/<id>`. Profile and champion icons have fixed paths;
+ * the rest are looked up in the client's game-data lists. Nothing else is served.
  *
- * @param {{ lcu: Pick<LcuClient, 'getRaw'> }} deps
+ * @type {Record<string, { path?: (id: number) => string, list?: GameDataKind }>}
  */
-export function createAssetService({ lcu }) {
+const KINDS = {
+  'profile-icon': { path: (id) => `/lol-game-data/assets/v1/profile-icons/${id}.jpg` },
+  champion: { path: (id) => `/lol-game-data/assets/v1/champion-icons/${id}.png` },
+  item: { list: 'item' },
+  'summoner-spell': { list: 'summoner-spell' },
+  rune: { list: 'rune' },
+  'rune-style': { list: 'rune-style' },
+  augment: { list: 'augment' },
+}
+
+/**
+ * Images from the League client, fetched with the client's credentials. Only the kinds above with
+ * numeric ids are served, so this cannot be used to reach other LCU endpoints. Results are cached
+ * in memory (least recently used dropped first); failures are not cached.
+ *
+ * @param {{ lcu: Pick<LcuClient, 'getRaw'>, gameData: Pick<GameDataService, 'iconPath'> }} deps
+ */
+export function createAssetService({ lcu, gameData }) {
   /** @type {Map<string, Asset>} */
   const cache = new Map()
 
@@ -26,7 +45,11 @@ export function createAssetService({ lcu }) {
    */
   async function load(key, path) {
     const hit = cache.get(key)
-    if (hit) return hit
+    if (hit) {
+      cache.delete(key)
+      cache.set(key, hit)
+      return hit
+    }
     try {
       const { data, contentType } = await lcu.getRaw(path)
       const asset = { data, contentType: contentType ?? 'application/octet-stream' }
@@ -38,16 +61,28 @@ export function createAssetService({ lcu }) {
     }
   }
 
+  /**
+   * @param {string} kind
+   * @param {unknown} rawId
+   * @returns {Promise<Asset | null>}
+   */
+  async function get(kind, rawId) {
+    const spec = Object.hasOwn(KINDS, kind) ? KINDS[kind] : null
+    const id = typeof rawId === 'string' && /^\d{1,7}$/.test(rawId) ? Number(rawId) : rawId
+    if (!spec || !Number.isInteger(id) || id < 0 || id > 9_999_999) return null
+
+    const key = `${kind}/${id}`
+    if (cache.has(key)) return load(key, '')
+    const path = spec.path ? spec.path(id) : await gameData.iconPath(spec.list, id)
+    return path ? load(key, path) : null
+  }
+
   return {
     /**
-     * @param {unknown} id  Profile icon id; anything but a small non-negative integer is refused.
+     * @param {unknown} id  Profile icon id.
      * @returns {Promise<Asset | null>}
      */
-    getProfileIcon(id) {
-      const n = typeof id === 'string' && /^\d{1,7}$/.test(id) ? Number(id) : id
-      if (!Number.isInteger(n) || n < 0 || n > 9_999_999) return Promise.resolve(null)
-      return load(`profile-icon/${n}`, `/lol-game-data/assets/v1/profile-icons/${n}.jpg`)
-    },
+    getProfileIcon: (id) => get('profile-icon', id),
 
     /**
      * Serve an `lcu-asset://<kind>/<id>` URL.
@@ -62,9 +97,7 @@ export function createAssetService({ lcu }) {
       } catch {
         return Promise.resolve(null)
       }
-      const id = parsed.pathname.replace(/^\//, '')
-      if (parsed.hostname === 'profile-icon') return this.getProfileIcon(id)
-      return Promise.resolve(null)
+      return get(parsed.hostname, parsed.pathname.replace(/^\//, ''))
     },
   }
 }

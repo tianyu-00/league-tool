@@ -8,6 +8,7 @@ import { createSettingsStore } from '../settings/store.js'
 import { createAssetService } from './asset-service.js'
 import { createClientStateService } from './client-state-service.js'
 import { createConnectionService } from './connection-service.js'
+import { createGameDataService } from './game-data-service.js'
 import { createPlayerService } from './player-service.js'
 import { createSettingsService } from './settings-service.js'
 import { createSgpService } from './sgp-service.js'
@@ -33,13 +34,19 @@ export async function createServices({ userDataDir }) {
   const connectionService = createConnectionService({ connection })
   // Created before the connection starts, so it sees the first `connected`.
   const clientState = createClientStateService({ connection: connectionService, lcu })
+  const gameData = createGameDataService({ lcu })
+  // A client restart can bring a new patch or language: reload the lists on the next use.
+  connectionService.onStatusChange((status) => {
+    if (status !== 'connected') gameData.reset()
+  })
 
   return {
     settings,
     connection: connectionService,
     clientState,
     sgp: createSgpService({ lcu, clientState }),
-    assets: createAssetService({ lcu }),
+    gameData,
+    assets: createAssetService({ lcu, gameData }),
     players: createPlayerService({ lcu }),
   }
 }

@@ -16,8 +16,9 @@ All notable changes to this project are documented here. The format follows
   shows result, queue, duration, time ago, champion and level, summoner spells, keystone or
   augments, KDA, CS and items; click a game to see both teams, and click a player there to open
   their history.
-- Home: "Recent games" shows the player's last 5 games with items, expandable like on the Match
-  history page; clicking a player in a game opens their history there.
+- Match history is now the start page and replaces Home. The player's own card shows the live
+  game status and the rank as the client pushes it; the sidebar's Match history item always
+  returns to the player's own history.
 - Game detail: both teams' tables use the same column widths, so they line up.
 - Pages use more of wide windows (up to 100rem instead of 48rem).
 - Match history has two columns: on the left a queue filter, an overview of the loaded games

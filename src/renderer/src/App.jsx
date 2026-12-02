@@ -3,12 +3,11 @@ import { DEFAULT_UI_SCALE } from '@shared/ui-scale.js'
 import Sidebar from '@/components/Sidebar.jsx'
 import TitleBar from '@/components/TitleBar.jsx'
 import { useClientState, useSettings } from '@/lib/hooks.js'
-import HomePage from '@/pages/HomePage.jsx'
 import MatchHistoryPage from '@/pages/MatchHistoryPage.jsx'
 import SettingsPage from '@/pages/SettingsPage.jsx'
 
 export default function App() {
-  const [page, setPage] = useState('home')
+  const [page, setPage] = useState('history')
   // Whose match history to show: null = the logged-in player. `key` remounts the page so opening
   // a different player always starts fresh.
   const [history, setHistory] = useState({ puuid: /** @type {string | null} */ (null), key: 0 })
@@ -51,21 +50,15 @@ export default function App() {
       <div className="flex min-h-0 flex-1">
         <Sidebar page={page} onNavigate={navigate} collapsed={collapsed} status={status} />
         <main className="min-w-0 flex-1 overflow-y-auto">
-          {page === 'home' && (
-            <HomePage
-              status={status}
-              summoner={summoner}
-              phase={phase}
-              ranked={ranked}
-              onOpenHistory={openHistory}
-            />
-          )}
           {page === 'history' && (
             <MatchHistoryPage
               key={history.key}
               status={status}
               loggedIn={!!summoner}
               initialPuuid={history.puuid}
+              ownPuuid={summoner?.puuid ?? null}
+              ownRanked={ranked}
+              phase={phase}
             />
           )}
           {page === 'settings' && <SettingsPage settings={settings} onSave={update} />}

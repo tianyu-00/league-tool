@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import GameRow from '@/components/GameRow.jsx'
 import HistorySidebar from '@/components/HistorySidebar.jsx'
+import PhasePill from '@/components/PhasePill.jsx'
 import PlayerCard from '@/components/PlayerCard.jsx'
 import { useGameNames, useSgpStatus } from '@/lib/hooks.js'
 
@@ -14,9 +15,22 @@ const PAGE_SIZE = 10
  *   status: 'disconnected' | 'connecting' | 'connected',
  *   loggedIn: boolean,
  *   initialPuuid?: string | null,
- * }} props  initialPuuid: player to open first; null/undefined = the logged-in player.
+ *   ownPuuid?: string | null,
+ *   ownRanked?: import('@/components/PlayerCard.jsx').CardRanked | null,
+ *   phase?: string | null,
+ * }} props
+ *   initialPuuid: player to open first; null/undefined = the logged-in player.
+ *   ownPuuid / ownRanked / phase: the logged-in player, their rank as the client pushes it (live,
+ *   e.g. right after a ranked game) and the client's game status, used on their own card.
  */
-export default function MatchHistoryPage({ status, loggedIn, initialPuuid = null }) {
+export default function MatchHistoryPage({
+  status,
+  loggedIn,
+  initialPuuid = null,
+  ownPuuid = null,
+  ownRanked = null,
+  phase = null,
+}) {
   const { status: sgp } = useSgpStatus()
   const [query, setQuery] = useState('')
   const [searchError, setSearchError] = useState(/** @type {string | null} */ (null))
@@ -132,6 +146,8 @@ export default function MatchHistoryPage({ status, loggedIn, initialPuuid = null
     openPlayer(result.player.puuid)
   }
 
+  const isSelf = !!player && player.puuid === ownPuuid
+
   if (status !== 'connected' || !loggedIn) {
     return (
       <Shell>
@@ -184,8 +200,9 @@ export default function MatchHistoryPage({ status, loggedIn, initialPuuid = null
         <>
           <PlayerCard
             player={player}
-            ranked={ranked}
+            ranked={isSelf && ownRanked ? ownRanked : ranked}
             rankedError={rankedError}
+            aside={isSelf ? <PhasePill phase={phase} /> : null}
             region={sgp.region}
           />
 

@@ -1,9 +1,8 @@
-import { HistoryIcon, HomeIcon, SettingsIcon } from './icons.jsx'
+import { HistoryIcon, SettingsIcon } from './icons.jsx'
 
 export const PAGES = [
-  { id: 'home', label: 'Home', Icon: HomeIcon },
-  { id: 'settings', label: 'Settings', Icon: SettingsIcon },
   { id: 'history', label: 'Match history', Icon: HistoryIcon },
+  { id: 'settings', label: 'Settings', Icon: SettingsIcon },
 ]
 
 const STATUS = {

@@ -46,9 +46,11 @@ export function createLcuClient({ timeoutMs = 10_000 } = {}) {
    * @param {string} method
    * @param {string} path  e.g. `/lol-gameflow/v1/gameflow-phase`
    * @param {unknown} [body]  Serialised as JSON when given.
-   * @returns {Promise<any>} Parsed JSON, or null for an empty body.
+   * @param {{ raw?: boolean }} [options]  raw: return the body as bytes (images and other assets).
+   * @returns {Promise<any>} Parsed JSON (null for an empty body), or with `raw`
+   *   `{ data: Buffer, contentType: string | null }`.
    */
-  function request(method, path, body) {
+  function request(method, path, body, { raw = false } = {}) {
     const creds = credentials
     if (!creds) {
       return Promise.reject(new LcuError('LCU not connected', { code: 'NOT_CONNECTED', path }))
@@ -64,7 +66,7 @@ export function createLcuClient({ timeoutMs = 10_000 } = {}) {
       agent: isHttps ? lcuAgent : undefined,
       auth: `riot:${creds.password}`,
       headers: {
-        Accept: 'application/json',
+        Accept: raw ? '*/*' : 'application/json',
         ...(payload !== undefined && {
           'Content-Type': 'application/json',
           'Content-Length': Buffer.byteLength(payload),
@@ -82,8 +84,16 @@ export function createLcuClient({ timeoutMs = 10_000 } = {}) {
           ),
         )
         res.on('end', () => {
-          const text = Buffer.concat(chunks).toString('utf8')
+          const bytes = Buffer.concat(chunks)
           const status = res.statusCode ?? 0
+          if (raw) {
+            if (status < 200 || status >= 300) {
+              const message = `LCU ${method} ${path} failed with ${status}`
+              return reject(new LcuError(message, { code: 'HTTP', path, status }))
+            }
+            return resolve({ data: bytes, contentType: res.headers['content-type'] ?? null })
+          }
+          const text = bytes.toString('utf8')
           let data = null
           if (text) {
             try {
@@ -131,6 +141,11 @@ export function createLcuClient({ timeoutMs = 10_000 } = {}) {
     request,
     /** @param {string} path */
     get: (path) => request('GET', path),
+    /**
+     * @param {string} path
+     * @returns {Promise<{ data: Buffer, contentType: string | null }>}
+     */
+    getRaw: (path) => request('GET', path, undefined, { raw: true }),
     /** @param {string} path @param {unknown} [body] */
     post: (path, body) => request('POST', path, body),
     /** @param {string} path @param {unknown} [body] */

@@ -4,6 +4,18 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/) (fix = patch, feature = minor, breaking = major).
 
+## [Unreleased]
+
+### Changed
+
+- Home: profile header with the player's profile icon, name and tag, level and region, and the
+  game status as a coloured pill; a "Recent games" section ready for match history.
+
+### Added
+
+- `lcu-asset://` protocol: serves profile icons from the League client to the renderer through
+  main. Only numeric profile icon ids are served; the page may use it for images only.
+
 ## [0.4.0] - 2026-12-02
 
 ### Added

@@ -5,6 +5,7 @@ import { createLcuClient } from '../lcu/client.js'
 import { LcuConnection } from '../lcu/connection.js'
 import { findCredentials } from '../lcu/lockfile.js'
 import { createSettingsStore } from '../settings/store.js'
+import { createAssetService } from './asset-service.js'
 import { createClientStateService } from './client-state-service.js'
 import { createConnectionService } from './connection-service.js'
 import { createSettingsService } from './settings-service.js'
@@ -37,6 +38,7 @@ export async function createServices({ userDataDir }) {
     connection: connectionService,
     clientState,
     sgp: createSgpService({ lcu, clientState }),
+    assets: createAssetService({ lcu }),
   }
 }
 

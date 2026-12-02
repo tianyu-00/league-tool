@@ -3,6 +3,7 @@ import { app, BrowserWindow, shell } from 'electron'
 import { APP_NAME } from '@shared/app-info.js'
 import { WINDOW_THEME } from '@shared/window-theme.js'
 import { registerIpc } from './ipc.js'
+import { handleAssetProtocol, registerAssetScheme } from './protocol.js'
 import { createServices } from './services/index.js'
 
 function createWindow() {
@@ -58,9 +59,13 @@ function createWindow() {
   }
 }
 
+// Must happen before the app is ready.
+registerAssetScheme()
+
 app.whenReady().then(async () => {
   const services = await createServices({ userDataDir: app.getPath('userData') })
   registerIpc(services)
+  handleAssetProtocol(services)
   createWindow()
   services.connection.start()
   app.on('will-quit', () => services.connection.stop())

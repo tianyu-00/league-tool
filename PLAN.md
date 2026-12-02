@@ -11,42 +11,38 @@ before any app code depends on it.
 
 ## Steps
 
-0. Discovery on the live client (throwaway scripts in the scratchpad, no app code yet). Record
-   findings in `docs/sgp.md`, like `docs/lcu.md`. Candidates to check, all unverified:
-   - Tokens via the LCU: `/entitlements/v1/token` (access token + entitlements token) and
-     `/lol-league-session/v1/league-session-token` (seen as a websocket event in M1). For each:
-     shape, lifetime (JWT `exp`, decoded without verifying), and which SGP endpoints accept it.
-   - Platform id for the session (e.g. `EUW1`): `/lol-platform-config/v1/namespaces/LoginDataPacket/platformId`,
-     `/lol-chat/v1/me`, or `/riotclient/region-locale`. Whether the client config exposes SGP
-     hosts directly, which would beat a static table.
-   - Host naming, e.g. `https://euw-red.lol.sgp.pvp.net`.
-   - One endpoint: `/match-history-query/v1/products/lol/player/{puuid}/SUMMARY?startIndex=0&count=1`.
-   - Error shapes for a missing/expired token (401/403), unknown resource (404) and rate limiting
-     (429, `Retry-After`).
-   - Rules for the scripts: never print tokens (status codes, header names and JSON keys only);
-     a handful of requests, spaced out, no loops; normal TLS verification for SGP.
-   - If the candidates do not work, stop and revise this plan before writing app code.
-1. `src/main/sgp/regions.js`: region/platform -> SGP host mapping.
-   - Built from what step 0 finds (client config if available, otherwise a static table).
-   - `regionOverride` from settings wins over the client's region.
-   - Unknown region -> typed `UNSUPPORTED_REGION` error, not a guessed host.
-   - Fix `src/shared/regions.js` to the confirmed codes (check whether `TW`/`VN` are now part of
-     Southeast Asia). Chinese (Tencent) servers stay out of scope.
-   - Test: mapping, override, unknown region.
-2. `src/main/sgp/tokens.js`: token provider.
+0. [done] Discovery on the live client; findings in `docs/sgp.md`. Summary:
+   - Two hosts, both read from the client config through the LCU: `league_edge`
+     (`euw-red.lol.sgp.pvp.net`, summoner lookup) and `player_platform_edge`
+     (`euc1-red.pp.sgp.pvp.net`, match history). The second is per cluster, not per region.
+   - Two tokens: the RSO access token from `/entitlements/v1/token` (60 min) for match history,
+     and the league session token from `/lol-league-session/v1/league-session-token` (10 min)
+     for summoner lookup.
+   - Platform id from `/lol-chat/v1/me` (`EUW1`).
+   - A missing token or a route on the wrong host gives `403 "RBAC: access denied"`, not 401. An
+     unknown puuid gives 200 with no games. 429 was not provoked.
+1. `src/main/sgp/hosts.js`: which SGP host serves which endpoint.
+   - Hosts come from the client config (`league_edge.url`, `player_platform_edge.url`), read by
+     the service through the LCU and passed in; no hard-coded host table.
+   - Each endpoint declares its host (`league` or `platform`) and token (`rso` or `session`).
+   - Missing config -> typed `UNSUPPORTED_REGION` error, not a guessed host.
+   - Region override: see the open question below.
+   - Test: endpoint -> host/token resolution, missing config.
+2. `src/main/sgp/tokens.js`: token provider for both tokens.
    - Takes an injected `fetchTokens()` (the service passes one that calls the LCU), so `sgp`
      never imports `lcu`.
-   - Caches tokens; refreshes shortly before `exp`; on a 401 refreshes once and retries once;
-     concurrent callers share one in-flight fetch; `reset()` on LCU disconnect or account change.
+   - Caches each token; refreshes shortly before its `exp` (the session token lasts only
+     10 minutes); on a 403 refreshes once and retries once; concurrent callers share one
+     in-flight fetch; `reset()` on LCU disconnect or account change.
    - Tokens are secrets: never logged, never sent to the renderer, only sent to SGP hosts.
-   - Test: refresh before expiry, refresh-once on 401, single in-flight fetch, reset.
+   - Test: refresh before expiry, refresh-once on 403, single in-flight fetch, reset.
 3. `src/main/sgp/client.js`: HTTPS requests to SGP hosts.
    - Normal TLS verification (only the LCU connection relaxes it), bearer token, timeout.
    - Typed `SgpError` codes: `NO_TOKEN`, `UNSUPPORTED_REGION`, `HTTP` (with status),
      `RATE_LIMITED` (with retry-after), `TIMEOUT`, `NETWORK`, `INVALID_RESPONSE` (zod failure).
    - Each endpoint function = request + zod schema (`schemas.js`) + normalise to a JSDoc type
      (`types.js`). Raw responses never leave `src/main/sgp`.
-   - Test: zod failure, 401 path, 429 path, normalised output.
+   - Test: zod failure, 403 path, 429 path, normalised output.
 4. `src/main/sgp/cache.js` and `src/main/sgp/rate-limit.js`.
    - Cache: TTL per endpoint, keyed by host + path, identical in-flight requests share one fetch.
    - Rate limiter per host, conservative (a few requests per second), and a 429 pauses that host
@@ -69,6 +65,15 @@ before any app code depends on it.
    - Token refresh works across an expiry; a client restart resets tokens and recovers.
    - A wrong region override shows a clear error without crashing; switching back recovers.
    - Nothing token-like appears in logs or reaches the renderer.
+
+## Open question: region override
+
+The client config only gives the hosts for the player's own region, and the match history host is
+per cluster (`euc1`), so other regions' hosts cannot be derived from the region name. Options:
+
+- Drop the override for M3: always use the client's own region and hosts. Revisit in M4 when
+  looking up players on other regions, with verified hosts for those regions.
+- Keep the override with a static host table written from memory, marked unverified.
 
 ## Notes
 

@@ -9,6 +9,12 @@ The files are the originals, unmodified: a 16:9 canvas (1280×720; emerald and p
 square so their relative sizes match the client. To update after new emblem art, download the ten
 `emblem-<tier>.png` files again.
 
+## Unranked emblem (`unranked.png`)
+
+The full emblems have no unranked version upstream. `unranked.png` (500×500, transparent) is the
+unranked emblem supplied for this project; it is already square and framed like the tier emblems,
+so `RankEmblem.jsx` shows it whole.
+
 ## Mini crests (`mini/`)
 
 Small flat tier icons (wings around a coloured gem) from the same plugin's `ranked-mini-crests`

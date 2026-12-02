@@ -2,7 +2,7 @@ import ProfileIcon from '@/components/ProfileIcon.jsx'
 import RankEmblem from '@/components/RankEmblem.jsx'
 import { phaseLabel, phaseTone } from '@/lib/gameflow.js'
 import { useSgpStatus } from '@/lib/hooks.js'
-import { emblemUrl, rankLabel, recordLabel, tierClass } from '@/lib/ranked.js'
+import { rankLabel, recordLabel, tierClass } from '@/lib/ranked.js'
 
 const TONES = {
   idle: { dot: 'bg-fg-faint', text: 'text-fg-muted' },
@@ -124,7 +124,6 @@ function RankedRows({ ranked }) {
  */
 function RankRow({ queue, rank, loading }) {
   const label = rank ? rankLabel(rank.tier, rank.division) : null
-  const emblem = rank ? emblemUrl(rank.tier) : null
   const record = rank ? recordLabel(rank) : null
 
   let detail = null
@@ -150,7 +149,7 @@ function RankRow({ queue, rank, loading }) {
 
   return (
     <div className="flex min-w-0 items-center gap-3">
-      {emblem ? <RankEmblem tier={rank?.tier ?? null} className="size-16" /> : <UnrankedEmblem />}
+      <RankEmblem tier={rank?.tier ?? null} className="size-16" />
       <div className="min-w-0">
         <p className="text-[0.6875rem] font-medium tracking-wide text-fg-subtle uppercase">
           {queue}
@@ -167,26 +166,6 @@ function RankRow({ queue, rank, loading }) {
         </p>
         {detail && <p className="text-xs text-fg-subtle tabular-nums">{detail}</p>}
       </div>
-    </div>
-  )
-}
-
-/** Neutral placeholder in the emblem's spot for unranked queues. */
-function UnrankedEmblem() {
-  return (
-    <div className="flex size-16 shrink-0 items-center justify-center" aria-hidden="true">
-      <svg
-        viewBox="0 0 24 24"
-        className="size-9 text-fg-faint"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinejoin="round"
-      >
-        <path d="M12 3 4 6v5c0 4.5 3.2 8.4 8 10 4.8-1.6 8-5.5 8-10V6l-8-3Z" />
-        <path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.4" strokeLinecap="round" />
-        <circle cx="12" cy="16.5" r=".6" fill="currentColor" stroke="none" />
-      </svg>
     </div>
   )
 }

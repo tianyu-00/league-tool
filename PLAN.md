@@ -45,6 +45,25 @@ Own region only (see `docs/sgp.md`).
 7. Live check: own history and paging, looking up another player, opening a game, clicking through
    to a player from a game, not-found Riot ID, client logout mid-way.
 
+8. [done] Detailed stats: keep more per-player fields from the match data (verified on the live
+   client: about 150 fields per participant). Combat: first blood kill/assist, double to penta
+   kills, killing sprees, largest spree, largest multi-kill, longest time alive, largest critical
+   strike, time dead. Damage: physical/magic/true to champions, total dealt, taken, self
+   mitigated, healing, shielding on teammates, crowd control time, damage to buildings and
+   objectives. Vision: vision score, wards placed/killed, control wards bought. Gold and
+   objectives: gold earned/spent, turret and inhibitor takedowns, objectives stolen. Lenient zod
+   (missing = 0) like the other fields. Test with the real-shape fixture.
+9. Game detail tabs: "Overview" (today's team tables) and "Details" (one column per player, one
+   row per stat, grouped Combat / Damage / Vision / Gold & objectives, players' champion icons as
+   column headers, best value per row highlighted).
+10. Replays through the LCU (`/lol-replays/v1/...`, verified: metadata per game with `state`
+   `download`/`downloading`/`watch`/`incompatible`/`missingOrExpired`…, configuration,
+   `rofls/path`): a replay service with `getReplay(gameId)`, `downloadReplay(gameId)`,
+   `watchReplay(gameId)`, `openReplaysFolder()`; game ids validated in main; progress pushed while
+   downloading. Not available in game, for other patches, or when the client disables replays.
+11. Replay UI in the game detail: Download (with progress), Watch, or the reason it is unavailable;
+   a button to open the replays folder. Live check with a recent game.
+
 ## Decision: names in the client's language
 
 Champion, queue, item and spell names are shown as the client provides them (the client's

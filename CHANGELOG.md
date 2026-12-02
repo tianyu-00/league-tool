@@ -23,6 +23,10 @@ All notable changes to this project are documented here. The format follows
   any of their games are loaded, and asks Riot for that queue's games, so older games of a queue
   are found too. The side panels then describe that queue's last 20 games. Queue names use the
   client's description (e.g. "Draft Pick" instead of the shared "Normal").
+- Match data now includes each player's detailed stats (multi-kills, sprees, first blood, time
+  alive and dead, damage by type, damage taken and mitigated, healing and shielding, crowd
+  control, building and objective damage, wards, gold spent, takedowns), for the coming game
+  detail table.
 - Player tabs in the title bar: opening a player (search, game detail, the side panels) opens
   their history in a tab with their icon and Riot ID, or switches to it if already open. Your own
   tab is always first; other tabs close with × or a middle click (at most 10, oldest closed

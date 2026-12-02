@@ -44,8 +44,61 @@ function normaliseRunes(perks) {
   }
 }
 
+/**
+ * Detailed per-player stats: normalised name -> raw participant field. Numbers default to 0 and
+ * flags to false when missing, so a field Riot drops shows as 0 instead of failing the game.
+ */
+const STAT_NUMBERS = {
+  doubleKills: 'doubleKills',
+  tripleKills: 'tripleKills',
+  quadraKills: 'quadraKills',
+  pentaKills: 'pentaKills',
+  killingSprees: 'killingSprees',
+  largestKillingSpree: 'largestKillingSpree',
+  longestTimeAliveSec: 'longestTimeSpentLiving',
+  timeDeadSec: 'totalTimeSpentDead',
+  largestCrit: 'largestCriticalStrike',
+  physicalToChampions: 'physicalDamageDealtToChampions',
+  magicToChampions: 'magicDamageDealtToChampions',
+  trueToChampions: 'trueDamageDealtToChampions',
+  damageDealt: 'totalDamageDealt',
+  damageTaken: 'totalDamageTaken',
+  damageMitigated: 'damageSelfMitigated',
+  healing: 'totalHeal',
+  healingOnTeammates: 'totalHealsOnTeammates',
+  shieldingOnTeammates: 'totalDamageShieldedOnTeammates',
+  ccTimeSec: 'timeCCingOthers',
+  damageToBuildings: 'damageDealtToBuildings',
+  damageToObjectives: 'damageDealtToObjectives',
+  wardsPlaced: 'wardsPlaced',
+  wardsKilled: 'wardsKilled',
+  controlWardsBought: 'visionWardsBoughtInGame',
+  goldSpent: 'goldSpent',
+  turretTakedowns: 'turretTakedowns',
+  inhibitorTakedowns: 'inhibitorTakedowns',
+  objectivesStolen: 'objectivesStolen',
+}
+const STAT_FLAGS = {
+  firstBloodKill: 'firstBloodKill',
+  firstBloodAssist: 'firstBloodAssist',
+}
+
+const statFields = {
+  ...Object.fromEntries(Object.values(STAT_NUMBERS).map((raw) => [raw, num])),
+  ...Object.fromEntries(Object.values(STAT_FLAGS).map((raw) => [raw, bool])),
+}
+
+/** @param {Record<string, any>} p */
+function normaliseStats(p) {
+  return /** @type {import('./types.js').SgpParticipantStats} */ ({
+    ...Object.fromEntries(Object.entries(STAT_NUMBERS).map(([key, raw]) => [key, p[raw]])),
+    ...Object.fromEntries(Object.entries(STAT_FLAGS).map(([key, raw]) => [key, p[raw]])),
+  })
+}
+
 const participantSchema = z
   .object({
+    ...statFields,
     // Lenient too: bots in co-op games may not carry a real puuid.
     puuid: str,
     riotIdGameName: str,
@@ -121,6 +174,7 @@ const participantSchema = z
           .filter((value) => value !== null),
         runes: normaliseRunes(p.perks),
         position: p.teamPosition || null,
+        stats: normaliseStats(p),
       }),
   )
 

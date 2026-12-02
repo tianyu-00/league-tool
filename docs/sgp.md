@@ -68,6 +68,15 @@ platformId, queueId, seasonId, teams, tournamentCode`.
   `totalMinionsKilled`, `neutralMinionsKilled`, `goldEarned`, `totalDamageDealtToChampions`,
   `visionScore`, `item0`–`item6`, `summoner1Id`, `summoner2Id`, `perks`, `teamPosition`,
   `playerSubteamId` (Arena).
+- Participants carry about 150 fields. Also used, for the game detail's stats table (all
+  verified non-zero in real games): `firstBloodKill`, `firstBloodAssist`, `doubleKills`–
+  `pentaKills`, `killingSprees`, `largestKillingSpree`, `longestTimeSpentLiving`,
+  `totalTimeSpentDead`, `largestCriticalStrike`, `physical|magic|trueDamageDealtToChampions`,
+  `totalDamageDealt`, `totalDamageTaken`, `damageSelfMitigated`, `totalHeal`,
+  `totalHealsOnTeammates`, `totalDamageShieldedOnTeammates`, `timeCCingOthers`,
+  `damageDealtToBuildings`, `damageDealtToObjectives`, `wardsPlaced`, `wardsKilled`,
+  `visionWardsBoughtInGame`, `goldSpent`, `turretTakedowns`, `inhibitorTakedowns`,
+  `objectivesStolen`. ARAM modes report 0 for all ward fields.
 - Summoner spells: Hextech ARAM (queue 2400) has no `summoner1Id`/`summoner2Id`; the spell ids are
   in `spell1Id`/`spell2Id` instead (in Summoner's Rift data `spell1Casts` etc. are ability casts).
   Augments: `playerAugment1`–`playerAugment6` (0 when unused; four per player in queue 2400).

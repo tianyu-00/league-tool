@@ -23,6 +23,7 @@
  * @property {(number | null)[]} spells
  * @property {number[]} augments
  * @property {{ primaryStyle: number, keystone: number | null, subStyle: number | null } | null} runes
+ * @property {import('../../../main/sgp/types.js').SgpParticipantStats} stats  Detailed stats.
  *
  * @typedef {Object} Game
  * @property {string} matchId

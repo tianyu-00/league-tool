@@ -53,6 +53,43 @@
  * @property {SgpRunes | null} runes
  * @property {string | null} position  `TOP`, `JUNGLE`, `MIDDLE`, `BOTTOM`, `UTILITY`; null outside
  *   Summoner's Rift.
+ * @property {SgpParticipantStats} stats  Detailed stats for the game detail.
+ */
+
+/**
+ * Detailed per-player stats. Missing numbers are 0 and missing flags false.
+ *
+ * @typedef {Object} SgpParticipantStats
+ * @property {boolean} firstBloodKill
+ * @property {boolean} firstBloodAssist
+ * @property {number} doubleKills
+ * @property {number} tripleKills
+ * @property {number} quadraKills
+ * @property {number} pentaKills
+ * @property {number} killingSprees
+ * @property {number} largestKillingSpree
+ * @property {number} longestTimeAliveSec
+ * @property {number} timeDeadSec
+ * @property {number} largestCrit
+ * @property {number} physicalToChampions
+ * @property {number} magicToChampions
+ * @property {number} trueToChampions
+ * @property {number} damageDealt  To everything (champions, minions, monsters, structures).
+ * @property {number} damageTaken
+ * @property {number} damageMitigated  Self-mitigated damage.
+ * @property {number} healing  Total healing done (self and others).
+ * @property {number} healingOnTeammates
+ * @property {number} shieldingOnTeammates
+ * @property {number} ccTimeSec  Time crowd-controlling others (`timeCCingOthers`).
+ * @property {number} damageToBuildings
+ * @property {number} damageToObjectives
+ * @property {number} wardsPlaced
+ * @property {number} wardsKilled
+ * @property {number} controlWardsBought
+ * @property {number} goldSpent
+ * @property {number} turretTakedowns
+ * @property {number} inhibitorTakedowns
+ * @property {number} objectivesStolen
  */
 
 /**

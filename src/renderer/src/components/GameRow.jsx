@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import GameIcon from '@/components/GameIcon.jsx'
 import GameStatsTable from '@/components/GameStatsTable.jsx'
+import ReplayControls from '@/components/ReplayControls.jsx'
 import { ObjectiveIcon } from '@/components/icons.jsx'
 import { compact, duration, kdaRatio, timeAgo } from '@/lib/format.js'
 import { useGameNames } from '@/lib/hooks.js'
@@ -279,21 +280,26 @@ function GameDetail({ game, puuid, onOpenPlayer, names }) {
   ]
   return (
     <div className="space-y-4 border-t border-line bg-canvas/40 px-4 py-4">
-      <div role="tablist" aria-label="Game detail" className="flex gap-1">
-        {tabs.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            role="tab"
-            aria-selected={tab === t.id}
-            onClick={() => setTab(/** @type {any} */ (t.id))}
-            className={`h-7 rounded-md px-3 text-xs font-medium focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none ${
-              tab === t.id ? 'bg-raised text-fg' : 'text-fg-muted hover:bg-raised/60 hover:text-fg'
-            }`}
-          >
-            {t.label}
-          </button>
-        ))}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div role="tablist" aria-label="Game detail" className="flex gap-1">
+          {tabs.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              role="tab"
+              aria-selected={tab === t.id}
+              onClick={() => setTab(/** @type {any} */ (t.id))}
+              className={`h-7 rounded-md px-3 text-xs font-medium focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none ${
+                tab === t.id
+                  ? 'bg-raised text-fg'
+                  : 'text-fg-muted hover:bg-raised/60 hover:text-fg'
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+        <ReplayControls game={game} />
       </div>
       {tab === 'overview' ? (
         <TeamTables game={game} puuid={puuid} onOpenPlayer={onOpenPlayer} names={names} />

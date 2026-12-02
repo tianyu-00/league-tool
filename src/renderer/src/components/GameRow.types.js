@@ -27,7 +27,11 @@
  *
  * @typedef {Object} Game
  * @property {string} matchId
+ * @property {number} gameId
  * @property {number} queueId
+ * @property {string} gameVersion
+ * @property {string} gameType
+ * @property {number} endedAt
  * @property {number} startedAt
  * @property {number} durationSec
  * @property {{ teamId: number, win: boolean, objectives: Record<string, number> }[]} teams

@@ -61,7 +61,7 @@ Own region only (see `docs/sgp.md`).
    `rofls/path`): a replay service with `getReplay(gameId)`, `downloadReplay(gameId)`,
    `watchReplay(gameId)`, `openReplaysFolder()`; game ids validated in main; progress pushed while
    downloading. Not available in game, for other patches, or when the client disables replays.
-11. Replay UI in the game detail: Download (with progress), Watch, or the reason it is unavailable;
+11. [done] Replay UI in the game detail: Download (with progress), Watch, or the reason it is unavailable;
    a button to open the replays folder. Live check with a recent game.
 
 ## Decision: names in the client's language

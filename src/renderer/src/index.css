@@ -3,7 +3,8 @@
 /*
  * App palette ("Midnight & Lavender"). Components use these role names (bg-surface,
  * text-fg-muted, border-line, bg-accent, …) instead of Tailwind colour families, so changing the
- * palette only means editing this block.
+ * palette only means editing this block. A few of these colours are also passed to the native
+ * window (background, title bar buttons): update src/shared/window-theme.js with them.
  */
 @theme {
   /* Backgrounds, darkest to lightest */
@@ -31,6 +32,14 @@
   --color-ok: #86efac;
   --color-warn: #fcd34d;
   --color-danger: #fca5a5;
+}
+
+/* Custom title bar: regions that drag the window, and controls inside them that must not. */
+.drag {
+  -webkit-app-region: drag;
+}
+.no-drag {
+  -webkit-app-region: no-drag;
 }
 
 html,

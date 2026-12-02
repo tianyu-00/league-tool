@@ -20,6 +20,9 @@ All notable changes to this project are documented here. The format follows
 - Home shows the logged-in summoner (name, tag, level) and the current game status, updated live
   from client events. Loading retries while the client is starting or not logged in.
 - Settings shows the app version in an About section.
+- Custom title bar in the app's colours with the sidebar toggle and app name; the native
+  window buttons stay (snap layouts keep working). The File/Edit/View menu bar is gone; in
+  development F12 / Ctrl+Shift+I open DevTools and Ctrl+R reloads.
 
 ### Changed
 

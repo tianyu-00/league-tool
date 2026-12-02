@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import Sidebar from '@/components/Sidebar.jsx'
+import TitleBar from '@/components/TitleBar.jsx'
 import { useClientState, useSettings } from '@/lib/hooks.js'
 import HomePage from '@/pages/HomePage.jsx'
 import SettingsPage from '@/pages/SettingsPage.jsx'
@@ -9,23 +10,28 @@ export default function App() {
   const { status, summoner, phase } = useClientState()
   const { settings, update } = useSettings()
 
-  // Render nothing until settings load (a few ms) so the sidebar does not jump from expanded to
-  // collapsed on startup.
-  if (!settings) return <div className="h-screen bg-canvas" />
+  // Until settings load (a few ms) show only the bar, so the sidebar does not jump from expanded
+  // to collapsed on startup and the window is draggable from the first frame.
+  if (!settings) {
+    return (
+      <div className="flex h-screen flex-col bg-canvas">
+        <TitleBar collapsed={false} onToggle={() => {}} />
+      </div>
+    )
+  }
+
+  const collapsed = settings.sidebarCollapsed
 
   return (
-    <div className="flex h-screen bg-canvas text-fg">
-      <Sidebar
-        page={page}
-        onNavigate={setPage}
-        collapsed={settings.sidebarCollapsed}
-        onToggle={() => update({ sidebarCollapsed: !settings.sidebarCollapsed })}
-        status={status}
-      />
-      <main className="min-w-0 flex-1 overflow-y-auto">
-        {page === 'home' && <HomePage status={status} summoner={summoner} phase={phase} />}
-        {page === 'settings' && <SettingsPage settings={settings} onSave={update} />}
-      </main>
+    <div className="flex h-screen flex-col bg-canvas text-fg">
+      <TitleBar collapsed={collapsed} onToggle={() => update({ sidebarCollapsed: !collapsed })} />
+      <div className="flex min-h-0 flex-1">
+        <Sidebar page={page} onNavigate={setPage} collapsed={collapsed} status={status} />
+        <main className="min-w-0 flex-1 overflow-y-auto">
+          {page === 'home' && <HomePage status={status} summoner={summoner} phase={phase} />}
+          {page === 'settings' && <SettingsPage settings={settings} onSave={update} />}
+        </main>
+      </div>
     </div>
   )
 }

@@ -1,6 +1,7 @@
 import { join } from 'node:path'
 import { app, BrowserWindow, shell } from 'electron'
 import { APP_NAME } from '@shared/app-info.js'
+import { WINDOW_THEME } from '@shared/window-theme.js'
 import { registerIpc } from './ipc.js'
 import { createServices } from './services/index.js'
 
@@ -10,6 +11,15 @@ function createWindow() {
     height: 720,
     show: false,
     title: APP_NAME,
+    backgroundColor: WINDOW_THEME.background,
+    // Custom title bar: the page draws the bar; Windows still draws the min/max/close buttons
+    // (keeps snap layouts and native behaviour) in our colours.
+    titleBarStyle: 'hidden',
+    titleBarOverlay: {
+      color: WINDOW_THEME.titleBar,
+      symbolColor: WINDOW_THEME.titleBarSymbols,
+      height: WINDOW_THEME.titleBarHeight,
+    },
     webPreferences: {
       preload: join(import.meta.dirname, '../preload/index.cjs'),
       contextIsolation: true,
@@ -19,6 +29,20 @@ function createWindow() {
   })
 
   win.once('ready-to-show', () => win.show())
+
+  // No File/Edit/View menu bar (Windows/Linux). macOS keeps its app menu for standard shortcuts.
+  win.setMenu(null)
+  // The menu provided DevTools and reload shortcuts; keep them in development only.
+  if (!app.isPackaged) {
+    win.webContents.on('before-input-event', (event, input) => {
+      if (input.type !== 'keyDown') return
+      const devTools = input.key === 'F12' || (input.control && input.shift && input.key === 'I')
+      if (devTools) win.webContents.toggleDevTools()
+      else if (input.control && input.key.toLowerCase() === 'r') win.webContents.reload()
+      else return
+      event.preventDefault()
+    })
+  }
 
   // Never let the app window navigate away or spawn windows; open links externally.
   win.webContents.setWindowOpenHandler(({ url }) => {

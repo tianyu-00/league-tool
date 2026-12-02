@@ -1,5 +1,4 @@
-import { APP_NAME } from '@shared/app-info.js'
-import { HistoryIcon, HomeIcon, SettingsIcon, SidebarIcon } from './icons.jsx'
+import { HistoryIcon, HomeIcon, SettingsIcon } from './icons.jsx'
 
 export const PAGES = [
   { id: 'home', label: 'Home', Icon: HomeIcon },
@@ -15,16 +14,16 @@ const STATUS = {
 
 /**
  * Left navigation. Collapsed, it is an icon-only rail; labels move to tooltips and aria-labels.
+ * The collapse toggle lives in the title bar.
  *
  * @param {{
  *   page: string,
  *   onNavigate: (page: string) => void,
  *   collapsed: boolean,
- *   onToggle: () => void,
  *   status: 'disconnected' | 'connecting' | 'connected',
  * }} props
  */
-export default function Sidebar({ page, onNavigate, collapsed, onToggle, status }) {
+export default function Sidebar({ page, onNavigate, collapsed, status }) {
   const { text, dot } = STATUS[status] ?? STATUS.disconnected
 
   return (
@@ -34,23 +33,7 @@ export default function Sidebar({ page, onNavigate, collapsed, onToggle, status 
         collapsed ? 'w-14' : 'w-56'
       }`}
     >
-      <div className="flex h-14 items-center gap-2 px-2.5">
-        <button
-          type="button"
-          onClick={onToggle}
-          aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          aria-expanded={!collapsed}
-          title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          className="flex size-9 shrink-0 items-center justify-center rounded-md text-fg-muted hover:bg-raised hover:text-fg focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
-        >
-          <SidebarIcon collapsed={collapsed} />
-        </button>
-        {!collapsed && (
-          <span className="truncate font-semibold whitespace-nowrap text-fg">{APP_NAME}</span>
-        )}
-      </div>
-
-      <ul className="flex flex-1 flex-col gap-1 px-2.5 pt-2">
+      <ul className="flex flex-1 flex-col gap-1 px-2.5 pt-3">
         {PAGES.map(({ id, label, Icon, disabled }) => {
           const active = id === page
           return (

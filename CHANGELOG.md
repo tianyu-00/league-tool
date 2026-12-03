@@ -95,6 +95,8 @@ All notable changes to this project are documented here. The format follows
   app restart recovered from them.
 - A replay whose file was deleted from the replay folder shows "Download replay" again and can be
   downloaded; before, it kept showing "Watch replay" because the League client still listed it.
+- Logging out of the League client and back in to the same account keeps other players' tabs
+  open; they are only closed when a different account logs in.
 - Game rows show all of a player's augments in six slots (empty slots for augments not picked);
   before, only the first four. Each augment has a border in its rarity's colour (silver, gold,
   prismatic), read from the client's augment data.

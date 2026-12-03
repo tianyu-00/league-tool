@@ -42,8 +42,10 @@ Own region only (see `docs/sgp.md`).
    - Home "Recent games": the player's last 5 games with the same row component; clicking opens
      the Match history page.
    - Loading, empty ("no games found") and error states in plain words.
-7. Live check: own history and paging, looking up another player, opening a game, clicking through
-   to a player from a game, not-found Riot ID, client logout mid-way.
+7. [done] Live check: own history and paging, looking up another player, opening a game, clicking
+   through to a player from a game, not-found Riot ID, client logout mid-way (2026-12-03: all
+   pass; logging out and back in closed other players' tabs, fixed to keep them for the same
+   account).
 
 8. [done] Detailed stats: keep more per-player fields from the match data (verified on the live
    client: about 150 fields per participant). Combat: first blood kill/assist, double to penta

@@ -30,9 +30,13 @@ export default function App() {
     setPage(id)
   }
 
-  // Another account logged in: other players' tabs belong to the previous session.
+  // Another account logged in: other players' tabs belong to the previous session. Logging out and
+  // back in to the same account (or the client restarting) keeps them.
+  const lastAccount = useRef(/** @type {string | null} */ (null))
   useEffect(() => {
-    dispatch({ type: 'reset' })
+    if (!ownPuuid) return
+    if (lastAccount.current && lastAccount.current !== ownPuuid) dispatch({ type: 'reset' })
+    lastAccount.current = ownPuuid
   }, [ownPuuid])
 
   // Each tab (and Settings) keeps its own scroll position in the shared scroll container.

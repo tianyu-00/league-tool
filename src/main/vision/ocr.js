@@ -1,5 +1,4 @@
 import { createWorker } from 'tesseract.js'
-import { normaliseName } from './match.js'
 
 /** @typedef {import('./capture.js').Frame} Frame */
 /** @typedef {import('./geometry.js').Region} Region */
@@ -25,9 +24,11 @@ const LANGUAGES = /** @type {Record<string, string>} */ ({
 export const ocrLanguage = (locale) => LANGUAGES[locale] ?? null
 
 /**
- * Reads the augment names off the cards. The recogniser is limited to the characters that occur in
- * augment names, which helps rare characters come out right. The language data (about 20 MB) is
- * downloaded once, the first time it is needed, and kept in `cachePath`.
+ * Reads the augment names off the cards: one line of text per strip, with the language's standard
+ * model (tesseract.js loads `best_int`, 1.7 MB for Chinese, downloaded once, the first time it is
+ * needed, and kept in `cachePath`). The reading is free: limiting it to the characters of augment
+ * names made it answer with real characters for glyphs it could not read, and the strip's framing
+ * matters much more than the model (see docs/augment-recognition.md).
  *
  * @param {{ cachePath: string }} options
  */
@@ -39,26 +40,17 @@ export function createNameReader({ cachePath }) {
   return {
     /**
      * @param {string} language  Tesseract language code.
-     * @param {string[]} names  Every augment name in that language.
+     * @param {string[]} names  Every augment name in that language (only to tell when they change).
      */
     async prepare(language, names) {
       const key = `${language}:${names.length}`
       if (worker && preparedFor === key) return
       await this.close()
       preparedFor = key
-      const characters = [...new Set(names.flatMap((name) => [...normaliseName(name)]))].join('')
       worker = (async () => {
-        const created = await createWorker(language, 1, {
-          cachePath,
-          // The full "4.0.0" model, not the small default (best_int, 1.7 MB): on the sample augment
-          // screens the small one misread names that this one gets right at every size (22 of
-          // 22 cards against 19 to 21). About 20 MB, downloaded once.
-          langPath: `https://cdn.jsdelivr.net/npm/@tesseract.js-data/${language}/4.0.0`,
-          logger: () => {},
-        })
+        const created = await createWorker(language, 1, { cachePath, logger: () => {} })
         await created.setParameters({
           tessedit_pageseg_mode: /** @type {any} */ ('7'), // one line of text
-          tessedit_char_whitelist: characters,
         })
         return created
       })()

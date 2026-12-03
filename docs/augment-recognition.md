@@ -19,32 +19,36 @@ data and the app never reads the game's memory, so it looks at the screen instea
 
 ## Reading the names
 
-- tesseract.js, one line at a time, restricted to the characters that occur in the client's Mayhem
-  augment names (656 for zh_CN). Without the restriction 鞭挞 came out as 甘拓 and matched the wrong
-  augment. About 50 to 90 ms per card.
-- The model matters. tesseract.js loads a small default (`4.0.0_best_int`, 1.7 MB) in the mode we
-  use. On the 22 sample cards (six screens, then a seventh that failed live: 急急小子 read as
-  "和急急了", 闪现向前 as "风现放前") it got 19 to 21 right depending on the size the strip was
-  read at, and always missed something. The full `4.0.0` model from the same package got 22 of 22
-  at 1x, 2x, 3x and inverted when tried on cropped files. Through the real pipeline (Electron's
-  capture and crop) it got 22 of 22 at normal size, 20 at 2x and 21 at 3x: enlarging with
-  `nativeImage.resize` softens the text, so normal size is the first choice. It is about 20 MB, downloaded once into
-  `userData/tessdata-4.0.0` the first time the setting is used (from the jsdelivr CDN; nothing
-  about the player is sent). The `4.0.0_best` model from another host was no better than the small
-  one.
+- tesseract.js, one line at a time, with the language's standard model (`best_int`: 1.7 MB for
+  Chinese, downloaded once into `userData/tessdata` the first time the setting is used; nothing
+  about the player is sent). About 50 to 90 ms per card. The client locale comes from
+  `/riotclient/region-locale`; supported: zh_CN, zh_TW, en_*, ja_JP, ko_KR (the rest report "not
+  supported").
+- **The strip matters more than the model or any setting.** The strip is 340 x 55 px starting at
+  y = 565 (1440p layout), centred on the card: just the name line, so the icon, the tags and the
+  description are out of it. (The owner's earlier tool used this framing; my first strip, 380 x 50
+  from y = 568, misread several names and led me to a restricted character list and a 20 MB model.)
+  With this strip, on the eight sample screens (25 cards, three of them names that failed live:
+  急急小子, 闪现向前 and 邦！) every combination tried read all 25 right with none wrong: both the
+  small and the full 4.0.0 model, normal size, 2x and 3x, plain or greyscale + contrast stretch +
+  inverted. Reading freely (no character restriction) is better: restricted to the characters of
+  augment names the reader answers with real characters for glyphs it cannot read ("坚真" for 邦！,
+  which matched 坚韧), while free it reads 邦！ as "邦 !" at confidence 80 to 94. So: no
+  restriction and no preprocessing; normal size first (enlarging with `nativeImage.resize`
+  softens the text).
 - A card that still reads as unknown is read again on the next pictures (normal size twice, then
-  2x), and a card that was told keeps its answer. The client locale comes from `/riotclient/region-locale`; supported: zh_CN,
-  zh_TW, en_*, ja_JP, ko_KR (the rest report "not supported").
-- Matching: the text is compared with every augment name; an exact reading wins; otherwise up to
-  a quarter of the name may be wrong, and only if the runner-up is further away. Anything else is
-  shown as unknown, never guessed.
+  2x), and a card that was told keeps its answer.
+- Matching: the text is compared with every augment name with punctuation stripped, so "邦 !" and
+  "邦！" both reduce to "邦". An exact reading wins; otherwise up to a quarter of the name may be
+  wrong, and only if the runner-up is further away; a one-character name must be exact. Anything
+  else is shown as unknown, never guessed.
 
 ## Checking a reading
 
-Found in live games (2026-12-03). The reader is limited to the characters in augment names, so when
-it cannot read a glyph it still answers, with characters that exist: 邦！ (one character and a thin
-mark) came out as "坚真", which fuzzily matched 坚韧, and the overlay showed 坚韧's stats on the wrong
-card. Two checks now stand between a reading and the overlay:
+Found in live games (2026-12-03): with the reader limited to the characters in augment names, 邦！
+(one character and a thin mark) came out as "坚真", which fuzzily matched 坚韧, and the overlay showed
+坚韧's stats on the wrong card. Whatever the reader says, two checks stand between a reading and the
+overlay:
 
 - **Width.** Names are about 25 to 27.4 px per character on the 1440p layout (measured on 22 cards,
   with a full-width mark such as ： taking a whole cell and a closing ！ only 4 to 27 px). The width
@@ -56,11 +60,8 @@ card. Two checks now stand between a reading and the overlay:
   If no card of a detection matches an augment, nothing is shown (it is read a few more times in
   case the cards were still moving).
 
-邦！ itself still cannot be read: every variant of the reader (normal size, 2x, 3x, with and without
-the character restriction) gets it wrong, so that card shows "Could not read this card". That is
-the intended fallback; reading it would need a better model or a template for that glyph.
-Through the real pipeline (capture, reader, matching, both checks) the eight sample screens give
-24 of 24 readable cards right, 0 wrong, and the one unreadable card unread.
+Through the real pipeline (Electron's capture and crop, the reader, matching, both checks) the eight
+sample screens give 25 of 25 cards right and none wrong.
 
 ## Capturing
 

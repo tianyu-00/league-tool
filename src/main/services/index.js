@@ -67,7 +67,7 @@ export async function createServices({ userDataDir, openPath, capture }) {
     gameData,
     settings,
     capture,
-    reader: createNameReader({ cachePath: join(userDataDir, 'tessdata-4.0.0') }),
+    reader: createNameReader({ cachePath: join(userDataDir, 'tessdata') }),
   })
 
   const mayhem = createMayhemService({ stats, gameData })

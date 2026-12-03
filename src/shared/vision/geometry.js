@@ -17,7 +17,10 @@ const BASE_HEIGHT = 1440
 const CARD_PITCH = 490
 const MAX_CARDS = 5
 // The name sits on one line near the top of a card.
-const TITLE = { top: 568, height: 50, width: 380 }
+// The strip the text reader sees. Tight around the name, so the icon, the tags and the
+// description are out of it; the reader is sensitive to this framing (a strip of 380 x 50 from
+// 568 misread 邦！, this one reads every sample card).
+const TITLE = { top: 565, height: 55, width: 340 }
 // Rows used to tell a card from the game behind it.
 const FRAME_ROWS = [264, 270]
 const INTERIOR_ROWS = [840, 880]

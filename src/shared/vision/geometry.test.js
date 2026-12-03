@@ -46,7 +46,7 @@ describe('layout', () => {
     expect(cardCentres(2560, 1440, 3)).toEqual([790, 1280, 1770])
     expect(cardCentres(2560, 1440, 4)).toEqual([545, 1035, 1525, 2015])
     expect(cardCentres(1920, 1080, 3)).toEqual([593, 960, 1328])
-    expect(titleRegion(2560, 1440, 1280)).toEqual({ left: 1090, top: 568, width: 380, height: 50 })
+    expect(titleRegion(2560, 1440, 1280)).toEqual({ left: 1110, top: 565, width: 340, height: 55 })
   })
 })
 
@@ -73,8 +73,8 @@ describe('textWidth', () => {
       }
     }
     // The cards are dark behind the name: clear the strip first.
-    for (let y = 568; y < 618; y++) {
-      for (let x = 1090; x < 1470; x++) {
+    for (let y = 565; y < 620; y++) {
+      for (let x = 1110; x < 1450; x++) {
         const i = (y * screen.width + x) * 4
         screen.data[i] = screen.data[i + 1] = screen.data[i + 2] = 14
       }

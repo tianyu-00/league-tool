@@ -67,6 +67,7 @@ export function placeSpells([a, b], current, flashKey = 'keep') {
  *   gameData: Pick<GameDataService, 'spellsForMode'>,
  *   stats: Pick<StatsClient, 'opgg'>,
  *   settings: Pick<SettingsService, 'get' | 'onChange'>,
+ *   itemSets?: Pick<import('./item-set-service.js').ItemSetService, 'importItemSet'>,
  *   log?: (message: string) => void,
  * }} deps
  */
@@ -76,6 +77,7 @@ export function createMayhemImportService({
   gameData,
   stats,
   settings,
+  itemSets,
   log = (message) => console.warn(message),
 }) {
   const allowedSpells = async () => new Set(await gameData.spellsForMode(MAYHEM_GAME_MODE))
@@ -118,6 +120,8 @@ export function createMayhemImportService({
   // to another champion (or back) sets again.
   /** @type {number | null} */
   let handled = null
+  /** @type {number | null} */
+  let handledItems = null
 
   /** @param {number} championId */
   async function autoApply(championId) {
@@ -136,15 +140,24 @@ export function createMayhemImportService({
   function maybeAuto(state) {
     if (!state.active || !state.mayhem) {
       handled = null
+      handledItems = null
       return
     }
-    if (!settings.get().mayhemAutoSpells) return
-    if (state.championId === null || state.championId === handled) return
+    if (state.championId === null) return
     if (state.phase && CLOSED_PHASES.has(state.phase)) return
-    handled = state.championId
-    autoApply(state.championId).catch((error) =>
-      log(`Could not load the recommended summoner spells: ${error?.message ?? error}`),
-    )
+    const { mayhemAutoSpells, mayhemAutoItems } = settings.get()
+    if (mayhemAutoSpells && state.championId !== handled) {
+      handled = state.championId
+      autoApply(state.championId).catch((error) =>
+        log(`Could not load the recommended summoner spells: ${error?.message ?? error}`),
+      )
+    }
+    if (itemSets && mayhemAutoItems && state.championId !== handledItems) {
+      handledItems = state.championId
+      itemSets.importItemSet(state.championId).then((result) => {
+        if (!result.ok) log(`Could not import the item set: ${result.error.message}`)
+      })
+    }
   }
   champSelect.onChange(maybeAuto)
   // Turning the setting on in the middle of a champion select applies to the current champion.

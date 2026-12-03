@@ -117,7 +117,8 @@ associatedChampions, associatedMaps, blocks: [{ type, items: [{ id, count }],
 showIfSummonerSpell, hideIfSummonerSpell }], preferredItemSlots }] }`. `PUT` the same shape to
   replace the whole list, so an import must read the list, swap only its own set and write back
   the player's other sets unchanged. Item ids are strings. `associatedMaps: [12]` is Howling
-  Abyss.
+  Abyss. Verified live: a `PUT` with the player's own sets unchanged plus one new set worked and
+  the existing sets came back identical; the client keeps the `uid` it is given.
 
 ## Replays (verified 2026-12-02, client 16.23)
 

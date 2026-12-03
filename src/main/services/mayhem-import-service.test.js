@@ -27,6 +27,7 @@ const flush = () => new Promise((resolve) => setTimeout(resolve, 0))
 function setup({
   state = OUTSIDE,
   auto = false,
+  autoItems = false,
   flashKey = 'keep',
   current = { spell1Id: 32, spell2Id: FLASH },
 } = {}) {
@@ -40,6 +41,7 @@ function setup({
   }
   const stats = { opgg: { getBuild: vi.fn(async () => BUILD) } }
   const log = vi.fn()
+  const itemSets = { importItemSet: vi.fn(async () => ({ ok: true, title: 'x' })) }
   const service = createMayhemImportService({
     lcu,
     champSelect: {
@@ -49,13 +51,15 @@ function setup({
     gameData: { spellsForMode: vi.fn(async () => MAYHEM_SPELLS) },
     stats,
     settings: {
-      get: () => ({ mayhemAutoSpells: enabled, flashKey }),
+      get: () => ({ mayhemAutoSpells: enabled, mayhemAutoItems: autoItems, flashKey }),
       onChange: (fn) => (settingsListeners.push(fn), () => {}),
     },
+    itemSets,
     log,
   })
   return {
     service,
+    itemSets,
     lcu,
     stats,
     log,
@@ -254,5 +258,26 @@ describe('setting the spells by itself', () => {
     champSelect({ championId: 89 })
     await vi.waitFor(() => expect(log).toHaveBeenCalledTimes(2))
     expect(log.mock.calls[1][0]).toMatch(/Could not set/)
+  })
+})
+
+describe('importing the item set by itself', () => {
+  it('imports each champion once, again after a swap, only when turned on', async () => {
+    const off = setup()
+    off.champSelect(IN_MAYHEM)
+    await flush()
+    expect(off.itemSets.importItemSet).not.toHaveBeenCalled()
+
+    const { champSelect, itemSets, lcu } = setup({ autoItems: true })
+    champSelect(IN_MAYHEM)
+    champSelect({ phase: 'FINALIZATION' })
+    champSelect({ championId: 89 })
+    await flush()
+    expect(itemSets.importItemSet.mock.calls.map(([id]) => id)).toEqual([26, 89])
+    expect(lcu.patch).not.toHaveBeenCalled() // spells are a separate setting
+    champSelect({ ...IN_MAYHEM, mayhem: false })
+    champSelect({ phase: 'GAME_STARTING' })
+    await flush()
+    expect(itemSets.importItemSet).toHaveBeenCalledTimes(2)
   })
 })

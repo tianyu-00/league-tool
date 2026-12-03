@@ -12,6 +12,7 @@ import { createConnectionService } from './connection-service.js'
 import { createGameDataService } from './game-data-service.js'
 import { createStatsClient } from '../stats/index.js'
 import { createMatchHistoryService } from './match-history-service.js'
+import { createItemSetService } from './item-set-service.js'
 import { createMayhemImportService } from './mayhem-import-service.js'
 import { createMayhemService } from './mayhem-service.js'
 import { createPlayerService } from './player-service.js'
@@ -51,6 +52,7 @@ export async function createServices({ userDataDir, openPath }) {
   const sgp = createSgpService({ lcu, clientState })
   const players = createPlayerService({ lcu })
   const stats = createStatsClient()
+  const itemSets = createItemSetService({ lcu, gameData, stats })
 
   return {
     settings,
@@ -63,7 +65,15 @@ export async function createServices({ userDataDir, openPath }) {
     players,
     matchHistory: createMatchHistoryService({ players, sgp, gameData }),
     mayhem: createMayhemService({ stats, gameData }),
-    mayhemImport: createMayhemImportService({ lcu, champSelect, gameData, stats, settings }),
+    itemSets,
+    mayhemImport: createMayhemImportService({
+      lcu,
+      champSelect,
+      gameData,
+      stats,
+      settings,
+      itemSets,
+    }),
     replays: createReplayService({ lcu, connection: connectionService, openPath }),
   }
 }

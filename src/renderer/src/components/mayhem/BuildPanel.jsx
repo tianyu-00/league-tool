@@ -24,10 +24,10 @@ import { percent } from '@/lib/mayhem.js'
  * own, so this is normal ARAM at Emerald+ (OP.GG); the win rates here are the build's, not an
  * augment's.
  *
- * @param {{ build: Build, canApplySpells: boolean }} props  canApplySpells: in a Mayhem champion
+ * @param {{ championId: number, build: Build, canApplySpells: boolean }} props  canApplySpells: in a Mayhem champion
  *   select, so each spell pair gets a button that sets it.
  */
-export default function BuildPanel({ build, canApplySpells }) {
+export default function BuildPanel({ championId, build, canApplySpells }) {
   const spells = useGameNames('summoner-spell')
   const items = useGameNames('item')
 
@@ -41,6 +41,7 @@ export default function BuildPanel({ build, canApplySpells }) {
           Normal ARAM at Emerald+ ({build.games.toLocaleString()} games): Mayhem has no build data
         </span>
       </div>
+      <ImportItemSet championId={championId} />
 
       <div className="grid gap-4 @3xl:grid-cols-2">
         <Group title="Summoner spells" total={build.summonerSpells.length} initial={3}>
@@ -108,6 +109,52 @@ export default function BuildPanel({ build, canApplySpells }) {
         </Group>
       </div>
     </section>
+  )
+}
+
+/**
+ * Adds the build to the League client as an item set (only this app's own set is replaced).
+ *
+ * @param {{ championId: number }} props
+ */
+function ImportItemSet({ championId }) {
+  const [state, setState] = useState(
+    /** @type {{ championId: number, ok: boolean, text: string } | null} */ (null),
+  )
+  const [busy, setBusy] = useState(false)
+
+  async function run() {
+    setBusy(true)
+    const result = await window.api.importItemSet(championId)
+    setBusy(false)
+    setState({
+      championId,
+      ok: result.ok,
+      text: result.ok ? `Added “${result.title}” to your item sets` : result.error.message,
+    })
+  }
+
+  // The answer belongs to the champion it was for.
+  const shown = state?.championId === championId ? state : null
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      <button
+        type="button"
+        disabled={busy}
+        onClick={run}
+        className="h-8 rounded-md border border-line-strong px-3 text-sm font-medium text-fg-soft hover:bg-raised hover:text-fg focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40"
+      >
+        Import as item set
+      </button>
+      {shown && (
+        <span
+          role={shown.ok ? 'status' : 'alert'}
+          className={`text-xs ${shown.ok ? 'text-ok' : 'text-danger'}`}
+        >
+          {shown.text}
+        </span>
+      )}
+    </div>
   )
 }
 

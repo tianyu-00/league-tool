@@ -88,8 +88,13 @@ per-champion augments or builds.
    two swaps, each time to the most played Mayhem-allowed pair (for one champion that skipped an
    Exhaust favourite), with Flash staying on F. The Use button sends the same call; its click was
    not separately attributed.
-6. Import the build as an item set (named after the app, replaced on each import): a button, plus
-   an opt-in setting.
+6. [done] Import the build as an item set (named after the app, replaced on each import): a button, plus
+   an opt-in setting. `item-set-service`: reads the client's list, drops only sets titled
+   "League Tool - ...", appends the new one (starting, core, boots, last items; Howling Abyss),
+   writes the list back; refuses to write when the list cannot be read; imports are serialised.
+   Tests mutation-checked. Live: the import added the set and left both of the player's sets
+   identical (compared against a backup); a second import replaced it instead of adding another.
+   The automatic setting is unit-tested only.
 7. Augment recognition: capture the League window while an augment choice is on screen and match
    the three offered augments (OCR on names in the client language, or icon matching; decide after
    a prototype on real screenshots). Runs only during Mayhem games.

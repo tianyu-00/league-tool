@@ -55,6 +55,9 @@ export function registerIpc(services) {
   ipcMain.handle(IPC.MAYHEM_APPLY_SPELLS, (_event, request) =>
     services.mayhemImport.applySpells(request?.spell1Id, request?.spell2Id),
   )
+  ipcMain.handle(IPC.MAYHEM_IMPORT_ITEM_SET, (_event, championId) =>
+    services.itemSets.importItemSet(championId),
+  )
 
   // Replays through the League client; inputs are validated in the service.
   const replays = services.replays

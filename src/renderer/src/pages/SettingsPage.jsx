@@ -18,6 +18,7 @@ export default function SettingsPage({ settings, onSave }) {
   const [installDir, setInstallDir] = useState(settings.installDir ?? '')
   const [uiScale, setUiScale] = useState(settings.uiScale)
   const [autoSpells, setAutoSpells] = useState(settings.mayhemAutoSpells)
+  const [autoItems, setAutoItems] = useState(settings.mayhemAutoItems)
   const [flashKey, setFlashKey] = useState(settings.flashKey)
   const version = useAppVersion()
   const { status: sgp, check } = useSgpStatus()
@@ -30,6 +31,7 @@ export default function SettingsPage({ settings, onSave }) {
     installDir.trim() !== (settings.installDir ?? '') ||
     uiScale !== settings.uiScale ||
     autoSpells !== settings.mayhemAutoSpells ||
+    autoItems !== settings.mayhemAutoItems ||
     flashKey !== settings.flashKey
 
   async function handleSubmit(event) {
@@ -40,6 +42,7 @@ export default function SettingsPage({ settings, onSave }) {
       installDir: installDir.trim() || null,
       uiScale,
       mayhemAutoSpells: autoSpells,
+      mayhemAutoItems: autoItems,
       flashKey,
     })
     setSaving(false)
@@ -113,6 +116,23 @@ export default function SettingsPage({ settings, onSave }) {
                 className="size-4 accent-accent"
               />
               {autoSpells ? 'On' : 'Off'}
+            </label>
+          </SettingRow>
+
+          <SettingRow
+            id="mayhem-auto-items"
+            title="Import the build as an item set automatically"
+            description="In an ARAM: Mayhem champion select, add your champion's most played items to the League client as an item set, and again if you swap. It replaces only the set this app made; your own sets stay."
+          >
+            <label className="flex items-center gap-3 text-sm text-fg-muted sm:justify-end">
+              <input
+                id="mayhem-auto-items"
+                type="checkbox"
+                checked={autoItems}
+                onChange={(e) => setAutoItems(e.target.checked)}
+                className="size-4 accent-accent"
+              />
+              {autoItems ? 'On' : 'Off'}
             </label>
           </SettingRow>
 

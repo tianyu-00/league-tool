@@ -171,7 +171,13 @@ function Body({ selected, loading, data, reload, inChampSelect }) {
       )}
       {data.augments && <AugmentColumns augments={data.augments} />}
       {data.combos && <ComboList combos={data.combos} />}
-      {data.build && <BuildPanel build={data.build} canApplySpells={inChampSelect} />}
+      {data.build && (
+        <BuildPanel
+          championId={data.championId}
+          build={data.build}
+          canApplySpells={inChampSelect}
+        />
+      )}
     </div>
   )
 }

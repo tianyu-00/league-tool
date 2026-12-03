@@ -20,6 +20,10 @@ All notable changes to this project are documented here. The format follows
   sent (the build data is normal ARAM and can recommend Exhaust, which Mayhem does not have), and
   Flash goes on the key you choose (Settings > ARAM Mayhem > Flash key: D, F, or by default the
   key you already have it on).
+- Item sets: an "Import as item set" button on the ARAM Mayhem build, and a setting (Settings >
+  ARAM Mayhem, off by default) that imports it by itself in a Mayhem champion select. It adds one
+  set named after the app ("League Tool - champion") for Howling Abyss and replaces it on the next
+  import; your own item sets are left as they are.
 - ARAM Mayhem page (sidebar): pick a champion to see its augments by rarity (silver, gold,
   prismatic, with rarity borders, OP.GG's tier and pick rate; the top 8 of each, or all), its
   curated combos from arammayhem.com (with their tags and a link), and its build: summoner

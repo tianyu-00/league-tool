@@ -64,6 +64,7 @@ describe('settings store', () => {
       sidebarCollapsed: true,
       uiScale: 1.15,
       mayhemAutoSpells: true,
+      mayhemAutoItems: false,
       flashKey: 'D',
     })
     // Changing the spells by themselves is an opt-in: off until the player turns it on.

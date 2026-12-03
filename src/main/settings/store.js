@@ -13,6 +13,8 @@ import { DEFAULT_UI_SCALE, UI_SCALE_VALUES } from '@shared/ui-scale.js'
  * @property {number} uiScale  Interface size, one of `UI_SCALE_VALUES` in `@shared/ui-scale.js`.
  * @property {boolean} mayhemAutoSpells  In an ARAM: Mayhem champion select, set the most played
  *   summoner spells for the player's champion by itself (again after a swap). Off by default.
+ * @property {boolean} mayhemAutoItems  In an ARAM: Mayhem champion select, import the champion's
+ *   build as an item set in the client by itself (again after a swap). Off by default.
  * @property {'keep' | 'D' | 'F'} flashKey  Which key Flash goes on when the app sets the
  *   player's spells: the first slot (D by default), the second (F), or wherever the player already
  *   has it.
@@ -25,6 +27,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   sidebarCollapsed: false,
   uiScale: DEFAULT_UI_SCALE,
   mayhemAutoSpells: false,
+  mayhemAutoItems: false,
   flashKey: 'keep',
 })
 
@@ -41,6 +44,7 @@ const fields = {
     message: 'Unknown interface size',
   }),
   mayhemAutoSpells: z.boolean(),
+  mayhemAutoItems: z.boolean(),
   flashKey: z.enum(['keep', 'D', 'F']),
 }
 

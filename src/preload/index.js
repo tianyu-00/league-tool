@@ -122,6 +122,15 @@ const api = {
   applySummonerSpells: (spell1Id, spell2Id) =>
     ipcRenderer.invoke(IPC.MAYHEM_APPLY_SPELLS, { spell1Id, spell2Id }),
 
+  /**
+   * Import a champion's build into the League client as an item set. It replaces this app's
+   * earlier set; the player's own sets stay.
+   *
+   * @param {number} championId
+   * @returns {Promise<{ ok: true, title: string } | { ok: false, error: { code: string, message: string } }>}
+   */
+  importItemSet: (championId) => ipcRenderer.invoke(IPC.MAYHEM_IMPORT_ITEM_SET, championId),
+
   // Replays through the League client. Calls resolve to { ok: true, ... } or { ok: false, error }.
 
   /**

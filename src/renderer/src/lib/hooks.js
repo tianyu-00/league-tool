@@ -9,6 +9,7 @@ import { useCallback, useEffect, useState } from 'react'
  * @property {boolean} sidebarCollapsed
  * @property {number} uiScale
  * @property {boolean} mayhemAutoSpells
+ * @property {boolean} mayhemAutoItems
  * @property {'keep' | 'D' | 'F'} flashKey
  */
 

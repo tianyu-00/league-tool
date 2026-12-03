@@ -6,11 +6,13 @@ const AUGMENTS = [
   { id: 1001, name: '拯救' },
   { id: 1002, name: '弹球' },
   { id: 1003, name: '高压锅' },
+  { id: 1004, name: '坚韧' },
   { id: 5, name: '竞技场的旧强化' }, // below 1000: Arena's, not Mayhem's
 ]
 const frame = (options) => ({ bitmap: makeScreen(options), cropPng: () => Buffer.alloc(0) })
 
 function setup({
+  measure = () => NaN, // the synthetic screens have no real text to measure
   on = true,
   phase = 'InProgress',
   queueId = 2400,
@@ -52,6 +54,7 @@ function setup({
     },
     capture,
     reader,
+    measureName: () => measure(),
     intervalMs: 1e9, // the test takes the pictures itself
     log: vi.fn(),
   })
@@ -97,7 +100,7 @@ describe('when it watches', () => {
   it('watches a Mayhem game, with the text recogniser set up for the client language', async () => {
     const t = setup()
     await t.status('watching')
-    expect(t.reader.prepare).toHaveBeenCalledWith('chi_sim', ['拯救', '弹球', '高压锅'])
+    expect(t.reader.prepare).toHaveBeenCalledWith('chi_sim', ['拯救', '弹球', '高压锅', '坚韧'])
   })
 
   it('says so when the client language is not supported, and takes no pictures', async () => {
@@ -183,6 +186,46 @@ describe('reading the offer', () => {
     expect(stuck.reader.read).toHaveBeenCalledTimes(3)
     expect(stuck.service.get().offer?.[2]?.augmentId).toBeNull()
     expect(stuck.service.get().seq).toBe(1) // reading it again did not change the answer
+  })
+
+  it('refuses a name that is not as wide as the text on the card', async () => {
+    // 邦！ (one character and a mark) was read as 坚韧: the text is far too narrow for two characters.
+    const widths = [53, 53, 33]
+    const t = setup({ measure: () => widths.shift() ?? 53, texts: [['拯救', '弹球', '坚韧']] })
+    await t.status('watching')
+    await t.service.tick()
+    expect(t.service.get().offer?.map((card) => card.name)).toEqual(['拯救', '弹球', null])
+  })
+
+  it('accepts the same name when the text is as wide as it should be', async () => {
+    const t = setup({ measure: () => 53, texts: [['拯救', '弹球', '坚韧']] })
+    await t.status('watching')
+    await t.service.tick()
+    expect(t.service.get().offer?.map((card) => card.name)).toEqual(['拯救', '弹球', '坚韧'])
+  })
+
+  it('shows nothing when no card is an augment, as with the scoreboard (Tab) that looks like cards', async () => {
+    const t = setup({ texts: [['', '甘拓大师', '那么']] })
+    await t.status('watching')
+    for (let i = 0; i < 8; i++) await t.service.tick()
+    expect(t.service.get().offer).toBeNull()
+    expect(t.service.get().seq).toBe(0)
+    // It is read a few times in case the cards were still moving, then left alone.
+    expect(t.reader.read).toHaveBeenCalledTimes(3)
+  })
+
+  it('shows the offer once the names can be read, if the first readings found nothing', async () => {
+    const t = setup({
+      texts: [
+        ['', '', ''],
+        ['拯救', '弹球', '高压锅'],
+      ],
+    })
+    await t.status('watching')
+    await t.service.tick()
+    expect(t.service.get().offer).toBeNull()
+    await t.service.tick()
+    expect(t.service.get().offer?.map((card) => card.augmentId)).toEqual([1001, 1002, 1003])
   })
 
   it('reads an unknown card again, and keeps a card it already told', async () => {

@@ -75,3 +75,54 @@ export function matchAugment(text, augments) {
   const allowed = length < 2 ? 0 : 1 + Math.floor(length / 4)
   return bestDistance <= allowed && secondDistance > bestDistance ? best : null
 }
+
+// How wide one character of a name is on the augment card, in pixels of the 1440 px tall layout:
+// 25 to 27.4 on the sample cards (Chinese). The range is a little wider than that.
+const CHAR_WIDTH = [24.5, 28.5]
+const ASCII_MARK_WIDTH = [3, 14] // a space or hyphen between words
+const TRAILING_MARK_WIDTH = [4, 27] // a closing ！ : its glyph sits at the left of a full cell
+const FULL_WIDTH_MARKS = /[！？：，。、；·・…～“”‘’（）【】《》]/u
+const CJK = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u
+
+/**
+ * The width a name should have on the card, or null when that cannot be said (a name with Latin
+ * letters or digits has characters of every width).
+ *
+ * @param {string} name
+ * @returns {{ min: number, max: number } | null}
+ */
+export function expectedWidth(name) {
+  const chars = [...name.trim()]
+  let min = 0
+  let max = 0
+  for (const [i, char] of chars.entries()) {
+    const last = i === chars.length - 1
+    if (/[\p{Script=Latin}\p{N}]/u.test(char)) return null
+    const [lo, hi] =
+      FULL_WIDTH_MARKS.test(char) && last
+        ? TRAILING_MARK_WIDTH
+        : CJK.test(char) || FULL_WIDTH_MARKS.test(char)
+          ? CHAR_WIDTH
+          : /[\s\p{P}\p{S}]/u.test(char)
+            ? ASCII_MARK_WIDTH
+            : CHAR_WIDTH
+    min += lo
+    max += hi
+  }
+  return { min: min - 3, max: max + 4 }
+}
+
+/**
+ * Whether text of this measured width can be this name. The text reader can only choose among
+ * the characters of augment names, so it can make up two characters for a short name with a
+ * thin mark (邦！ read as 坚韧); the width of the name on the card gives it away. With no usable
+ * measurement, or a name whose width cannot be predicted, nothing is ruled out.
+ *
+ * @param {string} name
+ * @param {number} measured  From `textWidth`.
+ */
+export function fitsWidth(name, measured) {
+  if (!Number.isFinite(measured)) return true
+  const range = expectedWidth(name)
+  return range === null || (measured >= range.min && measured <= range.max)
+}

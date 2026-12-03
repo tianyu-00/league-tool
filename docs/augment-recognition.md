@@ -39,6 +39,29 @@ data and the app never reads the game's memory, so it looks at the screen instea
   a quarter of the name may be wrong, and only if the runner-up is further away. Anything else is
   shown as unknown, never guessed.
 
+## Checking a reading
+
+Found in live games (2026-12-03). The reader is limited to the characters in augment names, so when
+it cannot read a glyph it still answers, with characters that exist: 邦！ (one character and a thin
+mark) came out as "坚真", which fuzzily matched 坚韧, and the overlay showed 坚韧's stats on the wrong
+card. Two checks now stand between a reading and the overlay:
+
+- **Width.** Names are about 25 to 27.4 px per character on the 1440p layout (measured on 22 cards,
+  with a full-width mark such as ： taking a whole cell and a closing ！ only 4 to 27 px). The width
+  of the bright text in the strip (`textWidth`, the widest run, so the sparkles around prismatic
+  cards do not count) must fit the matched name (`fitsWidth`): 坚韧 needs 46 to 61 px and the text
+  was 33. Names with Latin letters are not checked (their characters vary in width).
+- **At least one real augment.** The scoreboard that Tab opens has the same shape as the cards
+  (bright edge over a flat dark panel), and showed up as "cards" with names that matched nothing.
+  If no card of a detection matches an augment, nothing is shown (it is read a few more times in
+  case the cards were still moving).
+
+邦！ itself still cannot be read: every variant of the reader (normal size, 2x, 3x, with and without
+the character restriction) gets it wrong, so that card shows "Could not read this card". That is
+the intended fallback; reading it would need a better model or a template for that glyph.
+Through the real pipeline (capture, reader, matching, both checks) the eight sample screens give
+24 of 24 readable cards right, 0 wrong, and the one unreadable card unread.
+
 ## Capturing
 
 - Electron `desktopCapturer` on the primary display (the overlay covers the same display). Only the

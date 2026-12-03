@@ -183,3 +183,48 @@ export function signatureChanged(a, b) {
   }
   return false
 }
+
+// Columns with at least this many bright pixels hold text (a stray sparkle does not), and text
+// separated by more than this many 1440p pixels is not the same line.
+const TEXT_COLUMN_PIXELS = 4
+const TEXT_GAP = 40
+
+/**
+ * How wide the name in a name strip is, in pixels of the 1440 px tall layout: the widest run of
+ * bright columns (the card behind the text is dark; glows and sparkles on the rarer cards are
+ * set apart from the name and left out). The width tells how many characters the name has, which
+ * catches a reading that made up or dropped characters. 0 when there is no text.
+ *
+ * @param {Bitmap} bitmap
+ * @param {Region} region  The name strip, from `titleRegion`.
+ * @returns {number}
+ */
+export function textWidth({ data, width, height, order = 'rgba' }, region) {
+  const [r, b] = order === 'rgba' ? [0, 2] : [2, 0]
+  const scale = height / BASE_HEIGHT
+  const x0 = Math.max(0, region.left)
+  const x1 = Math.min(width - 1, region.left + region.width - 1)
+  const y0 = Math.max(0, region.top)
+  const y1 = Math.min(height - 1, region.top + region.height - 1)
+  const maxGap = TEXT_GAP * scale
+  let best = 0
+  let first = -1
+  let last = -1
+  const close = () => {
+    if (first >= 0) best = Math.max(best, last - first + 1)
+    first = -1
+  }
+  for (let x = x0; x <= x1; x++) {
+    let bright = 0
+    for (let y = y0; y <= y1; y++) {
+      const i = (y * width + x) * 4
+      if (0.2126 * data[i + r] + 0.7152 * data[i + 1] + 0.0722 * data[i + b] > 150) bright++
+    }
+    if (bright < TEXT_COLUMN_PIXELS) continue
+    if (first >= 0 && x - last > maxGap) close()
+    if (first < 0) first = x
+    last = x
+  }
+  close()
+  return best / scale
+}

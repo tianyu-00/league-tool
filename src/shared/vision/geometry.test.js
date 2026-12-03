@@ -4,6 +4,7 @@ import {
   countCards,
   nameSignature,
   signatureChanged,
+  textWidth,
   titleRegion,
 } from './geometry.js'
 import { makeScreen } from '../../main/vision/test-frames.js'
@@ -55,5 +56,43 @@ describe('nameSignature', () => {
     expect(signatureChanged(a, nameSignature(makeScreen({ cards: 3, seed: 1 }), 3))).toBe(false)
     expect(signatureChanged(a, nameSignature(makeScreen({ cards: 3, seed: 2 }), 3))).toBe(true)
     expect(signatureChanged(a, nameSignature(makeScreen({ cards: 4, seed: 1 }), 4))).toBe(true)
+  })
+})
+
+describe('textWidth', () => {
+  /** A name strip with a bright run of the given width and a sparkle off to the side. */
+  function withText(run, sparkle) {
+    const screen = makeScreen({ cards: 3 })
+    const centre = 1280
+    const paint = (x0, x1) => {
+      for (let y = 580; y < 606; y++) {
+        for (let x = x0; x < x1; x++) {
+          const i = (y * screen.width + x) * 4
+          screen.data[i] = screen.data[i + 1] = screen.data[i + 2] = 240
+        }
+      }
+    }
+    // The cards are dark behind the name: clear the strip first.
+    for (let y = 568; y < 618; y++) {
+      for (let x = 1090; x < 1470; x++) {
+        const i = (y * screen.width + x) * 4
+        screen.data[i] = screen.data[i + 1] = screen.data[i + 2] = 14
+      }
+    }
+    paint(Math.round(centre - run / 2), Math.round(centre + run / 2))
+    if (sparkle) paint(1440, 1446)
+    return { screen, region: titleRegion(screen.width, screen.height, centre) }
+  }
+
+  it('measures the name, in 1440p pixels', () => {
+    const { screen, region } = withText(106)
+    expect(textWidth(screen, region)).toBeCloseTo(106, -1)
+    const empty = makeScreen({ cards: 0, width: 1920, height: 1080 })
+    expect(textWidth(empty, titleRegion(1920, 1080, 960))).toBe(0) // no text there
+  })
+
+  it('leaves out a sparkle set apart from the name', () => {
+    const { screen, region } = withText(106, true)
+    expect(textWidth(screen, region)).toBeCloseTo(106, -1)
   })
 })

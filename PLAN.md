@@ -110,7 +110,9 @@ per-champion augments or builds.
    Open: (a) a window capture takes 1 to 3 s here because Electron renders every open window; a
    persistent capture stream in a hidden window would be cheaper but is much more work, so the
    first version polls slowly; decide after a live game (FPS, how late the offer appears).
-   (b) Live: two custom Mayhem games, offers read correctly (names matched, rerolls re-read, the
+   (b) Live, third round: the scoreboard (Tab) was detected as cards, and 邦！ was read as 坚韧;
+   fixed with a width check and a "no card is an augment" rule (docs/augment-recognition.md).
+   Live: two custom Mayhem games, offers read correctly (names matched, rerolls re-read, the
    offer cleared on picking); an unknown card is now read again a few times. (c) Noticing which
    augment was picked is not done; decided: the player ticks taken augments by hand (in the overlay
    or the main window), no pick detection. (d) Packaging: `asarUnpack` for the OCR

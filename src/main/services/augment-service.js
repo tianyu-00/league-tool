@@ -1,12 +1,13 @@
 import { EventEmitter } from 'node:events'
 import {
   countCards,
+  textWidth,
   cardCentres,
   nameSignature,
   signatureChanged,
   titleRegion,
 } from '@shared/vision/geometry.js'
-import { matchAugment } from '../vision/match.js'
+import { fitsWidth, matchAugment } from '../vision/match.js'
 import { ocrLanguage } from '../vision/ocr.js'
 import { MAYHEM_QUEUE_IDS } from './champ-select-service.js'
 
@@ -67,6 +68,7 @@ const sameOffer = (a, b) =>
  *   capture: () => Promise<Frame | null>,
  *   reader: Pick<NameReader, 'prepare' | 'read' | 'close'>,
  *   intervalMs?: number,
+ *   measureName?: (bitmap: import('@shared/vision/geometry.js').Bitmap, region: import('@shared/vision/geometry.js').Region) => number,
  *   log?: (message: string) => void,
  * }} deps
  */
@@ -78,6 +80,7 @@ export function createAugmentService({
   capture,
   reader,
   intervalMs = 1000,
+  measureName = textWidth,
   log = (message) => console.warn(message),
 }) {
   const emitter = new EventEmitter()
@@ -169,8 +172,12 @@ export function createAugmentService({
       titleRegion(width, height, centre),
     )
     const texts = await reader.read(frame, regions, scale)
-    return texts.map((text) => {
-      const hit = matchAugment(text, vocabulary ?? [])
+    return texts.map((text, i) => {
+      const found = matchAugment(text, vocabulary ?? [])
+      // A name whose width does not fit the text on the card is a misreading (the reader makes
+      // up characters), whatever the match says.
+      const hit =
+        found && fitsWidth(found.name, measureName(frame.bitmap, regions[i])) ? found : null
       return hit
         ? { augmentId: hit.id, name: hit.name, rarity: rarities[hit.id] ?? null }
         : { augmentId: null, name: null, rarity: null }
@@ -207,7 +214,7 @@ export function createAugmentService({
       // The same cards as already read: nothing to do, unless one could not be told yet. New
       // cards (or a reroll): read them.
       const changed = !readSignature || signatureChanged(readSignature, signature)
-      if (state.offer && !changed && readsLeft === 0) return
+      if (!changed && readsLeft === 0) return
       if (changed) readsLeft = UNKNOWN_READS
       const attempt = UNKNOWN_READS - readsLeft
       const read = await readOffer(frame, count, READ_SCALES[attempt % READ_SCALES.length])
@@ -220,6 +227,12 @@ export function createAugmentService({
           : read
       readSignature = signature
       readsLeft = offer.some((card) => card.augmentId === null) ? Math.max(0, readsLeft - 1) : 0
+      // Not one card is an augment: it is not an augment choice. Something else on screen has
+      // the same shape (the scoreboard that Tab opens did), so show nothing.
+      if (offer.every((card) => card.augmentId === null)) {
+        if (state.offer) set({ offer: null })
+        return
+      }
       if (!sameOffer(state.offer, offer)) set({ offer, seq: state.seq + 1 })
     } catch (error) {
       log(`Augment recognition failed: ${/** @type {Error} */ (error)?.message ?? error}`)

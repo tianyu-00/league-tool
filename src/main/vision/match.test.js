@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { editDistance, matchAugment, normaliseName } from './match.js'
+import { editDistance, expectedWidth, fitsWidth, matchAugment, normaliseName } from './match.js'
 
 const AUGMENTS = [
   { id: 1, name: '拯救' },
@@ -56,5 +56,34 @@ describe('helpers', () => {
     expect(normaliseName(' |质变：黄金阶. ')).toBe('质变黄金阶')
     expect(editDistance('鞭挞', '鞭术')).toBe(1)
     expect(editDistance('', 'abc')).toBe(3)
+  })
+})
+
+describe('fitsWidth', () => {
+  // Widths measured on the sample cards (1440p): 2 characters 50 to 53, 4 characters 105 to 109,
+  // 7 characters 192; 邦！ (a character and a thin mark) about 33 to 40.
+  it('rules out a name that has more characters than the text', () => {
+    expect(fitsWidth('坚韧', 33)).toBe(false) // 邦！ read as 坚韧
+    expect(fitsWidth('邦！', 33)).toBe(true)
+    expect(fitsWidth('邦！', 52)).toBe(true) // a mark is allowed to take up a whole cell
+  })
+
+  it('accepts names at the widths they were measured at', () => {
+    expect(fitsWidth('弹球', 51)).toBe(true)
+    expect(fitsWidth('循环往复', 107)).toBe(true)
+    expect(fitsWidth('海克斯科技龙魂', 192)).toBe(true)
+    expect(fitsWidth('质变：黄金阶', 163)).toBe(true) // the colon takes a whole cell
+    expect(fitsWidth('纯粹主义者 - 术师', 215)).toBe(true) // spaces and a hyphen between words
+  })
+
+  it('rules out a name that is much longer or shorter than the text', () => {
+    expect(fitsWidth('弹球', 107)).toBe(false)
+    expect(fitsWidth('循环往复', 51)).toBe(false)
+  })
+
+  it('does not rule anything out without a measurement, or for names with Latin letters', () => {
+    expect(fitsWidth('弹球', NaN)).toBe(true)
+    expect(expectedWidth("Cerberus's Gaze")).toBeNull()
+    expect(fitsWidth('Pandora 2', 10)).toBe(true)
   })
 })

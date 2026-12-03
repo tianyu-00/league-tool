@@ -41,6 +41,11 @@ export function registerIpc(services) {
   ipcMain.handle(IPC.GAME_DATA_NAMES, (_event, kind) => history.getNames(kind))
   ipcMain.handle(IPC.GAME_DATA_AUGMENT_RARITIES, () => history.getAugmentRarities())
 
+  // ARAM: Mayhem stats; input is validated in the service.
+  const mayhem = services.mayhem
+  ipcMain.handle(IPC.MAYHEM_CHAMPION, (_event, championId) => mayhem.getMayhemChampion(championId))
+  ipcMain.handle(IPC.MAYHEM_TIERS, () => mayhem.getMayhemTiers())
+
   // Replays through the League client; inputs are validated in the service.
   const replays = services.replays
   ipcMain.handle(IPC.REPLAY_GET, (_event, game) => replays.getReplay(game))

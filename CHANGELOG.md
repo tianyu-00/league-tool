@@ -11,7 +11,9 @@ All notable changes to this project are documented here. The format follows
 - ARAM Mayhem data layer (`src/main/stats`, no UI yet): OP.GG builds (normal ARAM at Emerald+),
   per-champion Mayhem augment tiers and Mayhem champion tiers, and arammayhem.com's curated combos
   matched to the client's augment and champion ids. Cached for 6 hours, rate limited, validated
-  with zod; no augment win rates.
+  with zod; no augment win rates. The renderer reaches it through `window.api.getMayhemChampion`
+  (tier, build, augments with rarity, the champion's combos; a part that fails to load does not
+  hide the others) and `getMayhemTiers`.
 
 ### Fixed
 

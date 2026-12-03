@@ -1,0 +1,158 @@
+import { describe, expect, it, vi } from 'vitest'
+import { StatsError } from '../stats/index.js'
+import { createMayhemService } from './mayhem-service.js'
+
+// The client's lists (ids invented, names as the client spells them) and the sites' normalised
+// answers (src/main/stats/types.js).
+const CLIENT_AUGMENTS = [
+  { id: 22, nameId: 'Deft', name: '灵巧', rarity: 'silver' }, // Arena's: ignored for combos
+  { id: 1105, nameId: 'ARAM_OceanSoul', name: '海洋龙魂', rarity: 'prismatic' },
+  { id: 1152, nameId: 'ARAM_Quest_SteelYourHeart', name: '钢化你心', rarity: null },
+]
+const CHAMPIONS = [
+  { id: 25, alias: 'Morgana' },
+  { id: 26, alias: 'Zilean' },
+]
+const BUILD = { championId: 25, games: 100, coreItems: [], summonerSpells: [] }
+const AUGMENT_STATS = [
+  { id: 1105, tier: 0, score: 90, pickRate: 0.05 },
+  { id: 1152, tier: 2, score: 70, pickRate: 0.03 },
+  { id: 5000, tier: 5, score: 10, pickRate: 0.001 }, // not in the client's list: no rarity
+]
+const RAW_COMBOS = [
+  {
+    id: 1,
+    championKey: 'Morgana',
+    augments: [{ slug: 'ocean_soul', names: { 'zh-CN': '海洋龙魂' } }],
+    tags: ['strong'],
+    url: 'https://arammayhem.com/combo/morgana-ocean-soul-1/',
+  },
+  {
+    id: 2,
+    championKey: 'Zilean',
+    augments: [{ slug: 'ocean_soul', names: { 'zh-CN': '海洋龙魂' } }],
+    tags: [],
+    url: null,
+  },
+]
+const TIERS = [
+  { championId: 26, tier: 3, rank: 72 },
+  { championId: 25, tier: 1, rank: 6 },
+]
+
+function setup({ stats = {}, gameData = {} } = {}) {
+  const deps = {
+    stats: {
+      opgg: {
+        getBuild: vi.fn(async () => BUILD),
+        getAugments: vi.fn(async () => AUGMENT_STATS),
+        getChampionTiers: vi.fn(async () => TIERS),
+        ...stats.opgg,
+      },
+      arammayhem: { getCombos: vi.fn(async () => RAW_COMBOS), ...stats.arammayhem },
+    },
+    gameData: {
+      augments: vi.fn(async () => CLIENT_AUGMENTS),
+      champions: vi.fn(async () => CHAMPIONS),
+      augmentRarities: vi.fn(async () => ({ 1105: 'prismatic', 22: 'silver' })),
+      ...gameData,
+    },
+  }
+  return { service: createMayhemService(deps), ...deps }
+}
+
+describe('Mayhem service', () => {
+  it('combines the build, augments with their rarity, the champion’s combos and its tier', async () => {
+    const { service } = setup()
+    const result = await service.getMayhemChampion(25)
+    expect(result).toEqual({
+      ok: true,
+      championId: 25,
+      tier: { tier: 1, rank: 6 },
+      build: BUILD,
+      augments: [
+        { id: 1105, tier: 0, score: 90, pickRate: 0.05, rarity: 'prismatic' },
+        { id: 1152, tier: 2, score: 70, pickRate: 0.03, rarity: null },
+        { id: 5000, tier: 5, score: 10, pickRate: 0.001, rarity: null },
+      ],
+      // Only Morgana's combo, with its augment matched to the client's id.
+      combos: [
+        {
+          id: 1,
+          championId: 25,
+          augmentIds: [1105],
+          tags: ['strong'],
+          url: 'https://arammayhem.com/combo/morgana-ocean-soul-1/',
+        },
+      ],
+      unavailable: [],
+    })
+  })
+
+  it('still shows what loaded when one part fails, and says which part is missing', async () => {
+    const { service } = setup({
+      stats: {
+        opgg: { getBuild: vi.fn().mockRejectedValue(new StatsError('x', { code: 'NETWORK' })) },
+        arammayhem: { getCombos: vi.fn().mockRejectedValue(new StatsError('x', { code: 'HTTP' })) },
+      },
+    })
+    const result = await service.getMayhemChampion(25)
+    expect(result).toMatchObject({ ok: true, build: null, combos: null })
+    expect(result.augments).toHaveLength(3)
+    expect(result.unavailable.sort()).toEqual(['build', 'combos'])
+  })
+
+  it('reads combos as unavailable, not empty, when the client’s lists are not loaded', async () => {
+    const { service } = setup({ gameData: { augments: vi.fn(async () => []) } })
+    expect(await service.getMayhemChampion(25)).toMatchObject({
+      combos: null,
+      unavailable: ['combos'],
+    })
+  })
+
+  it('leaves the tier empty for a champion that is not in the tier list', async () => {
+    const { service } = setup()
+    expect(await service.getMayhemChampion(26)).toMatchObject({ tier: { tier: 3, rank: 72 } })
+    const { service: other } = setup({
+      stats: { opgg: { getChampionTiers: vi.fn(async () => [TIERS[0]]) } },
+    })
+    expect(await other.getMayhemChampion(25)).toMatchObject({ tier: null, unavailable: [] })
+  })
+
+  it('fails with a plain message, without the cause, when nothing could be loaded', async () => {
+    const down = () =>
+      vi.fn().mockRejectedValue(new StatsError('secret detail', { code: 'TIMEOUT' }))
+    const { service } = setup({
+      stats: {
+        opgg: { getBuild: down(), getAugments: down(), getChampionTiers: down() },
+        arammayhem: { getCombos: down() },
+      },
+    })
+    expect(await service.getMayhemChampion(25)).toEqual({
+      ok: false,
+      error: { code: 'TIMEOUT', message: 'Could not reach the stats site.' },
+    })
+    expect(await service.getMayhemTiers()).toMatchObject({
+      ok: false,
+      error: { code: 'TIMEOUT' },
+    })
+  })
+
+  it('rejects a bad champion id without asking anyone', async () => {
+    const { service, stats, gameData } = setup()
+    for (const bad of [0, -3, 1.5, '25', null, undefined, 1e9, { id: 25 }]) {
+      expect(await service.getMayhemChampion(bad)).toMatchObject({
+        ok: false,
+        error: { code: 'INVALID_INPUT' },
+      })
+    }
+    expect(stats.opgg.getBuild).not.toHaveBeenCalled()
+    expect(stats.arammayhem.getCombos).not.toHaveBeenCalled()
+    expect(gameData.augments).not.toHaveBeenCalled()
+  })
+
+  it('returns the tier list', async () => {
+    const { service } = setup()
+    expect(await service.getMayhemTiers()).toEqual({ ok: true, tiers: TIERS })
+  })
+})

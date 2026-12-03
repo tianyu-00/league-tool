@@ -8,8 +8,16 @@
  * @typedef {'item' | 'summoner-spell' | 'rune' | 'rune-style' | 'augment' | 'champion' | 'queue'}
  *   GameDataKind
  * @typedef {'silver' | 'gold' | 'prismatic'} AugmentRarity
- * @typedef {{ name: string, iconPath: string | null, rarity?: AugmentRarity | null }} GameDataEntry
+ * @typedef {{
+ *   name: string,
+ *   iconPath: string | null,
+ *   rarity?: AugmentRarity | null,
+ *   nameId?: string,
+ *   alias?: string,
+ * }} GameDataEntry
  *   rarity: augments only; null for others such as event augments.
+ *   nameId: augments only, the internal name (`ARAM_Quest_SteelYourHeart`).
+ *   alias: champions only, Riot's champion key (`TahmKench`).
  */
 
 const ASSET_PREFIX = '/lol-game-data/assets/'
@@ -89,16 +97,18 @@ export function parseList(kind, json) {
       typeof icon === 'string' && icon.startsWith(ASSET_PREFIX) && !icon.includes('..')
         ? icon
         : null
-    map.set(
-      id,
-      kind === 'augment'
-        ? {
-            name,
-            iconPath,
-            rarity: Object.hasOwn(RARITIES, raw.rarity) ? RARITIES[raw.rarity] : null,
-          }
-        : { name, iconPath },
-    )
+    if (kind === 'augment') {
+      map.set(id, {
+        name,
+        iconPath,
+        rarity: Object.hasOwn(RARITIES, raw.rarity) ? RARITIES[raw.rarity] : null,
+        nameId: typeof raw.augmentNameId === 'string' ? raw.augmentNameId : '',
+      })
+    } else if (kind === 'champion') {
+      map.set(id, { name, iconPath, alias: typeof raw.alias === 'string' ? raw.alias : '' })
+    } else {
+      map.set(id, { name, iconPath })
+    }
   }
   return map
 }
@@ -176,6 +186,40 @@ export function createGameDataService({ lcu }) {
         )
       } catch {
         return {}
+      }
+    },
+
+    /**
+     * Every augment with its internal name, name in the client's language and rarity. Empty when
+     * the list is unavailable.
+     *
+     * @returns {Promise<{ id: number, nameId: string, name: string, rarity: AugmentRarity | null }[]>}
+     */
+    async augments() {
+      try {
+        return [...(await list('augment'))].map(([id, entry]) => ({
+          id,
+          nameId: entry.nameId ?? '',
+          name: entry.name,
+          rarity: entry.rarity ?? null,
+        }))
+      } catch {
+        return []
+      }
+    },
+
+    /**
+     * Every champion with Riot's champion key. Empty when the list is unavailable.
+     *
+     * @returns {Promise<{ id: number, alias: string }[]>}
+     */
+    async champions() {
+      try {
+        return [...(await list('champion'))]
+          .filter(([, entry]) => entry.alias)
+          .map(([id, entry]) => ({ id, alias: /** @type {string} */ (entry.alias) }))
+      } catch {
+        return []
       }
     },
 

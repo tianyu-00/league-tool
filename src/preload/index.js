@@ -73,6 +73,25 @@ const api = {
    */
   getAugmentRarities: () => ipcRenderer.invoke(IPC.GAME_DATA_AUGMENT_RARITIES),
 
+  // ARAM: Mayhem stats. Calls resolve to { ok: true, ... } or { ok: false, error: { code, message } }.
+
+  /**
+   * One champion's Mayhem data. A part that could not be loaded is null and listed in
+   * `unavailable` (`build`, `augments`, `combos`, `tier`), so the others can still be shown.
+   * Augments carry client ids and a rarity; the build is normal ARAM data (Mayhem has none).
+   *
+   * @param {number} championId
+   * @returns {Promise<{ ok: true, championId: number, tier: { tier: number, rank: number } | null, build: object | null, augments: { id: number, tier: number, score: number, pickRate: number, rarity: 'silver' | 'gold' | 'prismatic' | null }[] | null, combos: { id: number, championId: number, augmentIds: number[], tags: string[], url: string | null }[] | null, unavailable: string[] } | { ok: false, error: { code: string, message: string } }>}
+   */
+  getMayhemChampion: (championId) => ipcRenderer.invoke(IPC.MAYHEM_CHAMPION, championId),
+
+  /**
+   * The Mayhem champion tier list, best first.
+   *
+   * @returns {Promise<{ ok: true, tiers: { championId: number, tier: number, rank: number }[] } | { ok: false, error: { code: string, message: string } }>}
+   */
+  getMayhemTiers: () => ipcRenderer.invoke(IPC.MAYHEM_TIERS),
+
   // Replays through the League client. Calls resolve to { ok: true, ... } or { ok: false, error }.
 
   /**

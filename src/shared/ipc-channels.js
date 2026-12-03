@@ -31,6 +31,14 @@ export const IPC = Object.freeze({
   /** invoke() -> { [augmentId]: 'silver' | 'gold' | 'prismatic' } */
   GAME_DATA_AUGMENT_RARITIES: 'game-data:augment-rarities',
   /**
+   * invoke(championId) -> { ok: true, championId, tier, build, augments, combos, unavailable }
+   * | { ok: false, error }. ARAM: Mayhem data for one champion; a part that failed to load is
+   * null and named in `unavailable`.
+   */
+  MAYHEM_CHAMPION: 'mayhem:champion',
+  /** invoke() -> { ok: true, tiers: [{ championId, tier, rank }] } | { ok: false, error } */
+  MAYHEM_TIERS: 'mayhem:tiers',
+  /**
    * invoke({ gameId, gameVersion, gameType, queueId, endedAt }) ->
    * { ok: true, replay: { gameId, state, progress }, block } | { ok: false, error }
    */

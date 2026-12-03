@@ -55,9 +55,11 @@ per-champion augments or builds.
    (so any client language that the site covers works), else by the client's internal name (quest
    augments); Riot champion keys to champion ids. Combos with anything unmatched are dropped and
    counted. Live check: all 645 combos matched on a zh_CN client.
-2. Service and IPC: `getMayhemChampion(championId)` (build, augments, combos) and
+2. [done] Service and IPC: `getMayhemChampion(championId)` (build, augments, combos) and
    `getMayhemTiers()`, validated in main, typed errors as data. Augments are joined with the
-   client's augment list (names, rarity, icons).
+   client's augment list for their rarity (names and icons already reach the renderer by id: the
+   game-data names and `lcu-asset://augment/<id>`). A part that fails to load comes back null and
+   named in `unavailable`; the others still show.
 3. Champ select: detect a Mayhem champ select and the player's current champion from LCU events;
    push it to the renderer.
 4. UI: a Mayhem page with a champion picker, showing the augment tier list (by rarity, icons with

@@ -9,7 +9,9 @@ import { createAssetService } from './asset-service.js'
 import { createClientStateService } from './client-state-service.js'
 import { createConnectionService } from './connection-service.js'
 import { createGameDataService } from './game-data-service.js'
+import { createStatsClient } from '../stats/index.js'
 import { createMatchHistoryService } from './match-history-service.js'
+import { createMayhemService } from './mayhem-service.js'
 import { createPlayerService } from './player-service.js'
 import { createReplayService } from './replay-service.js'
 import { createSettingsService } from './settings-service.js'
@@ -55,6 +57,7 @@ export async function createServices({ userDataDir, openPath }) {
     assets: createAssetService({ lcu, gameData }),
     players,
     matchHistory: createMatchHistoryService({ players, sgp, gameData }),
+    mayhem: createMayhemService({ stats: createStatsClient(), gameData }),
     replays: createReplayService({ lcu, connection: connectionService, openPath }),
   }
 }

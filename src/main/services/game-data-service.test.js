@@ -21,11 +21,18 @@ const STYLES = {
 const AUGMENTS = [
   {
     id: 1019,
+    augmentNameId: 'Eureka',
     nameTRA: ' Eureka ',
     augmentSmallIconPath: '/lol-game-data/assets/ASSETS/UX/Cherry/Augments/Icons/Eureka_small.png',
     rarity: 'kPrismatic',
   },
   { id: 9001, nameTRA: 'Event', rarity: 'kEventChoice' },
+]
+
+const CHAMPIONS = [
+  { id: -1, name: 'None', alias: 'None' },
+  { id: 223, name: '河流之王', alias: 'TahmKench' },
+  { id: 224, name: 'No alias' },
 ]
 
 describe('parseList', () => {
@@ -46,8 +53,14 @@ describe('parseList', () => {
       name: 'Eureka',
       iconPath: '/lol-game-data/assets/ASSETS/UX/Cherry/Augments/Icons/Eureka_small.png',
       rarity: 'prismatic',
+      nameId: 'Eureka',
     })
     expect(parseList('augment', AUGMENTS).get(9001)?.rarity).toBeNull()
+    expect(parseList('champion', CHAMPIONS).get(223)).toEqual({
+      name: '河流之王',
+      iconPath: null,
+      alias: 'TahmKench',
+    })
     expect(parseList('item', { not: 'an array' }).size).toBe(0)
   })
 })
@@ -61,6 +74,22 @@ describe('game data service', () => {
     expect(await gameData.iconPath('item', 424242)).toBeNull()
     expect(lcu.get).toHaveBeenCalledTimes(1)
     expect(lcu.get).toHaveBeenCalledWith('/lol-game-data/assets/v1/items.json')
+  })
+
+  it('lists augments with their internal names and champions with their keys', async () => {
+    const lcu = { get: vi.fn(async (path) => (path.includes('cherry') ? AUGMENTS : CHAMPIONS)) }
+    const gameData = createGameDataService({ lcu })
+    expect(await gameData.augments()).toEqual([
+      { id: 1019, nameId: 'Eureka', name: 'Eureka', rarity: 'prismatic' },
+      { id: 9001, nameId: '', name: 'Event', rarity: null },
+    ])
+    // The placeholder (id -1) and champions without a key are left out.
+    expect(await gameData.champions()).toEqual([{ id: 223, alias: 'TahmKench' }])
+    const offline = createGameDataService({
+      lcu: { get: vi.fn().mockRejectedValue(new Error('x')) },
+    })
+    expect(await offline.augments()).toEqual([])
+    expect(await offline.champions()).toEqual([])
   })
 
   it('retries a list that failed to load, and reloads after reset()', async () => {

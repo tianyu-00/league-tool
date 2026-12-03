@@ -41,6 +41,8 @@ import { buildTimeline } from './post-game-timeline.js'
  * @property {string} puuid  The player's (the timeline is matched to them by it).
  * @property {PostGamePlayer} me
  * @property {{ kills: number, damage: number, gold: number }} team  The player's team in total.
+ * @property {'client' | 'history'} source  Where the numbers came from: the client's end-of-game
+ *   block, or (when the client never got to it) its match history record of the game.
  * @property {PostGameTimeline | null} timeline  Progress over time for the charts; null until it
  *   arrives (a moment after the rest) or when the client has none.
  *
@@ -63,6 +65,15 @@ const ATTEMPTS = 120
 const RETRY_MS = 1500
 // The progress over time can come a little after the end-of-game numbers.
 const TIMELINE_ATTEMPTS = 8
+// The client can get stuck before the post-game screen and never give the numbers. After this
+// many tries (about 45 s) the game's match history record is used instead, tried every few tries.
+const RECORD_AFTER = 30
+const RECORD_EVERY = 4
+const RECORD_FINAL_TRIES = 5
+const RECORD_URI = '/lol-match-history/v1/games'
+const SESSION_URI = '/lol-gameflow/v1/session'
+const RECENT_URI =
+  '/lol-match-history/v1/products/lol/current-summoner/matches?begIndex=0&endIndex=1'
 
 const num = z.number().catch(0)
 const STATS_FIELDS = /** @type {const} */ ([
@@ -190,6 +201,86 @@ export function parsePostGame(raw) {
     team: mates.length
       ? { kills: sum((p) => p.kills), damage: sum((p) => p.damage), gold: sum((p) => p.gold) }
       : { kills: me.kills, damage: me.damage, gold: me.gold },
+    source: 'client',
+    timeline: null,
+  }
+}
+
+const recordPlayerSchema = z.object({
+  participantId: z.number(),
+  teamId: z.number().catch(0),
+  championId: num,
+  spell1Id: num,
+  spell2Id: num,
+  stats: z.record(z.string(), z.unknown()).catch({}),
+})
+const recordSchema = z.object({
+  gameId: z.number(),
+  gameMode: z.string().catch(''),
+  gameType: z.string().catch(''),
+  queueId: num,
+  gameCreation: num,
+  gameDuration: num,
+  participants: z.array(recordPlayerSchema).min(1),
+  participantIdentities: z
+    .array(
+      z.object({
+        participantId: z.number(),
+        player: z.object({ puuid: z.string().catch('') }).catch({ puuid: '' }),
+      }),
+    )
+    .catch([]),
+})
+
+/**
+ * The summary from the client's match history record of the game, for when the end-of-game block
+ * never comes (the client can get stuck before the post-game screen). Same numbers, a few fewer
+ * fields. Null when it is not a record with this player in it.
+ *
+ * @param {unknown} raw  `/lol-match-history/v1/games/{gameId}`
+ * @param {string} myPuuid
+ * @returns {PostGameSummary | null}
+ */
+export function parseGameRecord(raw, myPuuid) {
+  const parsed = recordSchema.safeParse(raw)
+  if (!parsed.success || !myPuuid) return null
+  const game = parsed.data
+  const meId = game.participantIdentities.find((i) => i.player.puuid === myPuuid)?.participantId
+  const meRecord = game.participants.find((p) => p.participantId === meId)
+  if (!meRecord) return null
+  /** @param {z.infer<typeof recordPlayerSchema>} p */
+  const player = (p) => {
+    const s = p.stats
+    return toPlayer({
+      puuid: '',
+      championId: p.championId,
+      level: Number(s.champLevel) || 0,
+      items: [0, 1, 2, 3, 4, 5, 6].map((i) => Number(s[`item${i}`]) || 0),
+      spell1Id: p.spell1Id,
+      spell2Id: p.spell2Id,
+      isLocalPlayer: false,
+      // the record calls these turretKills, the end-of-game block turretTakedowns
+      stats: { ...s, turretTakedowns: s.turretTakedowns ?? s.turretKills },
+    })
+  }
+  const me = player(meRecord)
+  const mates = game.participants.filter((p) => p.teamId === meRecord.teamId).map(player)
+  const sum = (/** @type {(p: PostGamePlayer) => number} */ pick) =>
+    mates.reduce((total, p) => total + pick(p), 0)
+  return {
+    gameId: game.gameId,
+    mode: game.gameMode,
+    queueType: String(game.queueId),
+    gameType: game.gameType,
+    mayhem: game.gameMode === MAYHEM_GAME_MODE,
+    durationSec: game.gameDuration,
+    endedAt: game.gameCreation > 0 ? game.gameCreation + game.gameDuration * 1000 : 0,
+    win: meRecord.stats.win === true,
+    remake: meRecord.stats.gameEndedInEarlySurrender === true,
+    puuid: myPuuid,
+    me,
+    team: { kills: sum((p) => p.kills), damage: sum((p) => p.damage), gold: sum((p) => p.gold) },
+    source: 'history',
     timeline: null,
   }
 }
@@ -260,6 +351,34 @@ export function createPostGameService({
     }
   }
 
+  /** @param {PostGameSummary} summary */
+  async function take(summary) {
+    done = true
+    // The same game again (the app was restarted on the post-game screen): no news.
+    if (state.summary?.gameId === summary.gameId) {
+      set({ status: 'ready' })
+      return
+    }
+    set({ status: 'ready', summary, seq: state.seq + 1 })
+    await loadTimeline(summary)
+  }
+
+  /** The game just played, from the client's match history record; null if not there (yet). */
+  async function fromRecord() {
+    const puuid = clientState.get().summoner?.puuid
+    if (!puuid) return null
+    try {
+      let gameId = (await lcu.get(SESSION_URI).catch(() => null))?.gameData?.gameId
+      if (!Number.isInteger(gameId)) {
+        gameId = (await lcu.get(RECENT_URI))?.games?.games?.[0]?.gameId
+      }
+      if (!Number.isInteger(gameId)) return null
+      return parseGameRecord(await lcu.get(`${RECORD_URI}/${gameId}`), puuid)
+    } catch {
+      return null
+    }
+  }
+
   async function fetchLoop() {
     fetching = true
     handledPhase = clientState.get().phase
@@ -271,16 +390,18 @@ export function createPostGameService({
           .get(EOG_URI)
           .then(parsePostGame)
           .catch(() => null)
-        if (summary) {
-          // The same game again (the app was restarted on the post-game screen): no news.
-          done = true
-          if (state.summary?.gameId === summary.gameId) set({ status: 'ready' })
-          else {
-            set({ status: 'ready', summary, seq: state.seq + 1 })
-            await loadTimeline(summary)
-          }
-          return
+        if (summary) return await take(summary)
+        if (attempt >= RECORD_AFTER && attempt % RECORD_EVERY === 0) {
+          const record = await fromRecord()
+          if (record) return await take(record)
         }
+        await wait(RETRY_MS)
+      }
+      // The client never gave the numbers (stuck, or it moved on): the record of the game, which
+      // can take a few seconds to appear.
+      for (let attempt = 0; attempt < RECORD_FINAL_TRIES && !done; attempt++) {
+        const record = await fromRecord()
+        if (record) return await take(record)
         await wait(RETRY_MS)
       }
       set({ status: state.summary ? 'ready' : 'failed' })

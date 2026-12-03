@@ -30,7 +30,9 @@ Steps:
    field, `damageTakenPerMinDeltas` (10-minute steps), was empty in the one game seen; the totals
    are the tiles. Riot's public match timeline has them but we do not use that API. Come back if a
    matchmade game fills the field, or build a both-teams comparison of the totals.
-5. Live check: the first real game end found the retry too short (fixed, 0.10.1); the real
+5. Live check: the first real game end found the retry too short (fixed, 0.10.1) and the client
+   stuck in `PreEndOfGame` (fallback to the match history record, 0.10.2, checked on the real
+   record); the real
    timeline was checked against the game record. Still to see: the page opening by itself at a real
    EndOfGame and the `loading` state with the fix. Later: a matchmade game (XP, IP, remake, early surrender), both
    teams' table, a history of past games.

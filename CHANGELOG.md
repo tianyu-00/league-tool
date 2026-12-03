@@ -6,6 +6,15 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.10.2] - 2026-12-03
+
+### Fixed
+
+- The post-game summary now works when the League client gets stuck before its post-game screen
+  (it can stay in "pre end of game" and never give the game's numbers). After about 45 seconds
+  of waiting, or when the client moves on without them, the summary is built from the client's
+  match history record of the game instead (the same numbers, checked against a real game).
+
 ## [0.10.1] - 2026-12-03
 
 ### Fixed

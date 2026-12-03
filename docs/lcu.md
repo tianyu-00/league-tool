@@ -176,6 +176,17 @@ minionsKilled, jungleMinionsKilled, currentGold, position } }` and `events` (`CH
   `PreEndOfGame`, then `EndOfGame`; the block answered 404 during the first two. Verified against a
   real 10-player, 20 minute Mayhem game: the timeline's last frame matched the game record exactly
   (gold, kills, deaths, assists), and your team's kills equalled the enemy team's deaths.
+- The client can stay in `PreEndOfGame` and never reach `EndOfGame` (seen 2026-12-03). The game's
+  record is then the only source: `GET /lol-match-history/v1/games/{gameId}` has `gameDuration`,
+  `gameCreation`, `queueId`, `gameMode`, `teams[].win` (`"Win"` / `"Fail"`) and per player
+  `participants[].stats` with `kills`, `deaths`, `assists`, `champLevel`, `totalMinionsKilled`,
+  `neutralMinionsKilled`, `goldEarned`, `totalDamageDealtToChampions`, `totalDamageTaken`,
+  `totalHeal`, `visionScore`, `turretKills` (the end-of-game block says `turretTakedowns`),
+  `largestMultiKill`, `item0` to `item6`, `playerAugment1` to `playerAugment6` and `win` (boolean);
+  `spell1Id`, `spell2Id`, `championId` and `teamId` are on the participant. The `gameId` is in
+  `/lol-gameflow/v1/session` (`gameData.gameId`) during the game and the phases after it, and the
+  newest entry of `/lol-match-history/v1/products/lol/current-summoner/matches` is the last game.
+  Checked against the real stuck game: kills, deaths, assists, gold, items and augments match.
 - Not seen: what a matchmade game adds (XP, IP, mastery), a remake, an early surrender.
   , client 16.23)
 

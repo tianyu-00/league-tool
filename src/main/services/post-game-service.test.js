@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { createPostGameService, parsePostGame } from './post-game-service.js'
+import { createPostGameService, parseGameRecord, parsePostGame } from './post-game-service.js'
 
 // Shaped like a real end-of-game block (a custom ARAM: Mayhem game, see docs/lcu.md), with the
 // names removed and two players on the team.
@@ -60,6 +60,105 @@ const BLOCK = {
   ],
 }
 
+// The client's match history record of a game (docs/lcu.md): the same numbers under other names.
+const recordStats = (over = {}) => ({
+  kills: 10,
+  deaths: 4,
+  assists: 38,
+  champLevel: 21,
+  totalMinionsKilled: 32,
+  neutralMinionsKilled: 0,
+  goldEarned: 18428,
+  totalDamageDealtToChampions: 89729,
+  totalDamageTaken: 24090,
+  totalHeal: 3233,
+  visionScore: 0,
+  turretKills: 3, // the block calls it turretTakedowns
+  largestMultiKill: 1,
+  item0: 4646,
+  item1: 6655,
+  item2: 0,
+  item3: 3020,
+  item4: 0,
+  item5: 0,
+  item6: 220013,
+  playerAugment1: 3081,
+  playerAugment2: 3086,
+  playerAugment3: 0,
+  win: true,
+  ...over,
+})
+const RECORD = {
+  gameId: 8064941064,
+  gameMode: 'KIWI',
+  gameType: 'MATCHED_GAME',
+  queueId: 2400,
+  gameCreation: 1796336436443,
+  gameDuration: 1176,
+  participantIdentities: [
+    { participantId: 1, player: { puuid: 'me' } },
+    { participantId: 2, player: { puuid: 'mate' } },
+    { participantId: 3, player: { puuid: 'foe' } },
+  ],
+  participants: [
+    {
+      participantId: 1,
+      teamId: 200,
+      championId: 22,
+      spell1Id: 32,
+      spell2Id: 4,
+      stats: recordStats(),
+    },
+    {
+      participantId: 2,
+      teamId: 200,
+      championId: 99,
+      spell1Id: 4,
+      spell2Id: 14,
+      stats: recordStats({ kills: 2, goldEarned: 1000, totalDamageDealtToChampions: 500 }),
+    },
+    {
+      participantId: 3,
+      teamId: 100,
+      championId: 1,
+      spell1Id: 4,
+      spell2Id: 14,
+      stats: recordStats({ win: false }),
+    },
+  ],
+}
+
+describe('parseGameRecord', () => {
+  it('reads the same summary from the match history record', () => {
+    expect(parseGameRecord(RECORD, 'me')).toMatchObject({
+      gameId: 8064941064,
+      mayhem: true,
+      source: 'history',
+      durationSec: 1176,
+      endedAt: 1796336436443 + 1176 * 1000,
+      win: true,
+      team: { kills: 12, damage: 90229, gold: 19428 },
+      me: {
+        championId: 22,
+        kills: 10,
+        cs: 32,
+        turrets: 3,
+        items: [4646, 6655, 3020, 220013],
+        spells: [32, 4],
+        augments: [3081, 3086],
+      },
+    })
+  })
+
+  it('takes the result from the player, and is nothing without the player in it', () => {
+    expect(parseGameRecord(RECORD, 'foe')?.win).toBe(false)
+    expect(parseGameRecord(RECORD, 'stranger')).toBeNull()
+    expect(parseGameRecord(RECORD, '')).toBeNull()
+    expect(parseGameRecord({ participants: [] }, 'me')).toBeNull()
+    expect(parseGameRecord(null, 'me')).toBeNull()
+  })
+})
+
 describe('parsePostGame', () => {
   it('reads the player, the result and the team totals', () => {
     const summary = parsePostGame(BLOCK)
@@ -110,7 +209,7 @@ const eogCalls = (t) =>
 
 describe('the post-game service', () => {
   function setup(phase = 'InProgress', wait = async () => {}) {
-    let current = { phase }
+    let current = { phase, summoner: { puuid: 'me' } }
     const listeners = []
     // The end-of-game numbers; the timeline calls get nothing usable unless a test says so.
     const lcu = {
@@ -132,7 +231,7 @@ describe('the post-game service', () => {
       service,
       lcu,
       phase(next) {
-        current = { phase: next }
+        current = { ...current, phase: next }
         for (const fn of listeners) fn(current)
       },
     }
@@ -254,5 +353,47 @@ describe('the post-game service', () => {
     available = true
     t.phase('EndOfGame')
     await vi.waitFor(() => expect(t.service.get().status).toBe('ready'))
+  })
+
+  it('uses the match history record when the client never reaches the post-game screen', async () => {
+    // The client got stuck in PreEndOfGame: the block never comes, the record of the game does.
+    const t = setup()
+    t.lcu.get.mockImplementation(async (uri) => {
+      if (uri === '/lol-gameflow/v1/session') return { gameData: { gameId: 8064941064 } }
+      if (uri === '/lol-match-history/v1/games/8064941064') return RECORD
+      throw new Error('404')
+    })
+    t.phase('WaitingForStats')
+    t.phase('PreEndOfGame')
+    await vi.waitFor(() => expect(t.service.get().status).toBe('ready'))
+    expect(t.service.get()).toMatchObject({ seq: 1, summary: { source: 'history', win: true } })
+    expect(eogCalls(t)).toBeLessThan(60) // it did not wait out every try first
+  })
+
+  it('uses the record when the client leaves the after-game phases without the block', async () => {
+    let t
+    let waits = 0
+    t = setup('InProgress', async () => {
+      if (++waits === 3) t.phase('None') // the player left the screen
+    })
+    t.lcu.get.mockImplementation(async (uri) => {
+      if (
+        uri === '/lol-match-history/v1/products/lol/current-summoner/matches?begIndex=0&endIndex=1'
+      ) {
+        return { games: { games: [{ gameId: 8064941064 }] } }
+      }
+      if (uri === '/lol-match-history/v1/games/8064941064') return RECORD
+      throw new Error('404')
+    })
+    t.phase('PreEndOfGame')
+    await vi.waitFor(() => expect(t.service.get().status).toBe('ready'))
+    expect(t.service.get().summary.source).toBe('history')
+  })
+
+  it('prefers the client’s own block when it comes', async () => {
+    const t = setup()
+    t.phase('EndOfGame')
+    await vi.waitFor(() => expect(t.service.get().status).toBe('ready'))
+    expect(t.service.get().summary.source).toBe('client')
   })
 })

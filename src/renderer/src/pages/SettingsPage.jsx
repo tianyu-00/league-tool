@@ -20,6 +20,7 @@ export default function SettingsPage({ settings, onSave }) {
   const [autoSpells, setAutoSpells] = useState(settings.mayhemAutoSpells)
   const [autoItems, setAutoItems] = useState(settings.mayhemAutoItems)
   const [diversify, setDiversify] = useState(settings.itemSetDiversify)
+  const [chatNote, setChatNote] = useState(settings.mayhemChatNote)
   const [recognise, setRecognise] = useState(settings.augmentRecognition)
   const [flashKey, setFlashKey] = useState(settings.flashKey)
   const version = useAppVersion()
@@ -35,6 +36,7 @@ export default function SettingsPage({ settings, onSave }) {
     autoSpells !== settings.mayhemAutoSpells ||
     autoItems !== settings.mayhemAutoItems ||
     diversify !== settings.itemSetDiversify ||
+    chatNote !== settings.mayhemChatNote ||
     recognise !== settings.augmentRecognition ||
     flashKey !== settings.flashKey
 
@@ -48,6 +50,7 @@ export default function SettingsPage({ settings, onSave }) {
       mayhemAutoSpells: autoSpells,
       mayhemAutoItems: autoItems,
       itemSetDiversify: diversify,
+      mayhemChatNote: chatNote,
       augmentRecognition: recognise,
       flashKey,
     })
@@ -156,6 +159,23 @@ export default function SettingsPage({ settings, onSave }) {
                 className="size-4 accent-accent"
               />
               {diversify ? 'On' : 'Off'}
+            </label>
+          </SettingRow>
+
+          <SettingRow
+            id="mayhem-chat-note"
+            title="Chat note after an item set import"
+            description="After the item set is imported in a champion select, put a short 'celebration' line in the champion select chat. Off by default. Check in a lobby with a friend whether anyone but you can see it before relying on it."
+          >
+            <label className="flex items-center gap-3 text-sm text-fg-muted sm:justify-end">
+              <input
+                id="mayhem-chat-note"
+                type="checkbox"
+                checked={chatNote}
+                onChange={(e) => setChatNote(e.target.checked)}
+                className="size-4 accent-accent"
+              />
+              {chatNote ? 'On' : 'Off'}
             </label>
           </SettingRow>
 

@@ -6,6 +6,16 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-03
+
+### Added
+
+- Chat note after an item set import (Settings > ARAM Mayhem, off by default): once the set is
+  imported in a champion select, the app posts "Item set imported: League Tool - <champion>" to the
+  champion select chat as a `celebration` message. Not yet checked whether anyone but you can see
+  it (needs a lobby with another player), so test before relying on it. Nothing is sent outside a
+  champion select, and a failure never fails the import.
+
 ## [0.6.1] - 2026-12-03
 
 ### Changed

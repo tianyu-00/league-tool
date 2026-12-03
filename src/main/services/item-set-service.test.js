@@ -80,12 +80,25 @@ describe('replaceOwnSet', () => {
 })
 
 describe('importItemSet', () => {
-  function setup({ sets = [theirs('Aram - Thresh')], summoner = { summonerId: 99 } } = {}) {
+  function setup({
+    sets = [theirs('Aram - Thresh')],
+    summoner = { summonerId: 99 },
+    chatNote = false,
+    rooms = [
+      { id: 'club@x.pvp.net', type: 'club' },
+      { id: 'abc123@champ-select.eu1.pvp.net', type: 'championSelect' },
+    ],
+  } = {}) {
     const lcu = {
       get: vi.fn(async (uri) =>
-        uri.includes('current-summoner') ? summoner : { accountId: 1, itemSets: sets },
+        uri.includes('current-summoner')
+          ? summoner
+          : uri === '/lol-chat/v1/conversations'
+            ? rooms
+            : { accountId: 1, itemSets: sets },
       ),
       put: vi.fn(async () => ({})),
+      post: vi.fn(async () => ({})),
     }
     const stats = { opgg: { getBuild: vi.fn(async () => BUILD) } }
     const gameData = { names: vi.fn(async () => ({ 26: 'Zilean' })) }
@@ -96,7 +109,7 @@ describe('importItemSet', () => {
         lcu,
         gameData,
         stats,
-        settings: { get: () => ({ itemSetDiversify: true }) },
+        settings: { get: () => ({ itemSetDiversify: true, mayhemChatNote: chatNote }) },
       }),
     }
   }
@@ -108,6 +121,30 @@ describe('importItemSet', () => {
     expect(uri).toBe('/lol-item-sets/v1/item-sets/99/sets')
     expect(body.accountId).toBe(1)
     expect(body.itemSets.map((s) => s.title)).toEqual(['Aram - Thresh', `${SET_PREFIX}Zilean`])
+  })
+
+  it('says so in the champion select chat when asked, and never otherwise', async () => {
+    const on = setup({ chatNote: true })
+    expect(await on.service.importItemSet(26)).toMatchObject({ ok: true })
+    expect(on.lcu.post).toHaveBeenCalledTimes(1)
+    expect(on.lcu.post).toHaveBeenCalledWith(
+      '/lol-chat/v1/conversations/abc123@champ-select.eu1.pvp.net/messages',
+      { body: `Item set imported: ${SET_PREFIX}Zilean`, type: 'celebration' },
+    )
+
+    const off = setup()
+    await off.service.importItemSet(26)
+    expect(off.lcu.post).not.toHaveBeenCalled()
+
+    const noRoom = setup({ chatNote: true, rooms: [{ id: 'club@x.pvp.net', type: 'club' }] })
+    expect(await noRoom.service.importItemSet(26)).toMatchObject({ ok: true })
+    expect(noRoom.lcu.post).not.toHaveBeenCalled()
+  })
+
+  it('still succeeds when the chat refuses the line', async () => {
+    const t = setup({ chatNote: true })
+    t.lcu.post.mockRejectedValue(new Error('no'))
+    expect(await t.service.importItemSet(26)).toMatchObject({ ok: true })
   })
 
   it('writes nothing when the client’s list cannot be read', async () => {

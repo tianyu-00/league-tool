@@ -17,6 +17,8 @@ import { DEFAULT_UI_SCALE, UI_SCALE_VALUES } from '@shared/ui-scale.js'
  *   build as an item set in the client by itself (again after a swap). Off by default.
  * @property {boolean} itemSetDiversify  Item set import: skip a starting or core option that is the
  *   same items as one already in the set in another order. Off by default.
+ * @property {boolean} mayhemChatNote  After an item set import in a champion select, post a short
+ *   `celebration` line in the champion select chat. Off by default.
  * @property {boolean} augmentRecognition  In an ARAM: Mayhem game, read the augment choice off the
  *   display the game is on (screen capture) to know which augments are offered, and show the in-game
  *   overlay (stats and combos over the cards) for them. Off by default.
@@ -34,6 +36,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   mayhemAutoSpells: false,
   mayhemAutoItems: false,
   itemSetDiversify: false,
+  mayhemChatNote: false,
   augmentRecognition: false,
   flashKey: 'keep',
 })
@@ -53,6 +56,7 @@ const fields = {
   mayhemAutoSpells: z.boolean(),
   mayhemAutoItems: z.boolean(),
   itemSetDiversify: z.boolean(),
+  mayhemChatNote: z.boolean(),
   augmentRecognition: z.boolean(),
   flashKey: z.enum(['keep', 'D', 'F']),
 }

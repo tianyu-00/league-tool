@@ -22,6 +22,7 @@ import { APP_NAME } from '@shared/app-info.js'
 const SUMMONER_URI = '/lol-summoner/v1/current-summoner'
 const HOWLING_ABYSS = 12
 /** The sets this app wrote start with this; every other set belongs to the player. */
+const CHAT_URI = '/lol-chat/v1/conversations'
 export const SET_PREFIX = `${APP_NAME} - `
 
 const fail = (/** @type {string} */ code, /** @type {string} */ message) => ({
@@ -121,13 +122,35 @@ export function replaceOwnSet(existing, set) {
  * of this app's exists at a time and is replaced on each import.
  *
  * @param {{
- *   lcu: Pick<LcuClient, 'get' | 'put'>,
+ *   lcu: Pick<LcuClient, 'get' | 'put' | 'post'>,
  *   gameData: Pick<GameDataService, 'names'>,
  *   stats: Pick<StatsClient, 'opgg'>,
  *   settings: Pick<import('./settings-service.js').SettingsService, 'get'>,
  * }} deps
  */
 export function createItemSetService({ lcu, gameData, stats, settings }) {
+  /**
+   * Puts a line in the champion select chat that the set was imported (when the player asked for
+   * it). Nothing is sent outside a champion select, where there is no such chat; a failure here
+   * never fails the import.
+   *
+   * @param {string} title
+   */
+  async function announce(title) {
+    try {
+      if (!settings.get().mayhemChatNote) return
+      const rooms = await lcu.get(CHAT_URI)
+      const room = Array.isArray(rooms) ? rooms.find((r) => r?.type === 'championSelect') : null
+      if (typeof room?.id !== 'string' || !/^[\w.@-]+$/.test(room.id)) return
+      await lcu.post(`${CHAT_URI}/${room.id}/messages`, {
+        body: `Item set imported: ${title}`,
+        type: 'celebration',
+      })
+    } catch {
+      // the chat is a courtesy
+    }
+  }
+
   // The client replaces the whole list, so two imports must not read and write at the same time.
   /** @type {Promise<unknown>} */
   let queue = Promise.resolve()
@@ -160,6 +183,7 @@ export function createItemSetService({ lcu, gameData, stats, settings }) {
       })
       if (set.blocks.length === 0) return fail('UNAVAILABLE', 'The build has no items.')
       await lcu.put(uri, { ...current, itemSets: replaceOwnSet(current.itemSets, set) })
+      await announce(set.title)
       return { ok: true, title: set.title }
     } catch {
       return fail('FAILED', 'The League client did not accept the item set.')

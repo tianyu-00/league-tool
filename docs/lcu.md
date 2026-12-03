@@ -124,6 +124,11 @@ showIfSummonerSpell, hideIfSummonerSpell }], preferredItemSlots }] }`. `PUT` the
   stale) and writes one file per champion set at
   `<install dir>\Config\Champions\<champion alias>\Recommended\RIOT_ItemSet_<n>.json`. An
   imported "League Tool - ..." set appeared in both within a second of the `PUT`.
+- Chat note (not verified live): `GET /lol-chat/v1/conversations` lists the rooms; the champion
+  select one has `type: 'championSelect'`. `POST /lol-chat/v1/conversations/{id}/messages` with
+  `{ body, type: 'celebration' }` is what the opt-in "chat note" setting sends after an item set
+  import. Whether a `celebration` line is seen only by the sender is still to be checked with a
+  second player in the lobby.
 
 ## Replays (verified 2026-12-02, client 16.23)
 

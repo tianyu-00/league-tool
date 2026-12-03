@@ -67,7 +67,7 @@ export default function GameStatsTable({ game, puuid, champions }) {
                     break between neighbouring teams. */}
                 <span
                   aria-hidden="true"
-                  className={`mx-1.5 mt-1 block h-0.5 rounded-full ${first.win ? 'bg-ok/70' : 'bg-danger/70'}`}
+                  className={`mx-4 mt-1 block h-0.5 rounded-full ${first.win ? 'bg-ok/70' : 'bg-danger/70'}`}
                 />
               </th>
             ))}

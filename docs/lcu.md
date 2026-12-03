@@ -119,6 +119,11 @@ showIfSummonerSpell, hideIfSummonerSpell }], preferredItemSlots }] }`. `PUT` the
   the player's other sets unchanged. Item ids are strings. `associatedMaps: [12]` is Howling
   Abyss. Verified live: a `PUT` with the player's own sets unchanged plus one new set worked and
   the existing sets came back identical; the client keeps the `uid` it is given.
+  On disk (looked at once, read-only; the app never touches these): the client mirrors the list into
+  `<install dir>\Config\ItemSets.json` (same `{ accountId, itemSets }` shape; its `timestamp` is
+  stale) and writes one file per champion set at
+  `<install dir>\Config\Champions\<champion alias>\Recommended\RIOT_ItemSet_<n>.json`. An
+  imported "League Tool - ..." set appeared in both within a second of the `PUT`.
 
 ## Replays (verified 2026-12-02, client 16.23)
 

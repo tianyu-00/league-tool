@@ -39,6 +39,7 @@ Work top to bottom. Details for the active item live in PLAN.md.
 - [x] Auto import build
 - [x] OCR Augment
 - [x] Overlay Augment tier, pick rates and performance for the champion
+- [x] Chat notification upon build import
 
 ## M5 — Features (one at a time, no gameplay automation)
 

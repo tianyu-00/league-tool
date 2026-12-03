@@ -74,8 +74,9 @@ per-champion augments or builds.
    Credit lines "Data: OP.GG" and "Data: arammayhem.com". Checked in the running app with Zilean
    at 900, 1280 and 1700 px: no console errors, no broken images, no horizontal overflow. The
    sidebar item shows a dot during a Mayhem champion select. Following the champion is a tested
-   pure function (`followChampion`); seen live in step 9. Not shown: event augments (no rarity),
-   and the combos' tier and description (not in the open dataset).
+   pure function (`followChampion`); seen live in step 9. Each build group shows the top few and "Show all N" for everything OP.GG lists (the data layer
+   keeps up to 50 per group). Not shown: event augments (no rarity), the combos' tier and
+   description (not in the open dataset), and OP.GG's game-length and patch-trend win rates.
 5. Import summoner spells in champ select: a button, plus an opt-in setting to do it on lock-in.
 6. Import the build as an item set (named after the app, replaced on each import): a button, plus
    an opt-in setting.

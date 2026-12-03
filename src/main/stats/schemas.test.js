@@ -61,9 +61,17 @@ describe('OP.GG build', () => {
     expect(build).not.toHaveProperty('runes')
   })
 
-  it('keeps the five most played options of a group', () => {
-    expect(build.coreItems).toHaveLength(5)
-    expect(build.coreItems.map((o) => o.ids[0])).toEqual([3007, 3006, 3005, 3004, 3003])
+  it('keeps every option of a group, most played first, up to a bound', () => {
+    expect(build.coreItems.map((o) => o.ids[0])).toEqual([3007, 3006, 3005, 3004, 3003, 3002, 3001])
+    const many = {
+      data: {
+        ...RAW_BUILD.data,
+        core_items: Array.from({ length: 60 }, (_, i) => option([4000 + i], 1000 - i, 500)),
+      },
+    }
+    const capped = buildResponseSchema.parse(many).coreItems
+    expect(capped).toHaveLength(50)
+    expect(capped[0].ids[0]).toBe(4000) // the most played are the ones kept
   })
 
   it('rejects a response without a champion, and reads a missing group as empty', () => {

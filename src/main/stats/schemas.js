@@ -39,7 +39,8 @@ const positiveInt = z.number().int().positive()
 // ---------------------------------------------------------------------------------------------
 // OP.GG: builds (normal ARAM data)
 
-const MAX_OPTIONS = 5
+// Every option OP.GG lists (about 30 at most), bounded so an odd response cannot grow without limit.
+const MAX_OPTIONS = 50
 const ABILITY = z.enum(['Q', 'W', 'E', 'R'])
 
 const optionRow = z.object({
@@ -65,7 +66,7 @@ const priorityRow = z.object({
 const winRate = (row) => (row.play > 0 ? Math.min(1, Math.max(0, row.win / row.play)) : null)
 
 /**
- * The most played options first, at most MAX_OPTIONS.
+ * Every played option, the most played first, at most MAX_OPTIONS.
  *
  * @template {{ play: number, win: number, pick_rate: number }} R
  * @param {R[]} list

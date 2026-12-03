@@ -17,8 +17,9 @@ All notable changes to this project are documented here. The format follows
 - ARAM Mayhem page (sidebar): pick a champion to see its augments by rarity (silver, gold,
   prismatic, with rarity borders, OP.GG's tier and pick rate; the top 8 of each, or all), its
   curated combos from arammayhem.com (with their tags and a link), and its build: summoner
-  spells, starting, core, boots and last items, skill order. The build is normal ARAM at Emerald+,
-  because Mayhem has no build data. In a Mayhem champion select the page follows your champion,
+  spells, starting, core, boots and last items, skill order; each group shows the top few with a
+  "Show all" for every option OP.GG lists. The build is normal ARAM at Emerald+, because Mayhem
+  has no build data. In a Mayhem champion select the page follows your champion,
   bench swaps included, and the sidebar item shows a dot. Credits OP.GG and arammayhem.com.
 - The app follows your champion select: whether you are in one, whether it is ARAM: Mayhem, and
   your champion as it changes (bench swaps, trades), via `window.api.getChampSelectState` and

@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import GameIcon from '@/components/GameIcon.jsx'
 import Panel from '@/components/Panel.jsx'
 import { useGameNames } from '@/lib/hooks.js'
@@ -28,8 +29,6 @@ import { percent } from '@/lib/mayhem.js'
 export default function BuildPanel({ build }) {
   const spells = useGameNames('summoner-spell')
   const items = useGameNames('item')
-  const priority = build.skillPriorities[0]
-  const order = build.skillOrders[0]
 
   return (
     <section aria-labelledby="mayhem-build" className="space-y-3">
@@ -43,79 +42,149 @@ export default function BuildPanel({ build }) {
       </div>
 
       <div className="grid gap-4 @3xl:grid-cols-2">
-        <Panel title="Summoner spells">
-          <Options
-            kind="summoner-spell"
-            options={build.summonerSpells.slice(0, 3)}
-            names={spells}
-            size="size-8"
-          />
-        </Panel>
+        <Group title="Summoner spells" total={build.summonerSpells.length} initial={3}>
+          {(count) => (
+            <Options
+              kind="summoner-spell"
+              options={build.summonerSpells.slice(0, count)}
+              names={spells}
+            />
+          )}
+        </Group>
 
-        <Panel title="Skill order">
-          {priority ? (
-            <p className="text-sm text-fg-soft">
-              Max <span className="font-semibold text-fg">{priority.order.join(' > ')}</span>
-              <span className="text-xs text-fg-muted"> · {stats(priority)}</span>
-            </p>
-          ) : null}
-          {order ? (
-            <div className="space-y-1.5">
-              <ol className="flex flex-wrap gap-1" aria-label="Ability to level at each level">
-                {order.order.map((ability, i) => (
-                  <li
-                    key={i}
-                    title={`Level ${i + 1}`}
-                    className={`grid size-6 place-items-center rounded text-[0.6875rem] font-medium ${
-                      ability === 'R' ? 'bg-accent text-on-accent' : 'bg-raised text-fg-soft'
-                    }`}
-                  >
-                    {ability}
+        <Group
+          title="Skill order"
+          total={Math.max(build.skillOrders.length, build.skillPriorities.length)}
+          initial={1}
+        >
+          {(count) => (
+            <SkillOrders
+              priorities={build.skillPriorities.slice(0, count)}
+              orders={build.skillOrders.slice(0, count)}
+            />
+          )}
+        </Group>
+
+        <Group title="Starting items" total={build.starterItems.length} initial={2}>
+          {(count) => (
+            <Options kind="item" options={build.starterItems.slice(0, count)} names={items} />
+          )}
+        </Group>
+
+        <Group title="Core items" total={build.coreItems.length} initial={3}>
+          {(count) => (
+            <Options kind="item" options={build.coreItems.slice(0, count)} names={items} />
+          )}
+        </Group>
+
+        <Group title="Boots" total={build.boots.length} initial={2}>
+          {(count) => <Options kind="item" options={build.boots.slice(0, count)} names={items} />}
+        </Group>
+
+        <Group title="Most picked last items" total={build.lastItems.length} initial={5}>
+          {(count) =>
+            build.lastItems.length === 0 ? (
+              <p className="text-sm text-fg-subtle">No data.</p>
+            ) : (
+              <ul className="flex flex-wrap gap-3">
+                {build.lastItems.slice(0, count).map((option, i) => (
+                  <li key={`${i}-${option.ids.join('-')}`} className="space-y-1 text-center">
+                    <GameIcon
+                      kind="item"
+                      id={option.ids[0]}
+                      title={items[option.ids[0]]}
+                      className="mx-auto size-8"
+                    />
+                    <span className="block text-[0.6875rem] text-fg-muted tabular-nums">
+                      {percent(option.pickRate)}
+                    </span>
                   </li>
                 ))}
-              </ol>
-              <p className="text-xs text-fg-muted">Most played order · {stats(order)}</p>
-            </div>
-          ) : (
-            <p className="text-sm text-fg-subtle">No skill data.</p>
-          )}
-        </Panel>
-
-        <Panel title="Starting items">
-          <Options kind="item" options={build.starterItems.slice(0, 2)} names={items} />
-        </Panel>
-
-        <Panel title="Core items">
-          <Options kind="item" options={build.coreItems.slice(0, 3)} names={items} />
-        </Panel>
-
-        <Panel title="Boots">
-          <Options kind="item" options={build.boots.slice(0, 2)} names={items} />
-        </Panel>
-
-        <Panel title="Most picked last items">
-          {build.lastItems.length === 0 ? (
-            <p className="text-sm text-fg-subtle">No data.</p>
-          ) : (
-            <ul className="flex flex-wrap gap-3">
-              {build.lastItems.map((option) => (
-                <li key={option.ids.join('-')} className="space-y-1 text-center">
-                  <GameIcon
-                    kind="item"
-                    id={option.ids[0]}
-                    title={items[option.ids[0]]}
-                    className="mx-auto size-8"
-                  />
-                  <span className="block text-[0.6875rem] text-fg-muted tabular-nums">
-                    {percent(option.pickRate)}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Panel>
+              </ul>
+            )
+          }
+        </Group>
       </div>
     </section>
+  )
+}
+
+/**
+ * A build card that shows its first `initial` entries, with a "Show all N" toggle when there are
+ * more.
+ *
+ * @param {{
+ *   title: string,
+ *   total: number,
+ *   initial: number,
+ *   children: (count: number) => import('react').ReactNode,
+ * }} props  children: renders the first `count` entries.
+ */
+function Group({ title, total, initial, children }) {
+  const [all, setAll] = useState(false)
+  return (
+    <Panel
+      title={title}
+      note={
+        total > initial && (
+          <button
+            type="button"
+            aria-expanded={all}
+            onClick={() => setAll((value) => !value)}
+            className="rounded text-accent hover:text-accent-hover hover:underline focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+          >
+            {all ? 'Show less' : `Show all ${total}`}
+          </button>
+        )
+      }
+    >
+      {children(all ? total : initial)}
+    </Panel>
+  )
+}
+
+/**
+ * The most played skill order and which ability is maxed first, then, when expanded, the others.
+ *
+ * @param {{ priorities: Skills[], orders: Skills[] }} props
+ */
+function SkillOrders({ priorities, orders }) {
+  if (orders.length === 0 && priorities.length === 0) {
+    return <p className="text-sm text-fg-subtle">No skill data.</p>
+  }
+  return (
+    <div className="space-y-4">
+      {priorities.length > 0 && (
+        <ul className="space-y-1">
+          {priorities.map((priority, i) => (
+            <li key={`${i}-${priority.order.join('')}`} className="text-sm text-fg-soft">
+              Max <span className="font-semibold text-fg">{priority.order.join(' > ')}</span>
+              <span className="text-xs text-fg-muted"> · {stats(priority)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {orders.map((order, n) => (
+        <div key={`${n}-${order.order.join('')}`} className="space-y-1.5">
+          <ol className="flex flex-wrap gap-1" aria-label="Ability to level at each level">
+            {order.order.map((ability, i) => (
+              <li
+                key={i}
+                title={`Level ${i + 1}`}
+                className={`grid size-6 place-items-center rounded text-[0.6875rem] font-medium ${
+                  ability === 'R' ? 'bg-accent text-on-accent' : 'bg-raised text-fg-soft'
+                }`}
+              >
+                {ability}
+              </li>
+            ))}
+          </ol>
+          <p className="text-xs text-fg-muted">
+            {n === 0 ? 'Most played order' : `Order ${n + 1}`} · {stats(order)}
+          </p>
+        </div>
+      ))}
+    </div>
   )
 }
 
@@ -134,8 +203,11 @@ function Options({ kind, options, names, size = 'size-8' }) {
   if (options.length === 0) return <p className="text-sm text-fg-subtle">No data.</p>
   return (
     <ul className="space-y-2">
-      {options.map((option) => (
-        <li key={option.ids.join('-')} className="flex flex-wrap items-center gap-x-3 gap-y-1">
+      {options.map((option, n) => (
+        <li
+          key={`${n}-${option.ids.join('-')}`}
+          className="flex flex-wrap items-center gap-x-3 gap-y-1"
+        >
           <span className="flex gap-1">
             {option.ids.map((id, i) => (
               <GameIcon key={i} kind={kind} id={id} title={names[id]} className={size} />

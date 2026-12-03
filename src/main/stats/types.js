@@ -39,8 +39,8 @@
  */
 
 /**
- * A champion's build from OP.GG's normal ARAM data (Mayhem has no build data), best first by
- * games, at most a handful of options per group. Runes are left out (Mayhem has none).
+ * A champion's build from OP.GG's normal ARAM data (Mayhem has no build data): every option OP.GG
+ * lists, best first by games (at most 50 per group). Runes are left out (Mayhem has none).
  *
  * @typedef {Object} ChampionBuild
  * @property {number} championId

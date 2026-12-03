@@ -27,6 +27,13 @@ export function registerIpc(services) {
     }
   })
 
+  ipcMain.handle(IPC.MATCH_ROSTER_STATE, () => services.matchRoster.get())
+  services.matchRoster.onChange((state) => {
+    for (const win of BrowserWindow.getAllWindows()) {
+      win.webContents.send(IPC.MATCH_ROSTER_CHANGED, state)
+    }
+  })
+
   ipcMain.handle(IPC.POST_GAME_STATE, () => services.postGame.get())
   services.postGame.onChange((state) => {
     for (const win of BrowserWindow.getAllWindows()) {

@@ -125,8 +125,8 @@ export default function SettingsPage({ settings, onSave }) {
 
           <SettingRow
             id="champ-select-auto-open"
-            title="Open the champ select page by itself"
-            description="When a champion select starts, switch to the Champ select page. When off, it is still in the sidebar (with a dot while a champion select is running)."
+            title="Open the current match page by itself"
+            description="When a champion select starts, switch to the Current match page. When off, it is still in the sidebar (with a dot while a champion select is running)."
           >
             <label className="flex items-center gap-3 text-sm text-fg-muted sm:justify-end">
               <input

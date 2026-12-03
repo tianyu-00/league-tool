@@ -60,6 +60,7 @@ export function lastGames(games, puuid, count = 3) {
       queueId: game.queueId,
       endedAt: game.endedAt,
       remake: isRemake(game),
+      participant: me,
       championId: me.championId,
       win: me.win,
       kills: me.kills,

@@ -5,7 +5,7 @@ import TitleBar from '@/components/TitleBar.jsx'
 import { ArrowUpIcon } from '@/components/icons.jsx'
 import { useChampSelect, useClientState, usePostGame, useSettings } from '@/lib/hooks.js'
 import { SELF, initialTabs, tabsReducer } from '@/lib/tabs.js'
-import ChampSelectPage from '@/pages/ChampSelectPage.jsx'
+import CurrentMatchPage from '@/pages/CurrentMatchPage.jsx'
 import MatchHistoryPage from '@/pages/MatchHistoryPage.jsx'
 import MayhemPage from '@/pages/MayhemPage.jsx'
 import PostGamePage from '@/pages/PostGamePage.jsx'
@@ -53,7 +53,7 @@ export default function App() {
       champSelect.active &&
       settings?.champSelectAutoOpen !== false
     ) {
-      setPage('champselect')
+      setPage('match')
     }
     wasInChampSelect.current = champSelect.active
   }, [champSelect.active, settings?.champSelectAutoOpen])
@@ -136,7 +136,7 @@ export default function App() {
           status={status}
           attention={{
             mayhem: champSelect.active && champSelect.mayhem,
-            champselect: champSelect.active,
+            match: champSelect.active,
           }}
         />
         <div className="relative min-w-0 flex-1">
@@ -168,7 +168,7 @@ export default function App() {
               </div>
             ))}
             {page === 'mayhem' && <MayhemPage />}
-            {page === 'champselect' && <ChampSelectPage onOpenPlayer={openPlayer} />}
+            {page === 'match' && <CurrentMatchPage onOpenPlayer={openPlayer} />}
             {page === 'postgame' && <PostGamePage />}
             {page === 'settings' && <SettingsPage settings={settings} onSave={update} />}
           </main>

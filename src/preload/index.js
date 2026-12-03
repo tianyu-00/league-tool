@@ -42,6 +42,25 @@ const api = {
   },
 
   /**
+   * The ten players of the current match, from the champion select until the next one starts:
+   * `{ source, queueId, players }`. A player the client does not name is `kind: 'hidden'` with no
+   * ids.
+   *
+   * @returns {Promise<{ source: 'none' | 'champ-select' | 'game' | 'after', queueId: number | null, players: any[] }>}
+   */
+  getMatchRoster: () => ipcRenderer.invoke(IPC.MATCH_ROSTER_STATE),
+
+  /**
+   * @param {(roster: { source: 'none' | 'champ-select' | 'game' | 'after', queueId: number | null, players: any[] }) => void} callback
+   * @returns {() => void} unsubscribe
+   */
+  onMatchRosterChange(callback) {
+    const listener = (_event, state) => callback(state)
+    ipcRenderer.on(IPC.MATCH_ROSTER_CHANGED, listener)
+    return () => ipcRenderer.removeListener(IPC.MATCH_ROSTER_CHANGED, listener)
+  },
+
+  /**
    * The last game that finished while the app ran (from the client's end-of-game numbers).
    * `status` is `none` before the first one, `loading` while the numbers arrive, `ready` with a
    * `summary`, or `failed`. `seq` rises with every new game.

@@ -38,6 +38,10 @@ export const IPC = Object.freeze({
   CHAMP_SELECT_STATE: 'champ-select:state',
   /** main -> renderer push, same payload as CHAMP_SELECT_STATE */
   CHAMP_SELECT_CHANGED: 'champ-select:changed',
+  /** invoke -> { source, queueId, players } (MatchRoster): the ten players of the current match */
+  MATCH_ROSTER_STATE: 'match-roster:state',
+  /** main -> renderer push, same payload as MATCH_ROSTER_STATE */
+  MATCH_ROSTER_CHANGED: 'match-roster:changed',
   /** invoke -> { status, summary, seq } (PostGameState): the last finished game */
   POST_GAME_STATE: 'post-game:state',
   /** main -> renderer push, same payload as POST_GAME_STATE */

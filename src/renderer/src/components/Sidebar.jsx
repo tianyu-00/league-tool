@@ -3,7 +3,7 @@ import { ChampSelectIcon, HistoryIcon, MayhemIcon, PostGameIcon, SettingsIcon } 
 export const PAGES = [
   { id: 'history', label: 'Match history', Icon: HistoryIcon },
   { id: 'mayhem', label: 'Champion info', Icon: MayhemIcon },
-  { id: 'champselect', label: 'Champ select', Icon: ChampSelectIcon },
+  { id: 'match', label: 'Current match', Icon: ChampSelectIcon },
   { id: 'postgame', label: 'Post-game', Icon: PostGameIcon },
   { id: 'settings', label: 'Settings', Icon: SettingsIcon },
 ]

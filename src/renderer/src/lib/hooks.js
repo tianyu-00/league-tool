@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 /** @typedef {'disconnected' | 'connecting' | 'connected'} ConnectionStatus */
 
@@ -277,6 +277,36 @@ export function useChampSelect() {
   return state
 }
 
+/**
+ * @typedef {Object} MatchRoster
+ * @property {'none' | 'champ-select' | 'game' | 'after'} source
+ * @property {number | null} queueId
+ * @property {import('../../../main/services/post-game-service.js').RosterPlayer[]} players
+ */
+
+/** The ten players of the current match, kept current from main's pushes. */
+export function useMatchRoster() {
+  const [roster, setRoster] = useState(
+    /** @type {MatchRoster} */ ({ source: 'none', queueId: null, players: [] }),
+  )
+  useEffect(() => {
+    let active = true
+    let pushed = false
+    const unsubscribe = window.api.onMatchRosterChange((next) => {
+      pushed = true
+      setRoster(next)
+    })
+    window.api.getMatchRoster().then((current) => {
+      if (active && !pushed) setRoster(current)
+    })
+    return () => {
+      active = false
+      unsubscribe()
+    }
+  }, [])
+  return roster
+}
+
 /** @typedef {{ ok: boolean, ranked: any, games: import('@/components/GameRow.types.js').Game[] | null }} PlayerProfile */
 
 const PROFILE_TTL_MS = 5 * 60_000
@@ -286,17 +316,18 @@ const profileCache = new Map()
 /**
  * A player's rank and last 20 games, one request each through main (which caches and rate limits
  * them). Kept for a few minutes, so reopening the page or a swap does not ask again; a failure is
- * not kept.
+ * not kept. `fresh` asks again (and skips main's cache), e.g. after a game.
  *
  * @param {string} puuid
+ * @param {boolean} [fresh]
  * @returns {Promise<PlayerProfile>}
  */
-function loadProfile(puuid) {
+function loadProfile(puuid, fresh = false) {
   const cached = profileCache.get(puuid)
-  if (cached && Date.now() - cached.at < PROFILE_TTL_MS) return cached.promise
+  if (!fresh && cached && Date.now() - cached.at < PROFILE_TTL_MS) return cached.promise
   const promise = Promise.all([
     window.api.getPlayerRanked(puuid),
-    window.api.getMatchHistory({ puuid, start: 0, count: 20 }),
+    window.api.getMatchHistory({ puuid, start: 0, count: 20, ...(fresh && { fresh: true }) }),
   ]).then(([ranked, history]) => ({
     ok: ranked.ok || history.ok,
     ranked: ranked.ok ? ranked.ranked : null,
@@ -311,26 +342,31 @@ function loadProfile(puuid) {
 
 /**
  * Ranks and recent games of the given players, by puuid, as they arrive (a player not in the
- * result is still loading).
+ * result is still loading). `reload` asks for all of them again, skipping the caches.
  *
  * @param {string[]} puuids
- * @returns {Record<string, PlayerProfile>}
+ * @returns {{ profiles: Record<string, PlayerProfile>, reload: () => void }}
  */
 export function usePlayerProfiles(puuids) {
   const key = puuids.join(',')
   const [profiles, setProfiles] = useState(/** @type {Record<string, PlayerProfile>} */ ({}))
+  const [round, setRound] = useState(0)
+  // Only the round a reload just started asks fresh; a change of players later does not.
+  const askedRound = useRef(0)
   useEffect(() => {
     let active = true
+    const fresh = round !== askedRound.current
+    askedRound.current = round
     for (const puuid of key ? key.split(',') : []) {
-      loadProfile(puuid).then((profile) => {
+      loadProfile(puuid, fresh).then((profile) => {
         if (active) setProfiles((previous) => ({ ...previous, [puuid]: profile }))
       })
     }
     return () => {
       active = false
     }
-  }, [key])
-  return profiles
+  }, [key, round])
+  return { profiles, reload: useCallback(() => setRound((n) => n + 1), []) }
 }
 
 /**

@@ -56,6 +56,29 @@ last 3 games, "often together" highlighting and a link to their history. Players
    puuid, the other team `HIDDEN`; the page opened by itself and stayed. Not seen: the "often
    together" badge on a real roster, and how a player with a private history looks.
 
+## M5: Current match page (decided with the owner, 2026-12-03)
+
+The Champ select page becomes **Current match**: the same ten-player view, but it stays from the
+champion select through the game and after it, until the next champion select starts (kept in
+memory only). Layout from the owner's sketch: a grid of player cards, your team in the top row and
+the other team below, 5 per row when there is room and wrapping to fewer on a narrower window.
+Each card: icon, Riot ID, Solo and Flex rank; an overview of their last 20 games; their last 3
+games in detail (summoner spells, augments if any, runes if any, KDA, items). Rules unchanged: only
+players the client itself shows by name are looked up; hidden players and bots are only marked.
+
+Steps:
+
+1. [done, in-game part pending] `match-roster-service` (main): one roster that follows the match: the champion select players,
+   then the game's players (the client's gameflow session lists both teams during a game; shape to
+   be recorded), then both teams from the finished game (end-of-game block or match history
+   record). Replaced when the next champion select starts. IPC + hook.
+2. [done] Card grid page (`CurrentMatchPage`) with the sketch's content; auto-open stays at champ
+   select start. Checked in the running app with a fake roster built from real teammates: 5 per
+   row, ranks, overviews, last 3 games with spells, items, augments or runes.
+3. In game: record `/lol-gameflow/v1/session` during a game (a watcher is ready, saves to
+   `local/gameflow/`) and add the game's players as a source (the other team, if the client names
+   them). Then a live check across a whole match: champion select, in game, after.
+
 Open items carried over:
 
 - A Log page (the owner wants a dedicated page for it): app events shown in the app, and a log

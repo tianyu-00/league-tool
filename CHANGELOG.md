@@ -6,6 +6,22 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-03
+
+### Changed
+
+- The Champ select page is now **Current match**: the ten players stay on it from the champion
+  select through the game and after it, until the next champion select starts (in memory only; an
+  app restart clears it). Once the game has ended the other team is listed too, as the client names
+  them in the finished game, and their cards fill in. Cards are laid out as in the sketch: your
+  team on top, the other team below, 5 per row when there is room and fewer on a narrower window.
+  Each player the client names has their Solo and Flex rank, an overview of their last 20 games
+  (record, KDA, most played champions, record in this mode) and their last 3 games in detail
+  (champion, result, KDA, summoner spells, items, augments or runes). A Refresh button loads
+  everyone again, and the page asks again 20 and 60 seconds after a game, when the new game is not
+  in everyone's history yet. During the game the list is still the champion select's; the other
+  team's names while it runs are not shown yet.
+
 ## [0.11.0] - 2026-12-03
 
 ### Added

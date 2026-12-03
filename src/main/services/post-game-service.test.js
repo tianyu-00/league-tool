@@ -29,6 +29,8 @@ const stats = (over = {}) => ({
 })
 const me = {
   puuid: 'me',
+  riotIdGameName: 'Me',
+  riotIdTagLine: 'EUW',
   championId: 22,
   level: 13,
   items: [3006, 3032, 3085, 1036, 0, 0, 220013],
@@ -38,6 +40,9 @@ const me = {
 }
 const mate = {
   puuid: 'mate',
+  riotIdGameName: 'Mate',
+  riotIdTagLine: 'EUW',
+  selectedPosition: 'MIDDLE',
   championId: 99,
   level: 12,
   items: [],
@@ -56,7 +61,22 @@ const BLOCK = {
   localPlayer: me,
   teams: [
     { teamId: 100, isWinningTeam: true, players: [{ ...me, isLocalPlayer: true }, mate] },
-    { teamId: 200, isWinningTeam: false, players: [{ ...mate, puuid: 'foe' }] },
+    {
+      teamId: 200,
+      isWinningTeam: false,
+      // the other team: named in the block, a bot, and one with no name
+      players: [
+        {
+          ...mate,
+          puuid: 'foe',
+          riotIdGameName: 'Foe',
+          riotIdTagLine: 'EUW',
+          selectedPosition: '',
+        },
+        { ...mate, puuid: 'bot', riotIdGameName: '', riotIdTagLine: '', botPlayer: true },
+        { ...mate, puuid: '', riotIdGameName: '', riotIdTagLine: '' },
+      ],
+    },
   ],
 }
 
@@ -96,9 +116,9 @@ const RECORD = {
   gameCreation: 1796336436443,
   gameDuration: 1176,
   participantIdentities: [
-    { participantId: 1, player: { puuid: 'me' } },
-    { participantId: 2, player: { puuid: 'mate' } },
-    { participantId: 3, player: { puuid: 'foe' } },
+    { participantId: 1, player: { puuid: 'me', gameName: 'Me', tagLine: 'EUW' } },
+    { participantId: 2, player: { puuid: 'mate', gameName: 'Mate', tagLine: 'EUW' } },
+    { participantId: 3, player: { puuid: 'foe', gameName: '', tagLine: '' } },
   ],
   participants: [
     {
@@ -150,6 +170,16 @@ describe('parseGameRecord', () => {
     })
   })
 
+  it('lists both teams from the record too, with hidden players unnamed', () => {
+    const { players } = parseGameRecord(RECORD, 'me')
+    expect(players.map((p) => [p.team, p.kind, p.isMe, p.gameName])).toEqual([
+      ['mine', 'player', true, 'Me'],
+      ['mine', 'player', false, 'Mate'],
+      ['theirs', 'hidden', false, null],
+    ])
+    expect(players[2]).toMatchObject({ puuid: null, championId: 1 })
+  })
+
   it('takes the result from the player, and is nothing without the player in it', () => {
     expect(parseGameRecord(RECORD, 'foe')?.win).toBe(false)
     expect(parseGameRecord(RECORD, 'stranger')).toBeNull()
@@ -178,6 +208,21 @@ describe('parsePostGame', () => {
         augments: [1077, 1038, 1328], // empty augment slots dropped
       },
     })
+  })
+
+  it('lists the ten players of both teams, naming only those the client names', () => {
+    const { players } = parsePostGame(BLOCK)
+    expect(players.map((p) => [p.team, p.kind, p.isMe, p.gameName])).toEqual([
+      ['mine', 'player', true, 'Me'],
+      ['mine', 'player', false, 'Mate'],
+      ['theirs', 'player', false, 'Foe'],
+      ['theirs', 'bot', false, null],
+      ['theirs', 'hidden', false, null],
+    ])
+    // a bot or hidden player carries no ids at all
+    expect(players[3]).toMatchObject({ puuid: null, tagLine: null })
+    expect(players[4]).toMatchObject({ puuid: null, gameName: null })
+    expect(players[1]).toMatchObject({ puuid: 'mate', position: 'MIDDLE' })
   })
 
   it('reports a loss from the team the player is on, not the first team', () => {

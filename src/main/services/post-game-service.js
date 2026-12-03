@@ -8,6 +8,21 @@ import { buildTimeline } from './post-game-timeline.js'
 /** @typedef {import('./post-game-timeline.js').PostGameTimeline} PostGameTimeline */
 
 /**
+ * One of the ten players, as the current match page lists them.
+ *
+ * @typedef {Object} RosterPlayer
+ * @property {'mine' | 'theirs'} team
+ * @property {'player' | 'bot' | 'hidden'} kind  `player`: the client names them (`puuid`,
+ *   `gameName`, `tagLine` set). `bot`: a bot. `hidden`: no name given; nothing is kept or looked up.
+ * @property {boolean} isMe
+ * @property {number | null} championId
+ * @property {string | null} position
+ * @property {string | null} puuid
+ * @property {string | null} gameName
+ * @property {string | null} tagLine
+ */
+
+/**
  * One player's line of the summary.
  *
  * @typedef {Object} PostGamePlayer
@@ -41,6 +56,7 @@ import { buildTimeline } from './post-game-timeline.js'
  * @property {string} puuid  The player's (the timeline is matched to them by it).
  * @property {PostGamePlayer} me
  * @property {{ kills: number, damage: number, gold: number }} team  The player's team in total.
+ * @property {RosterPlayer[]} players  Everyone in the game, both teams, as the client names them.
  * @property {'client' | 'history'} source  Where the numbers came from: the client's end-of-game
  *   block, or (when the client never got to it) its match history record of the game.
  * @property {PostGameTimeline | null} timeline  Progress over time for the charts; null until it
@@ -101,6 +117,10 @@ const statsSchema = z.object(Object.fromEntries(STATS_FIELDS.map((key) => [key, 
 
 const playerSchema = z.object({
   puuid: z.string().catch(''),
+  riotIdGameName: z.string().catch(''),
+  riotIdTagLine: z.string().catch(''),
+  botPlayer: z.boolean().catch(false),
+  selectedPosition: z.string().catch(''),
   championId: num,
   level: num,
   items: z.array(z.number()).catch([]),
@@ -167,6 +187,26 @@ function toPlayer(player) {
 }
 
 /**
+ * @param {z.infer<typeof playerSchema>} p
+ * @param {'mine' | 'theirs'} team
+ * @param {string} myPuuid
+ * @returns {RosterPlayer}
+ */
+function toRosterPlayer(p, team, myPuuid) {
+  const named = p.puuid !== '' && p.riotIdGameName !== '' && p.riotIdTagLine !== ''
+  return {
+    team,
+    kind: p.botPlayer ? 'bot' : named ? 'player' : 'hidden',
+    isMe: p.isLocalPlayer || (p.puuid !== '' && p.puuid === myPuuid),
+    championId: p.championId > 0 ? p.championId : null,
+    position: p.selectedPosition || null,
+    puuid: named && !p.botPlayer ? p.puuid : null,
+    gameName: named && !p.botPlayer ? p.riotIdGameName : null,
+    tagLine: named && !p.botPlayer ? p.riotIdTagLine : null,
+  }
+}
+
+/**
  * The summary for the client's end-of-game block. Null when it is not a finished game of this
  * player's (missing game id or local player).
  *
@@ -201,6 +241,11 @@ export function parsePostGame(raw) {
     team: mates.length
       ? { kills: sum((p) => p.kills), damage: sum((p) => p.damage), gold: sum((p) => p.gold) }
       : { kills: me.kills, damage: me.damage, gold: me.gold },
+    players: block.teams.flatMap((t) =>
+      t.players.map((p) =>
+        toRosterPlayer(p, t === team ? 'mine' : 'theirs', block.localPlayer.puuid),
+      ),
+    ),
     source: 'client',
     timeline: null,
   }
@@ -226,7 +271,13 @@ const recordSchema = z.object({
     .array(
       z.object({
         participantId: z.number(),
-        player: z.object({ puuid: z.string().catch('') }).catch({ puuid: '' }),
+        player: z
+          .object({
+            puuid: z.string().catch(''),
+            gameName: z.string().catch(''),
+            tagLine: z.string().catch(''),
+          })
+          .catch({ puuid: '', gameName: '', tagLine: '' }),
       }),
     )
     .catch([]),
@@ -280,6 +331,22 @@ export function parseGameRecord(raw, myPuuid) {
     puuid: myPuuid,
     me,
     team: { kills: sum((p) => p.kills), damage: sum((p) => p.damage), gold: sum((p) => p.gold) },
+    players: game.participants.map((p) => {
+      const who = game.participantIdentities.find(
+        (i) => i.participantId === p.participantId,
+      )?.player
+      const named = !!who && who.puuid !== '' && who.gameName !== '' && who.tagLine !== ''
+      return /** @type {RosterPlayer} */ ({
+        team: p.teamId === meRecord.teamId ? 'mine' : 'theirs',
+        kind: named ? 'player' : 'hidden',
+        isMe: p.participantId === meId,
+        championId: p.championId > 0 ? p.championId : null,
+        position: null,
+        puuid: named ? who?.puuid : null,
+        gameName: named ? who?.gameName : null,
+        tagLine: named ? who?.tagLine : null,
+      })
+    }),
     source: 'history',
     timeline: null,
   }

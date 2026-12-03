@@ -30,6 +30,7 @@ export const IPC = Object.freeze({
   GAME_DATA_NAMES: 'game-data:names',
   /** invoke() -> { [augmentId]: 'silver' | 'gold' | 'prismatic' } */
   GAME_DATA_AUGMENT_RARITIES: 'game-data:augment-rarities',
+  GAME_DATA_CHAMPION_ALIASES: 'game-data:champion-aliases',
   /**
    * invoke -> { active, queueId, mayhem, championId, phase } (ChampSelectState): the champion
    * select the player is in, and whether it is an ARAM: Mayhem one.

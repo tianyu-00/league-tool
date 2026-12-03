@@ -47,6 +47,7 @@ export function registerIpc(services) {
   ipcMain.handle(IPC.MATCH_HISTORY, (_event, request) => history.getMatchHistory(request))
   ipcMain.handle(IPC.GAME_DATA_NAMES, (_event, kind) => history.getNames(kind))
   ipcMain.handle(IPC.GAME_DATA_AUGMENT_RARITIES, () => history.getAugmentRarities())
+  ipcMain.handle(IPC.GAME_DATA_CHAMPION_ALIASES, () => history.getChampionAliases())
 
   // ARAM: Mayhem stats; input is validated in the service.
   const mayhem = services.mayhem

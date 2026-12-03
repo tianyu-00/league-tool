@@ -335,3 +335,28 @@ export function useAppVersion() {
   }, [])
   return version
 }
+
+/** @type {Promise<Record<number, string>> | null} */
+let aliasesCache = null
+
+/**
+ * Each champion's English key by id (empty until loaded), for searching champions in any client
+ * language.
+ *
+ * @returns {Record<number, string>}
+ */
+export function useChampionAliases() {
+  const [aliases, setAliases] = useState(/** @type {Record<number, string>} */ ({}))
+  useEffect(() => {
+    let active = true
+    aliasesCache ??= window.api.getChampionAliases()
+    aliasesCache.then((result) => {
+      if (Object.keys(result).length === 0) aliasesCache = null
+      if (active) setAliases(result)
+    })
+    return () => {
+      active = false
+    }
+  }, [])
+  return aliases
+}

@@ -135,6 +135,17 @@ export function createMatchHistoryService({ players, sgp, gameData }) {
     getAugmentRarities() {
       return gameData.augmentRarities()
     },
+
+    /**
+     * Each champion's English key (`MissFortune`), by id, so champions can be found by it whatever
+     * the client's language.
+     *
+     * @returns {Promise<Record<number, string>>}
+     */
+    async getChampionAliases() {
+      const champions = await gameData.champions()
+      return Object.fromEntries(champions.map(({ id, alias }) => [id, alias]))
+    },
   }
 }
 

@@ -92,6 +92,13 @@ const api = {
    */
   getAugmentRarities: () => ipcRenderer.invoke(IPC.GAME_DATA_AUGMENT_RARITIES),
 
+  /**
+   * Each champion's English key by id (`MissFortune`), for searching in any client language.
+   *
+   * @returns {Promise<Record<number, string>>}
+   */
+  getChampionAliases: () => ipcRenderer.invoke(IPC.GAME_DATA_CHAMPION_ALIASES),
+
   // ARAM: Mayhem stats. Calls resolve to { ok: true, ... } or { ok: false, error: { code, message } }.
 
   /**

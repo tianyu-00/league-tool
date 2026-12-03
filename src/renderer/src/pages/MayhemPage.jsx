@@ -1,14 +1,18 @@
 import { useState } from 'react'
+import ChampionPicker from '@/components/ChampionPicker.jsx'
 import ExternalLink from '@/components/ExternalLink.jsx'
 import GameIcon from '@/components/GameIcon.jsx'
 import AugmentColumns from '@/components/mayhem/AugmentColumns.jsx'
 import BuildPanel from '@/components/mayhem/BuildPanel.jsx'
 import ComboList from '@/components/mayhem/ComboList.jsx'
-import { useChampSelect, useGameNames, useMayhemChampion, useMayhemTiers } from '@/lib/hooks.js'
+import {
+  useChampSelect,
+  useChampionAliases,
+  useGameNames,
+  useMayhemChampion,
+  useMayhemTiers,
+} from '@/lib/hooks.js'
 import { followChampion } from '@/lib/mayhem.js'
-
-const CONTROL =
-  'h-9 w-full rounded-md border border-line-strong bg-raised px-3 text-sm text-fg focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none'
 
 /**
  * ARAM: Mayhem: pick a champion to see its augments by rarity, curated combos, build and skill
@@ -17,6 +21,7 @@ const CONTROL =
  */
 export default function MayhemPage() {
   const champions = useGameNames('champion')
+  const aliases = useChampionAliases()
   const tiers = useMayhemTiers()
   const champSelect = useChampSelect()
   const following = champSelect.active && champSelect.mayhem ? champSelect.championId : null
@@ -96,19 +101,14 @@ export default function MayhemPage() {
               <label htmlFor="mayhem-champion" className="mb-1 block text-xs text-fg-subtle">
                 Champion
               </label>
-              <select
+              <ChampionPicker
                 id="mayhem-champion"
-                value={selected ?? ''}
-                onChange={(e) => setSelected(e.target.value === '' ? null : Number(e.target.value))}
-                className={CONTROL}
-              >
-                <option value="">Pick a champion…</option>
-                {options.map((id) => (
-                  <option key={id} value={id}>
-                    {champions[id]}
-                  </option>
-                ))}
-              </select>
+                ids={options}
+                names={champions}
+                aliases={aliases}
+                value={selected}
+                onChange={setSelected}
+              />
             </div>
             {data?.ok && data.tier && (
               <p className="pb-2 text-sm text-fg-muted">

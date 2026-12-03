@@ -104,3 +104,28 @@ export function sortCombos(combos) {
 /** 0.0512 -> "5.1%" */
 export const percent = (/** @type {number | null} */ rate) =>
   rate === null ? '–' : `${(rate * 100).toFixed(1)}%`
+
+/**
+ * The champions that match what the player typed, by name in the client's language or the English
+ * key, ignoring case and spaces. Names that start with the text come first, then the rest, each
+ * in the order given. An empty text matches everyone.
+ *
+ * @param {number[]} ids  In the order to list them.
+ * @param {Record<number, string>} names
+ * @param {Record<number, string>} aliases
+ * @param {string} query
+ * @returns {number[]}
+ */
+export function searchChampions(ids, names, aliases, query) {
+  const squash = (/** @type {string} */ text) => text.toLowerCase().replace(/[\s'’.&-]/g, '')
+  const wanted = squash(query)
+  if (!wanted) return ids
+  const starts = []
+  const contains = []
+  for (const id of ids) {
+    const forms = [squash(names[id] ?? ''), squash(aliases[id] ?? '')]
+    if (forms.some((form) => form.startsWith(wanted))) starts.push(id)
+    else if (forms.some((form) => form.includes(wanted))) contains.push(id)
+  }
+  return [...starts, ...contains]
+}

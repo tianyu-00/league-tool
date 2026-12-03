@@ -27,6 +27,8 @@ All notable changes to this project are documented here. The format follows
   starting and core options (with their pick rate), then every boot and every last item by pick
   rate. "Varied item set blocks" (Settings, off by default) skips an option that is the same items as
   a block above it in another order, so 1-2-3 is followed by 1-2-4 rather than 3-2-1.
+- The ARAM Mayhem champion picker is a search box: type part of a name in the client's language
+  or the English name ("zil", "miss fort"), use the arrow keys and Enter or click to pick.
 - ARAM Mayhem page (sidebar): pick a champion to see its augments by rarity (silver, gold,
   prismatic, with rarity borders, OP.GG's tier and pick rate; the top 8 of each, or all), its
   curated combos from arammayhem.com (with their tags and a link), and its build: summoner

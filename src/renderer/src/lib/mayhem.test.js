@@ -5,6 +5,7 @@ import {
   followChampion,
   groupAugments,
   percent,
+  searchChampions,
   sortCombos,
 } from './mayhem.js'
 
@@ -94,5 +95,26 @@ describe('labels', () => {
   it('formats rates', () => {
     expect(percent(0.0512)).toBe('5.1%')
     expect(percent(null)).toBe('–')
+  })
+})
+
+describe('searchChampions', () => {
+  const names = { 1: '安妮', 2: '艾希', 3: '厄运小姐', 4: '卡兹克' }
+  const aliases = { 1: 'Annie', 2: 'Ashe', 3: 'MissFortune', 4: 'Khazix' }
+  const ids = [1, 2, 3, 4]
+
+  it('finds a champion by its name or its English key, in any case, with or without spaces', () => {
+    expect(searchChampions(ids, names, aliases, '')).toEqual(ids)
+    expect(searchChampions(ids, names, aliases, '厄运')).toEqual([3])
+    expect(searchChampions(ids, names, aliases, 'miss fortune')).toEqual([3])
+    expect(searchChampions(ids, names, aliases, "KHA'ZIX")).toEqual([4])
+    expect(searchChampions(ids, names, aliases, 'zzz')).toEqual([])
+  })
+
+  it('lists names that start with the text before names that only contain it', () => {
+    const more = { ...aliases, 5: 'Nami', 6: 'Annie' }
+    const all = { ...names, 5: 'Nami', 6: 'Annie' }
+    // Annie comes first in the list but only contains "n"; Nami starts with it.
+    expect(searchChampions([6, 5], all, more, 'n')).toEqual([5, 6])
   })
 })

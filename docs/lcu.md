@@ -90,7 +90,9 @@ How the local League client API (LCU) behaves, as verified against a live Window
   `Delete` at the end, after the gameflow phase has already moved to `GameStart` and
   `InProgress`. The `Delete` payload is a blank session (`queueId: 0`, empty `timer.phase`), not
   `null`, so treat the event type, not the payload, as the end. A custom Mayhem game's session has
-  `queueId: 3270`.
+  `queueId: 3270`. A bench swap is one `Update`: the player's `myTeam[].championId` becomes the
+  bench champion's and `benchChampions` gets the old one (8 swaps in 30 s, all delivered in
+  order). `trades` stayed empty (trades with teammates not tried).
 - Live Client Data API (`https://127.0.0.1:2999/liveclientdata/allgamedata`, Riot's in-game API,
   self-signed TLS): 404 for the first seconds of loading, then `{ activePlayer, allPlayers, events,
 gameData }`. `gameData.gameMode` is `"KIWI"` in Mayhem. It has no augment data at all (no fields

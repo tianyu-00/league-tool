@@ -66,7 +66,8 @@ per-champion augments or builds.
    works in the app. Live (custom Mayhem game, real service on the real websocket): session
    `Create`/`Update`/`Delete` events arrive, the state follows `BAN_PICK` → `FINALIZATION` →
    `GAME_STARTING`, the champion appears, `queueId` is 3270, and the state ends via the phase
-   safety net before the late `Delete`. A bench swap or trade was not seen live.
+   safety net before the late `Delete`. Bench swaps were seen live (8 in 30 s, each one session `Update` the state
+   followed exactly). A trade with a teammate was not.
 4. UI: a Mayhem page with a champion picker, showing the augment tier list (by rarity, icons with
    rarity borders, tier and pick rate), the champion's combos (augments, tag, link to the combo on
    arammayhem.com), build, spells and skill order; follows the champion during champ select.

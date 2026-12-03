@@ -33,6 +33,7 @@ src/main/            Electron main process
   ipc.js             IPC handlers; delegate to services only
   lcu/               LCU client: lockfile, REST, websocket, event parsing
   sgp/               SGP client: auth/tokens, region->server map, cache, rate limit, zod schemas
+  stats/             third-party stats (OP.GG, arammayhem.com): client, cache, zod schemas
   services/          service layer combining LCU + SGP; the only API IPC handlers use
   settings/          settings file: zod schema, defaults, validated updates, atomic writes
 src/preload/         contextBridge API exposed as `window.api`
@@ -53,6 +54,12 @@ Path aliases: `@shared` -> `src/shared` (all targets), `@` -> `src/renderer/src`
 - Security: `contextIsolation: true`, `sandbox: true`, `nodeIntegration: false`. Expose narrow
   functions from preload, never `ipcRenderer` or Node APIs. Add channel names to `src/shared/ipc-channels.js`.
 - Do not build anything that automates gameplay or gives an unfair in-game advantage (Riot's rules).
+  Never read or write the game's memory or files or inject into the game process; screen capture
+  of the League window and a separate overlay window are fine. No augment win rates (tiers, scores
+  and pick rates only).
+- Third-party stats (OP.GG, arammayhem.com) live in `src/main/stats` and follow the SGP rules: zod
+  at the boundary, normalised shapes, cache and rate limiter, graceful failure; credit the source
+  where its data is shown.
 - Colours: use the palette roles defined in `@theme` in `src/renderer/src/index.css` (`bg-surface`,
   `text-fg-muted`, `border-line`, `bg-accent`, …), never Tailwind colour families like `slate-800`.
 - Prettier: no semicolons, single quotes, width 100. Use JSDoc for shapes of LCU/SGP data.

@@ -1,7 +1,65 @@
-# Current plan: none
+# Current plan: ARAM Mayhem (before M5)
 
-M4 (match history) is complete and released as 0.5.0. The next milestone is M5 in TODO.md; write
-its plan here when starting it.
+Goal: for ARAM: Mayhem games, show the chosen champion's recommended augments (tier list by
+rarity), build, summoner spells and skill order; import the spells and build into the client on
+request; and during a game, recognise the offered augments from the screen and show their tier and
+pick rate in an overlay.
+
+Rules for this milestone:
+
+- Never read or write the game's memory or files, and never inject into the game process. Screen
+  capture of the League window and a separate overlay window are fine.
+- No gameplay automation: imports happen in champ select, on a click (or an opt-in setting).
+- No augment win rates anywhere (arammayhem.com reports that Riot asks developers not to publish
+  them). Tiers, scores and pick rates only.
+- Third-party stats follow the SGP rules: their own module, zod at the boundary, normalised shapes,
+  cache and rate limiter, graceful failure. Credit the source wherever its data is shown.
+
+## Data sources (checked 2026-12-03)
+
+OP.GG's backend, `https://lol-api-champion.op.gg` (no key, no published terms or rate limits):
+
+- Builds, spells, skill order: `/api/global/champions/aram/{championId}/none?tier=emerald_plus`
+  (normal ARAM; Mayhem has no build route). Ignore runes. Global at Emerald+ keeps the sample large
+  (Ashe: ~1.5k games on EUW alone at Emerald+, far more globally).
+- Mayhem augments per champion: `/api/contents/stats/champions/{championId}/aram-augments`: all
+  ~221 augments with `tier` (0 = best … 5), `performance` (0–100) and `popular` (pick rate %).
+  Ids are the client's Mayhem augment ids (1000+ in `cherry-augments.json`).
+- Mayhem champion tiers: `/api/contents/tiers?type=aram_mayhem` (`champion_id`, `tier`, `rank`).
+- Not used: `/champions/aram_mayhem/{id}/augments` (Arena ids mixed in, win rates) and
+  `aram_mayhem_classic` (a variant queue).
+
+arammayhem.com (backup / later): open dataset under CC BY 4.0 at `/data/v1/` (champion and augment
+pick rates, curated combos; no per-champion augments or builds) and a read-only MCP endpoint with
+builds and skill orders (no data licence; meant for AI assistants).
+
+## Steps
+
+0. Discovery: write the findings above into `docs/stats-sources.md` with real response samples;
+   check on the live client: Mayhem queue id(s) in champ select (`/lol-champ-select/v1/session`,
+   gameflow), setting summoner spells (`PATCH /lol-champ-select/v1/session/my-selection`), item
+   sets (`/lol-item-sets/v1/item-sets/{summonerId}/sets`), and what the Live Client Data API
+   (`https://127.0.0.1:2999`) reports in a Mayhem game.
+1. `src/main/stats/`: OP.GG client (fetch with timeout, zod schemas, normalised JSDoc shapes),
+   cache per champion for a few hours, rate limiter. Normalised: build (spells, starting, core,
+   boots, last items, skill order, each with pick rate and games), augments (client id, tier,
+   score, pick rate), champion tiers. Tests with trimmed real fixtures.
+2. Service and IPC: `getMayhemChampion(championId)` and `getMayhemTiers()`, validated in main,
+   typed errors as data. Augments are joined with the client's augment list (names, rarity, icons).
+3. Champ select: detect a Mayhem champ select and the player's current champion from LCU events;
+   push it to the renderer.
+4. UI: a Mayhem page with a champion picker, showing the augment tier list (by rarity, icons with
+   rarity borders, tier and pick rate), build, spells and skill order; follows the champion during
+   champ select. Credit line "Data: OP.GG".
+5. Import summoner spells in champ select: a button, plus an opt-in setting to do it on lock-in.
+6. Import the build as an item set (named after the app, replaced on each import): a button, plus
+   an opt-in setting.
+7. Augment recognition: capture the League window while an augment choice is on screen and match
+   the three offered augments (OCR on names in the client language, or icon matching; decide after
+   a prototype on real screenshots). Runs only during Mayhem games.
+8. Overlay: a transparent, click-through, always-on-top window over the League window showing each
+   offered augment's tier and pick rate; a setting to turn it off.
+9. Live check in real Mayhem games: champ select view, both imports, recognition and overlay.
 
 ## Decision: names in the client's language
 
@@ -19,3 +77,9 @@ labels stay English.
 - Replays: the client keeps a deleted replay as watchable; the app works around it (see
   `docs/lcu.md`). Watching a replay and the download progress bar were not seen live.
 - Optional: faster reconnect backoff (M1 saw 7–15 s).
+
+## Done when
+
+- Tests pass, lint and format are clean, `npm run build` works.
+- Step 0 findings documented; live check (step 9) done in real Mayhem games.
+- TODO.md boxes for this section checked, CHANGELOG bumped to 0.6.0, this file cleared.

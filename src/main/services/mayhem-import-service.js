@@ -25,20 +25,33 @@ const fail = (/** @type {string} */ code, /** @type {string} */ message) => ({
 })
 
 /**
- * Which key each spell goes on. A recommendation is a pair without a key order, so Flash stays on
- * the key the player already has it on (F, the second slot, when they do not have it); moving it
- * would be an unpleasant surprise in a game. Other pairs keep the order given.
+ * Which key each spell goes on. A recommendation is a pair without a key order. Flash goes where
+ * the player asked (`D`: the first slot, `F`: the second) or, with `keep`, stays on the key they
+ * already have it on (F when they do not have it); moving it by surprise would be unpleasant in
+ * a game. Another spell takes the other key. A pair without Flash keeps the player's own order
+ * when they already have both spells, else the order given.
  *
  * @param {[number, number]} pair
  * @param {{ spell1Id?: number, spell2Id?: number } | null} current  The player's spells now.
+ * @param {'keep' | 'D' | 'F'} [flashKey]
  * @returns {{ spell1Id: number, spell2Id: number }}
  */
-export function placeSpells([a, b], current) {
-  if (a !== FLASH && b !== FLASH) return { spell1Id: a, spell2Id: b }
+export function placeSpells([a, b], current, flashKey = 'keep') {
+  if (a !== FLASH && b !== FLASH) {
+    const has =
+      current?.spell1Id !== undefined &&
+      current.spell2Id !== undefined &&
+      [current.spell1Id, current.spell2Id].sort().join() === [a, b].sort().join()
+    return has
+      ? {
+          spell1Id: /** @type {number} */ (current?.spell1Id),
+          spell2Id: /** @type {number} */ (current?.spell2Id),
+        }
+      : { spell1Id: a, spell2Id: b }
+  }
   const other = a === FLASH ? b : a
-  return current?.spell1Id === FLASH
-    ? { spell1Id: FLASH, spell2Id: other }
-    : { spell1Id: other, spell2Id: FLASH }
+  const onFirst = flashKey === 'D' || (flashKey === 'keep' && current?.spell1Id === FLASH)
+  return onFirst ? { spell1Id: FLASH, spell2Id: other } : { spell1Id: other, spell2Id: FLASH }
 }
 
 /**
@@ -90,13 +103,9 @@ export function createMayhemImportService({
     }
     try {
       const current = await lcu.get(MY_SELECTION).catch(() => null)
-      const next = placeSpells(pair, current)
-      if (
-        current &&
-        [current.spell1Id, current.spell2Id].sort().join() ===
-          [next.spell1Id, next.spell2Id].sort().join()
-      ) {
-        return { ok: true, changed: false } // already these two
+      const next = placeSpells(pair, current, settings.get().flashKey)
+      if (current?.spell1Id === next.spell1Id && current.spell2Id === next.spell2Id) {
+        return { ok: true, changed: false } // already exactly this, on these keys
       }
       await lcu.patch(MY_SELECTION, next)
       return { ok: true, changed: true }

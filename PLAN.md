@@ -81,7 +81,8 @@ per-champion augments or builds.
    page (shown only in a Mayhem champion select), plus an opt-in setting (off by default) that
    sets the most played pair by itself, once per champion, again after a swap. Only spells the
    client allows in Mayhem are offered or sent (Exhaust is not: normal ARAM data recommends it),
-   Flash stays on the key it is on, and nothing is sent after `GAME_STARTING`. Checked: unit
+   Flash goes on the key chosen in Settings (D, F, or by default wherever the player has it), and
+   nothing is sent after `GAME_STARTING`. Checked: unit
    tests (mutation-checked), IPC refusals and the setting in the running app. Live (custom Mayhem game, setting on): the
    `PATCH` changed the spells about a second after the champion was assigned and after each of
    two swaps, each time to the most played Mayhem-allowed pair (for one champion that skipped an

@@ -50,7 +50,12 @@ describe('settings store', () => {
   it('saves an update and loads it back in a fresh store', async () => {
     const store = createSettingsStore({ filePath })
     await store.load()
-    await store.update({ regionOverride: 'EUW', sidebarCollapsed: true, mayhemAutoSpells: true })
+    await store.update({
+      regionOverride: 'EUW',
+      sidebarCollapsed: true,
+      mayhemAutoSpells: true,
+      flashKey: 'D',
+    })
 
     const reloaded = await createSettingsStore({ filePath }).load()
     expect(reloaded).toEqual({
@@ -59,9 +64,11 @@ describe('settings store', () => {
       sidebarCollapsed: true,
       uiScale: 1.15,
       mayhemAutoSpells: true,
+      flashKey: 'D',
     })
     // Changing the spells by themselves is an opt-in: off until the player turns it on.
     expect(DEFAULT_SETTINGS.mayhemAutoSpells).toBe(false)
+    expect(DEFAULT_SETTINGS.flashKey).toBe('keep')
   })
 
   it('keeps both of two concurrent updates', async () => {
@@ -81,6 +88,7 @@ describe('settings store', () => {
     ['unknown region', { regionOverride: 'MOON' }],
     ['unknown interface size', { uiScale: 3 }],
     ['non-boolean auto spells', { mayhemAutoSpells: 'yes' }],
+    ['unknown flash key', { flashKey: 'Q' }],
     ['non-object', 'EUW'],
   ])('rejects a patch with %s and leaves settings unchanged', async (_, patch) => {
     const store = createSettingsStore({ filePath })

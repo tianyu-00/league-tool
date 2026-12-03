@@ -18,7 +18,8 @@ All notable changes to this project are documented here. The format follows
   a "Use" button, and a setting (Settings > ARAM Mayhem, off by default) sets the most played
   pair by itself for your champion, again after a swap. Only spells Mayhem allows are offered or
   sent (the build data is normal ARAM and can recommend Exhaust, which Mayhem does not have), and
-  Flash stays on the key it is on.
+  Flash goes on the key you choose (Settings > ARAM Mayhem > Flash key: D, F, or by default the
+  key you already have it on).
 - ARAM Mayhem page (sidebar): pick a champion to see its augments by rarity (silver, gold,
   prismatic, with rarity borders, OP.GG's tier and pick rate; the top 8 of each, or all), its
   curated combos from arammayhem.com (with their tags and a link), and its build: summoner

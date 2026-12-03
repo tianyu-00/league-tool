@@ -105,8 +105,9 @@ gameData }`. `gameData.gameMode` is `"KIWI"` in Mayhem. It has no augment data a
   `KIWI`. Each spell also has a `summonerLevel` to unlock it (Barrier 4, Clarity 6, Flash 7,
   Mark 6, Cleanse 9, Ignite 9), so a low-level account can be refused a spell.
 - Spell slots: `spell1Id` is the first key (D), `spell2Id` the second (F). OP.GG lists a pair in
-  id order (`[4, 6]`), with no key order, so the app keeps Flash on the key the player already
-  has it on, F by default (the recorded session had Mark on D, Flash on F). `GET
+  id order (`[4, 6]`), with no key order, so the app puts Flash on the key chosen in Settings (D,
+  F, or by default the key the player already has it on, F if they do not: the recorded session
+  had Mark on D, Flash on F). `GET
 /lol-champ-select/v1/session/my-selection` gives the current pair. The `PATCH` to the same URL
   with `{ spell1Id, spell2Id }` works (seen live, custom Mayhem game): the spells changed within
   about a second of the champion being assigned or swapped, with Flash staying on F each time.

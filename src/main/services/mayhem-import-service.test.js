@@ -27,6 +27,7 @@ const flush = () => new Promise((resolve) => setTimeout(resolve, 0))
 function setup({
   state = OUTSIDE,
   auto = false,
+  flashKey = 'keep',
   current = { spell1Id: 32, spell2Id: FLASH },
 } = {}) {
   let champState = state
@@ -48,7 +49,7 @@ function setup({
     gameData: { spellsForMode: vi.fn(async () => MAYHEM_SPELLS) },
     stats,
     settings: {
-      get: () => ({ mayhemAutoSpells: enabled }),
+      get: () => ({ mayhemAutoSpells: enabled, flashKey }),
       onChange: (fn) => (settingsListeners.push(fn), () => {}),
     },
     log,
@@ -84,7 +85,23 @@ describe('placeSpells', () => {
     })
   })
 
-  it('leaves a pair without Flash in the order given', () => {
+  it('puts Flash on the key the player chose, wherever it is now', () => {
+    const onF = { spell1Id: GHOST, spell2Id: FLASH }
+    const onD = { spell1Id: FLASH, spell2Id: GHOST }
+    expect(placeSpells([FLASH, HEAL], onF, 'D')).toEqual({ spell1Id: FLASH, spell2Id: HEAL })
+    expect(placeSpells([FLASH, HEAL], onD, 'F')).toEqual({ spell1Id: HEAL, spell2Id: FLASH })
+    expect(placeSpells([HEAL, FLASH], null, 'D')).toEqual({ spell1Id: FLASH, spell2Id: HEAL })
+    expect(placeSpells([HEAL, FLASH], null, 'F')).toEqual({ spell1Id: HEAL, spell2Id: FLASH })
+  })
+
+  it('leaves a pair without Flash in the order given, or the player’s own if they have both', () => {
+    expect(placeSpells([13, 14], { spell1Id: 14, spell2Id: 13 }, 'D')).toEqual({
+      spell1Id: 14,
+      spell2Id: 13,
+    })
+  })
+
+  it('leaves a pair without Flash in the order given when they do not have both', () => {
     expect(placeSpells([13, 14], { spell1Id: 32, spell2Id: FLASH })).toEqual({
       spell1Id: 13,
       spell2Id: 14,
@@ -102,7 +119,21 @@ describe('setting the spells with the button', () => {
     })
   })
 
-  it('does nothing when the player already has those two spells, in either order', async () => {
+  it('moves Flash to the chosen key even when the player already has the two spells', async () => {
+    const swapped = { spell1Id: GHOST, spell2Id: FLASH } // Flash on F, they want it on D
+    const { service, lcu } = setup({ state: IN_MAYHEM, current: swapped, flashKey: 'D' })
+    expect(await service.applySpells(FLASH, GHOST)).toEqual({ ok: true, changed: true })
+    expect(lcu.patch).toHaveBeenCalledWith('/lol-champ-select/v1/session/my-selection', {
+      spell1Id: FLASH,
+      spell2Id: GHOST,
+    })
+    // Already how they want it: nothing to send.
+    const settled = setup({ state: IN_MAYHEM, current: swapped, flashKey: 'F' })
+    expect(await settled.service.applySpells(FLASH, GHOST)).toEqual({ ok: true, changed: false })
+    expect(settled.lcu.patch).not.toHaveBeenCalled()
+  })
+
+  it('does nothing when the player already has those two spells on the right keys', async () => {
     const { service, lcu } = setup({
       state: IN_MAYHEM,
       current: { spell1Id: FLASH, spell2Id: GHOST },

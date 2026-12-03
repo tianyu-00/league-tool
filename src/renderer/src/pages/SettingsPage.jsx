@@ -18,6 +18,7 @@ export default function SettingsPage({ settings, onSave }) {
   const [installDir, setInstallDir] = useState(settings.installDir ?? '')
   const [uiScale, setUiScale] = useState(settings.uiScale)
   const [autoSpells, setAutoSpells] = useState(settings.mayhemAutoSpells)
+  const [flashKey, setFlashKey] = useState(settings.flashKey)
   const version = useAppVersion()
   const { status: sgp, check } = useSgpStatus()
   const [saving, setSaving] = useState(false)
@@ -28,7 +29,8 @@ export default function SettingsPage({ settings, onSave }) {
   const dirty =
     installDir.trim() !== (settings.installDir ?? '') ||
     uiScale !== settings.uiScale ||
-    autoSpells !== settings.mayhemAutoSpells
+    autoSpells !== settings.mayhemAutoSpells ||
+    flashKey !== settings.flashKey
 
   async function handleSubmit(event) {
     event.preventDefault()
@@ -38,6 +40,7 @@ export default function SettingsPage({ settings, onSave }) {
       installDir: installDir.trim() || null,
       uiScale,
       mayhemAutoSpells: autoSpells,
+      flashKey,
     })
     setSaving(false)
     setResult(next)
@@ -111,6 +114,23 @@ export default function SettingsPage({ settings, onSave }) {
               />
               {autoSpells ? 'On' : 'Off'}
             </label>
+          </SettingRow>
+
+          <SettingRow
+            id="flash-key"
+            title="Flash key"
+            description="Which key Flash goes on when the app sets your spells, from the Use buttons or automatically. D is the first spell slot and F the second; if you rebind those keys in League, the slots stay the same."
+          >
+            <select
+              id="flash-key"
+              value={flashKey}
+              onChange={(e) => setFlashKey(/** @type {'keep' | 'D' | 'F'} */ (e.target.value))}
+              className={CONTROL}
+            >
+              <option value="keep">Keep my current key</option>
+              <option value="D">D (first slot)</option>
+              <option value="F">F (second slot)</option>
+            </select>
           </SettingRow>
         </SettingsGroup>
 

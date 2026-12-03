@@ -6,6 +6,15 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.10.1] - 2026-12-03
+
+### Fixed
+
+- The post-game summary never loaded after a real game: the client only has the numbers once the
+  post-game screen (EndOfGame) is reached, which comes after "waiting for stats" and can take a
+  minute or more, and the app gave up after about 30 seconds and stayed on "failed". It now keeps
+  asking for about three minutes and tries again at each new after-game phase.
+
 ## [0.10.0] - 2026-12-03
 
 ### Added

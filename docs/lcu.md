@@ -140,8 +140,10 @@ showIfSummonerSpell, hideIfSummonerSpell }], preferredItemSlots }] }`. `PUT` the
   `tagLine` or `summonerId`. The other team: `"HIDDEN"`, empty `puuid` and names, `championId: 0`
   until the game starts. (`isHumanoid` was false for the player and true for the bots.)
 - The app looks up only entries that are `VISIBLE` with a `puuid`, `gameName` and `tagLine`; the
-  obfuscated ids are never used. Human teammates in a matchmade game were not seen yet (expected to
-  look like the local player).
+  obfuscated ids are never used. Matchmade Mayhem (queue 2400, 2026-12-03): the five players on the
+  player's team were all `VISIBLE` with `puuid`, `gameName` and `tagLine` from the first session
+  event; the other five were `HIDDEN` with nothing. After a dodge and requeue the player's team had
+  `cellId`s 5 to 9 (team 2), so `myTeam` is not always cells 0 to 4.
 
 ## End of game (verified 2026-12-03, custom ARAM: Mayhem game, client 16.23)
 
@@ -170,6 +172,10 @@ minionsKilled, jungleMinionsKilled, currentGold, position } }` and `events` (`CH
   There is no damage per minute. `GET /lol-match-history/v1/games/{gameId}` gives
   `participants[].teamId` and `participantIdentities[].player.puuid`, to tell which participant is
   you and who is on which team. Only a solo custom game (one participant) was seen.
+- Phases at the end of a real matchmade game (2026-12-03, after a `Reconnect`): `WaitingForStats`,
+  `PreEndOfGame`, then `EndOfGame`; the block answered 404 during the first two. Verified against a
+  real 10-player, 20 minute Mayhem game: the timeline's last frame matched the game record exactly
+  (gold, kills, deaths, assists), and your team's kills equalled the enemy team's deaths.
 - Not seen: what a matchmade game adds (XP, IP, mastery), a remake, an early surrender.
   , client 16.23)
 

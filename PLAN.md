@@ -30,8 +30,9 @@ Steps:
    field, `damageTakenPerMinDeltas` (10-minute steps), was empty in the one game seen; the totals
    are the tiles. Riot's public match timeline has them but we do not use that API. Come back if a
    matchmade game fills the field, or build a both-teams comparison of the totals.
-5. Live check: the auto-open and the `loading` state were not seen on a real game end with the app
-   running (only the data was). Later: a matchmade game (XP, IP, remake, early surrender), both
+5. Live check: the first real game end found the retry too short (fixed, 0.10.1); the real
+   timeline was checked against the game record. Still to see: the page opening by itself at a real
+   EndOfGame and the `loading` state with the fix. Later: a matchmade game (XP, IP, remake, early surrender), both
    teams' table, a history of past games.
 
 ## M5: Champ select information view (started 2026-12-03)
@@ -49,9 +50,9 @@ last 3 games, "often together" highlighting and a link to their history. Players
    kept 5 minutes), `lib/champ-select.js` (mode record, last games, "often together" groups),
    sidebar item with a dot, auto-open with a setting. Checked in the running app with a fake
    roster built from real recent teammates (rows, ranks, records, hidden team, no overflow).
-4. Live check: human teammates in a real champion select (names, ranks, the "often together"
-   note, auto-open). Not seen yet. The match history of players who keep it private shows as "not
-   available".
+4. [mostly done] Live check (real matchmade Mayhem): human teammates came as `VISIBLE` with name and
+   puuid, the other team `HIDDEN`; the page opened by itself and stayed. Not seen: the "often
+   together" badge on a real roster, and how a player with a private history looks.
 
 Open items carried over:
 

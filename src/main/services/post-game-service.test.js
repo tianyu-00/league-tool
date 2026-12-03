@@ -218,4 +218,41 @@ describe('the post-game service', () => {
     expect(t.service.get().summary.timeline.metrics.gold.me).toEqual([500, 900])
     expect(t.lcu.get).toHaveBeenCalledWith('/lol-match-history/v1/game-timelines/8064857825')
   })
+
+  it('keeps asking through WaitingForStats and PreEndOfGame until the numbers come at EndOfGame', async () => {
+    // A real game: the block only exists at EndOfGame, long after the first phases began (once
+    // the app gave up after 20 tries and stayed "failed").
+    let available = false
+    let t
+    let waits = 0
+    t = setup('InProgress', async () => {
+      waits++
+      if (waits === 40) t.phase('PreEndOfGame')
+      if (waits === 60) {
+        t.phase('EndOfGame')
+        available = true
+      }
+    })
+    t.lcu.get.mockImplementation(async (uri) => {
+      if (uri.startsWith('/lol-end-of-game') && available) return BLOCK
+      throw new Error('404')
+    })
+    t.phase('WaitingForStats')
+    await vi.waitFor(() => expect(t.service.get().status).toBe('ready'))
+    expect(waits).toBeGreaterThan(40)
+  })
+
+  it('tries again at a later phase when the first loop ended without numbers', async () => {
+    const t = setup('InProgress')
+    let available = false
+    t.lcu.get.mockImplementation(async (uri) => {
+      if (uri.startsWith('/lol-end-of-game') && available) return BLOCK
+      throw new Error('404')
+    })
+    t.phase('WaitingForStats')
+    await vi.waitFor(() => expect(t.service.get().status).toBe('failed'))
+    available = true
+    t.phase('EndOfGame')
+    await vi.waitFor(() => expect(t.service.get().status).toBe('ready'))
+  })
 })

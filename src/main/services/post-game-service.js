@@ -57,7 +57,9 @@ const TIMELINE_URI = '/lol-match-history/v1/game-timelines'
 const GAME_URI = '/lol-match-history/v1/games'
 // The numbers show up once the phase is EndOfGame; before it the client answers 404.
 const AFTER_GAME_PHASES = new Set(['PreEndOfGame', 'WaitingForStats', 'EndOfGame'])
-const ATTEMPTS = 20
+// The numbers only come at EndOfGame, after WaitingForStats and PreEndOfGame, which can take a
+// while (and a reconnect first): about three minutes of asking in all.
+const ATTEMPTS = 120
 const RETRY_MS = 1500
 // The progress over time can come a little after the end-of-game numbers.
 const TIMELINE_ATTEMPTS = 8
@@ -222,9 +224,13 @@ export function createPostGameService({
     emitter.emit('change', state)
   }
 
-  // One fetch per time the client is in the after-game phases (they follow each other).
+  // A fetch loop runs while the client is in the after-game phases. A phase it has not tried yet
+  // (EndOfGame after PreEndOfGame) starts a new one when the last has ended.
   let fetching = false
-  let handled = false
+  /** @type {string | null} */
+  let handledPhase = null
+  // The numbers were taken; the rest of the after-game phases need no more asking.
+  let done = false
 
   /**
    * The charts' data, best effort: the page already has the rest, so a failure only leaves the
@@ -256,7 +262,7 @@ export function createPostGameService({
 
   async function fetchLoop() {
     fetching = true
-    handled = true
+    handledPhase = clientState.get().phase
     set({ status: 'loading' })
     try {
       for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
@@ -267,6 +273,7 @@ export function createPostGameService({
           .catch(() => null)
         if (summary) {
           // The same game again (the app was restarted on the post-game screen): no news.
+          done = true
           if (state.summary?.gameId === summary.gameId) set({ status: 'ready' })
           else {
             set({ status: 'ready', summary, seq: state.seq + 1 })
@@ -286,10 +293,11 @@ export function createPostGameService({
   function evaluate() {
     const phase = clientState.get().phase
     if (!phase || !AFTER_GAME_PHASES.has(phase)) {
-      handled = false
+      handledPhase = null
+      done = false
       return
     }
-    if (!fetching && !handled) void fetchLoop()
+    if (!fetching && !done && handledPhase !== phase) void fetchLoop()
   }
   clientState.onChange(evaluate)
   evaluate()

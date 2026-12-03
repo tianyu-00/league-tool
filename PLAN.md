@@ -58,6 +58,11 @@ last 3 games, "often together" highlighting and a link to their history. Players
 
 Open items carried over:
 
+- A Log page (the owner wants a dedicated page for it): app events shown in the app, and a log
+  file so an installed copy keeps them. First events to record: the after-game phases the client
+  goes through, the fallback to the match history record being used (and for which game), and
+  which source a post-game summary came from. Today only "no end-of-game numbers" is logged, to
+  the console.
 - Packaging: `asarUnpack` for the text recogniser is set, but check the packaged app reads augments.
 - Augment offers of 1 or 2 cards were never seen and are ignored.
 - Starting the app mid-game has no champion, so the overlay shows nothing.

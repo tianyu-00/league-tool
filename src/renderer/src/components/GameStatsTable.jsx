@@ -37,7 +37,18 @@ export default function GameStatsTable({ game, puuid, champions }) {
 
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[44rem] text-xs tabular-nums">
+      {/* Fixed layout: every player column gets the same width, so teams line up evenly. The
+          minimum width keeps each column wide enough for six-digit numbers (Arena has 16). */}
+      <table
+        className="w-full table-fixed text-xs tabular-nums"
+        style={{ minWidth: `${10 + players.length * 3.5}rem` }}
+      >
+        <colgroup>
+          <col className="w-40" />
+          {players.map((p, i) => (
+            <col key={p.puuid || i} />
+          ))}
+        </colgroup>
         <thead>
           <tr>
             <th className="w-40" />

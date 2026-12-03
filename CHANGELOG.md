@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- ARAM Mayhem data layer (`src/main/stats`, no UI yet): OP.GG builds (normal ARAM at Emerald+),
+  per-champion Mayhem augment tiers and Mayhem champion tiers, and arammayhem.com's curated combos
+  matched to the client's augment and champion ids. Cached for 6 hours, rate limited, validated
+  with zod; no augment win rates.
+
 ### Fixed
 
 - The history sidebar could lose part of a scroll when the page resized at the same moment, and

@@ -1,0 +1,90 @@
+/** @typedef {import('./types.js').ArammayhemCombo} ArammayhemCombo */
+/** @typedef {import('./types.js').MayhemCombo} MayhemCombo */
+
+/**
+ * The client's own lists, as the game-data service reads them.
+ *
+ * @typedef {Object} Catalogue
+ * @property {{ id: number, nameId: string, name: string }[]} augments  Mayhem augments only (ids
+ *   1000+): the client id, the internal name (`ARAM_Quest_SteelYourHeart`) and the name in the
+ *   client's language.
+ * @property {{ id: number, alias: string }[]} champions  `alias` is Riot's champion key
+ *   (`TahmKench`).
+ */
+
+/** Case, spacing and punctuation never decide a match. */
+const normalise = (/** @type {string} */ text) =>
+  text
+    .toLowerCase()
+    .normalize('NFKC')
+    .replace(/[^\p{L}\p{N}]+/gu, '')
+
+/**
+ * Match arammayhem.com combos to the client's champion and augment ids.
+ *
+ * An augment matches by name when one of the site's names (it has seven languages) equals the
+ * client's name for exactly one augment, whatever language the client uses; failing that, by the
+ * client's internal name, which is the site's slug (`quest_steel_your_heart`) for quest augments
+ * whose displayed names differ. A combo with any champion or augment that does not match is
+ * dropped (the client may not have it yet, or no longer), and counted.
+ *
+ * @param {ArammayhemCombo[]} combos
+ * @param {Catalogue} catalogue
+ * @returns {{ combos: MayhemCombo[], dropped: number }}
+ */
+export function mapCombos(combos, catalogue) {
+  /** @type {Map<string, number[]>} */
+  const byName = new Map()
+  /** @type {Map<string, number[]>} */
+  const byNameId = new Map()
+  /** @param {Map<string, number[]>} map @param {string} key @param {number} id */
+  const add = (map, key, id) => {
+    if (!key) return
+    const ids = map.get(key)
+    if (!ids) map.set(key, [id])
+    else if (!ids.includes(id)) ids.push(id)
+  }
+  for (const augment of catalogue.augments) {
+    add(byName, normalise(augment.name), augment.id)
+    add(byNameId, normalise(augment.nameId.replace(/^ARAM_/i, '')), augment.id)
+  }
+  const champions = new Map(catalogue.champions.map((c) => [normalise(c.alias), c.id]))
+
+  /** @type {Map<string, number | null>} */
+  const resolved = new Map()
+  /** @param {{ slug: string, names: Record<string, string> }} augment */
+  function resolve(augment) {
+    const known = resolved.get(augment.slug)
+    if (known !== undefined) return known
+    const named = new Set(
+      Object.values(augment.names).flatMap((name) => byName.get(normalise(name)) ?? []),
+    )
+    let id = named.size === 1 ? [...named][0] : null
+    if (id === null) {
+      const internal = byNameId.get(normalise(augment.slug))
+      if (internal?.length === 1) id = internal[0]
+    }
+    resolved.set(augment.slug, id)
+    return id
+  }
+
+  /** @type {MayhemCombo[]} */
+  const mapped = []
+  let dropped = 0
+  for (const combo of combos) {
+    const championId = champions.get(normalise(combo.championKey))
+    const augmentIds = combo.augments.map(resolve)
+    if (championId === undefined || augmentIds.some((id) => id === null)) {
+      dropped++
+      continue
+    }
+    mapped.push({
+      id: combo.id,
+      championId,
+      augmentIds: /** @type {number[]} */ (augmentIds),
+      tags: combo.tags,
+      url: combo.url,
+    })
+  }
+  return { combos: mapped, dropped }
+}

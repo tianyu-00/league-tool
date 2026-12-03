@@ -46,13 +46,15 @@ per-champion augments or builds.
    gameflow), setting summoner spells (`PATCH /lol-champ-select/v1/session/my-selection`), item
    sets (`/lol-item-sets/v1/item-sets/{summonerId}/sets`), and what the Live Client Data API
    (`https://127.0.0.1:2999`) reports in a Mayhem game.
-1. `src/main/stats/`: OP.GG client (fetch with timeout, zod schemas, normalised JSDoc shapes),
+1. [done] `src/main/stats/`: OP.GG client (fetch with timeout, zod schemas, normalised JSDoc shapes),
    cache per champion for a few hours, rate limiter. Normalised: build (spells, starting, core,
    boots, last items, skill order, each with pick rate and games), augments (client id, tier,
    score, pick rate), champion tiers. Tests with trimmed real fixtures.
-   Also the arammayhem.com combos: fetch `combos.json` (cached per data release), map slugs to the
-   client's augment ids by name (English from Community Dragon, or the dataset's names in the
-   client's locale), Riot champion keys to champion ids. Test that every combo augment maps.
+   Also the arammayhem.com combos: fetch `combos.json` (cached 6 hours), and `mapCombos` matches
+   them to the client: an augment by any of the site's seven names equal to the client's name
+   (so any client language that the site covers works), else by the client's internal name (quest
+   augments); Riot champion keys to champion ids. Combos with anything unmatched are dropped and
+   counted. Live check: all 645 combos matched on a zh_CN client.
 2. Service and IPC: `getMayhemChampion(championId)` (build, augments, combos) and
    `getMayhemTiers()`, validated in main, typed errors as data. Augments are joined with the
    client's augment list (names, rarity, icons).

@@ -1,0 +1,148 @@
+import { describe, expect, it } from 'vitest'
+import {
+  augmentsResponseSchema,
+  buildResponseSchema,
+  combosResponseSchema,
+  tiersResponseSchema,
+} from './schemas.js'
+
+// Shapes as the live sites serve them (docs/stats-sources.md), trimmed; counts and ids from
+// Ashe on patch 26.23 where known.
+const SKILL = ['Q', 'W', 'E', 'W', 'W', 'R', 'W', 'Q', 'W', 'Q', 'R', 'Q', 'Q', 'E', 'E']
+const option = (ids, play, win) => ({ ids, play, win, pick_rate: 0.1 })
+
+const RAW_BUILD = {
+  data: {
+    summary: {
+      id: 22,
+      is_rotation: false,
+      average_stats: { play: 128287, win_rate: 0.521027, pick_rate: 0.124909 },
+    },
+    summoner_spells: [
+      { ids: [4, 7], win: 9491, play: 18118, pick_rate: 0.1485 },
+      { ids: [4, 6], win: 35351, play: 66905, pick_rate: 0.5483 },
+      { ids: [4, 0], win: 0, play: 5, pick_rate: 0 }, // not a spell id: row skipped
+    ],
+    starter_items: [{ ids: [1038, 2003, 2003], play: 40099, win: 21951, pick_rate: 0.3271 }],
+    core_items: [3, 5, 1, 7, 2, 6, 4].map((n) => option([3000 + n], n * 100, n * 50)),
+    mythic_items: [],
+    boots: [{ ids: [3006], play: 83557, win: 45593, pick_rate: 0.7568 }],
+    last_items: [{ ids: [3085], play: 62952, win: 34865, pick_rate: 0.5121 }],
+    rune_pages: [{ id: 8008, play: 64552 }],
+    runes: [{ id: 8008, play: 56475 }],
+    skill_masteries: [{ ids: ['W', 'Q', 'E'], play: 65601, win: 35346, pick_rate: 0.7063 }],
+    skills: [
+      { order: SKILL, play: 31679, win: 17377, pick_rate: 0.3411 },
+      { order: ['Q', 'W', 'E'], play: 9999, win: 1, pick_rate: 0.9 }, // not 15 levels: skipped
+    ],
+  },
+}
+
+describe('OP.GG build', () => {
+  const build = buildResponseSchema.parse(RAW_BUILD)
+
+  it('is normalised: best first, win rates computed, bad rows skipped, runes left out', () => {
+    expect(build.championId).toBe(22)
+    expect(build.games).toBe(128287)
+    expect(build.summonerSpells.map((s) => s.ids)).toEqual([
+      [4, 6],
+      [4, 7],
+    ])
+    expect(build.summonerSpells[0]).toEqual({
+      ids: [4, 6],
+      games: 66905,
+      pickRate: 0.5483,
+      winRate: 35351 / 66905,
+    })
+    expect(build.skillOrders).toEqual([
+      { order: SKILL, games: 31679, pickRate: 0.3411, winRate: 17377 / 31679 },
+    ])
+    expect(build.skillPriorities[0].order).toEqual(['W', 'Q', 'E'])
+    expect(build).not.toHaveProperty('runes')
+  })
+
+  it('keeps the five most played options of a group', () => {
+    expect(build.coreItems).toHaveLength(5)
+    expect(build.coreItems.map((o) => o.ids[0])).toEqual([3007, 3006, 3005, 3004, 3003])
+  })
+
+  it('rejects a response without a champion, and reads a missing group as empty', () => {
+    expect(buildResponseSchema.safeParse({ data: { summary: {} } }).success).toBe(false)
+    const bare = buildResponseSchema.parse({ data: { summary: { id: 22 } } })
+    expect(bare).toMatchObject({ games: 0, coreItems: [], skillOrders: [] })
+  })
+})
+
+describe('OP.GG augments and tiers', () => {
+  it('orders augments best first and turns the percentage into a fraction; no win rate', () => {
+    const raw = {
+      data: [
+        { id: 1071, tier: 1, performance: 70, popular: 3.05 },
+        { id: 2087, tier: 0, performance: 91.8, popular: 1.37 },
+        { id: 3131, tier: 0, performance: 86.7, popular: 2.02, win_rate: 0.6 },
+        { id: 'x', tier: 0 }, // bad row skipped
+      ],
+    }
+    const augments = augmentsResponseSchema.parse(raw)
+    expect(augments.map((a) => a.id)).toEqual([2087, 3131, 1071])
+    expect(augments[0]).toEqual({ id: 2087, tier: 0, score: 91.8, pickRate: 0.0137 })
+    expect(augments.every((a) => !('winRate' in a) && !('win_rate' in a))).toBe(true)
+  })
+
+  it('fails when no row is usable, which means the shape changed', () => {
+    expect(
+      augmentsResponseSchema.safeParse({ data: [{ augment: 1 }, { augment: 2 }] }).success,
+    ).toBe(false)
+    expect(augmentsResponseSchema.parse({ data: [] })).toEqual([])
+    const tiers = tiersResponseSchema.parse({
+      data: [
+        { champion_id: 17, id: 17, tier: 1, rank: 2 },
+        { champion_id: 4, id: 4, tier: 1, rank: 1 },
+      ],
+    })
+    expect(tiers).toEqual([
+      { championId: 4, tier: 1, rank: 1 },
+      { championId: 17, tier: 1, rank: 2 },
+    ])
+  })
+})
+
+describe('arammayhem.com combos', () => {
+  const row = (extra) => ({
+    comboId: 652,
+    slug: 'morgana-ocean-soul',
+    championId: 'Morgana',
+    augmentIds: ['ocean_soul', 'shrink_engine'],
+    augmentNames: [
+      { en: 'Ocean Soul', 'zh-CN': '海洋龙魂' },
+      { en: 'Shrink Engine', 'zh-CN': '缩小引擎' },
+    ],
+    types: ['strong'],
+    url: 'https://arammayhem.com/combo/morgana-ocean-soul-652/',
+    ...extra,
+  })
+
+  it('pairs each augment slug with its names and keeps only links to arammayhem.com', () => {
+    const [combo, other] = combosResponseSchema.parse({
+      rows: [row(), row({ comboId: 1, url: 'https://evil.example/combo/' })],
+    })
+    expect(combo).toEqual({
+      id: 652,
+      championKey: 'Morgana',
+      augments: [
+        { slug: 'ocean_soul', names: { en: 'Ocean Soul', 'zh-CN': '海洋龙魂' } },
+        { slug: 'shrink_engine', names: { en: 'Shrink Engine', 'zh-CN': '缩小引擎' } },
+      ],
+      tags: ['strong'],
+      url: 'https://arammayhem.com/combo/morgana-ocean-soul-652/',
+    })
+    expect(other.url).toBeNull()
+  })
+
+  it('skips a combo without augments', () => {
+    const parsed = combosResponseSchema.parse({
+      rows: [row(), row({ comboId: 2, augmentIds: [] })],
+    })
+    expect(parsed.map((c) => c.id)).toEqual([652])
+  })
+})

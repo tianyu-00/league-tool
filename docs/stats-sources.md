@@ -21,7 +21,8 @@ unknown routes `404`.
 
 - `region`: `global`, `EUW`, `KR`, … `tier`: `all`, `platinum_plus`, `emerald_plus`, …
 - Mayhem has no build route (`aram_mayhem` is rejected here), so builds are normal ARAM. Use
-  `global` at `emerald_plus`: Ashe had ~1.5k games on EUW alone at Emerald+, 26.6k at all tiers.
+  `global` at `emerald_plus`: Ashe had 7.0k games and Zilean 3.3k there (Ashe on EUW alone: 1.5k at
+  Emerald+, 26.6k at all tiers).
 - `data` keys: `summary`, `summoner_spells`, `core_items`, `mythic_items` (empty), `boots`,
   `starter_items`, `last_items`, `rune_pages`, `runes`, `skill_masteries`, `skills`,
   `skill_evolves`, `trends`, `game_lengths`, `counters`. Runes are not used (Mayhem has none).
@@ -56,7 +57,8 @@ unknown routes `404`.
 
 `GET /api/contents/stats/champions/{championId}/aram-augments`
 
-- Every Mayhem augment (221 for Ashe), ids are the client's Mayhem augment ids (1000+ in
+- Every Mayhem augment the champion has data for (221 for Ashe, 197 for Zilean), ids are the
+  client's Mayhem augment ids (1000+ in
   `cherry-augments.json`; all 221 found in the client's list).
 - `tier` 0 (best) … 5, `performance` a 0–100 score, `popular` pick rate in percent. No win rate.
 

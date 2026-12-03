@@ -59,12 +59,12 @@ Own region only (see `docs/sgp.md`).
    row per stat, grouped Combat / Damage / Vision / Gold & objectives, players' champion icons as
    column headers, best value per row highlighted).
 10. [done] Replays through the LCU (`/lol-replays/v1/...`, verified: metadata per game with `state`
-   `download`/`downloading`/`watch`/`incompatible`/`missingOrExpired`…, configuration,
-   `rofls/path`): a replay service with `getReplay(gameId)`, `downloadReplay(gameId)`,
-   `watchReplay(gameId)`, `openReplaysFolder()`; game ids validated in main; progress pushed while
-   downloading. Not available in game, for other patches, or when the client disables replays.
+    `download`/`downloading`/`watch`/`incompatible`/`missingOrExpired`…, configuration,
+    `rofls/path`): a replay service with `getReplay(gameId)`, `downloadReplay(gameId)`,
+    `watchReplay(gameId)`, `openReplaysFolder()`; game ids validated in main; progress pushed while
+    downloading. Not available in game, for other patches, or when the client disables replays.
 11. [done] Replay UI in the game detail: Download (with progress), Watch, or the reason it is unavailable;
-   a button to open the replays folder. Live check with a recent game.
+    a button to open the replays folder. Live check with a recent game.
 
 ## Decision: names in the client's language
 

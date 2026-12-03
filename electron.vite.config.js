@@ -15,6 +15,10 @@ export default defineConfig({
     build: {
       // Sandboxed preload scripts must be CommonJS.
       rollupOptions: {
+        input: {
+          index: resolve('src/preload/index.js'),
+          overlay: resolve('src/preload/overlay.js'),
+        },
         output: { format: 'cjs', entryFileNames: '[name].cjs' },
       },
     },
@@ -22,5 +26,14 @@ export default defineConfig({
   renderer: {
     resolve: { alias: { ...shared, '@': resolve('src/renderer/src') } },
     plugins: [react(), tailwindcss()],
+    build: {
+      rollupOptions: {
+        // The main window and the in-game overlay are separate pages.
+        input: {
+          index: resolve('src/renderer/index.html'),
+          overlay: resolve('src/renderer/overlay.html'),
+        },
+      },
+    },
   },
 })

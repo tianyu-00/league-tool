@@ -39,8 +39,26 @@ data and the app never reads the game's memory, so it looks at the League window
 - A new offer must hold still for two pictures before it is read (the cards slide in). A cheap
   fingerprint of the name lines tells a reroll from the same cards.
 
+## The overlay
+
+- `overlay-service` turns the offer, the champion's OP.GG augment stats and arammayhem.com combos
+  into what is drawn: a box per card (name, tier, pick rate, performance score; a glow when the
+  augment is in a combo) and a panel of the combos that include an offered augment, best first (six
+  rows, then "+N more", red if a hidden one is a trap). No win rates are shown.
+- `src/main/overlay/window.js`: a transparent, frameless, `focusable: false`, always-on-top
+  (`screen-saver` level), click-through window over the primary display. Windows trims a new window
+  to the work area, so the exact display bounds are set after creating it (checked: 2560x1440, not
+  1392). It is created when the first offer arrives and destroyed when the game ends.
+- The page (`src/renderer/overlay.html`, `src/renderer/src/overlay`) is laid out for 1440 px of
+  height and scaled to the window; the card positions come from the shared `cardCentres`. Its
+  preload is separate and self-contained: with two preload entries the bundler split the channel
+  names into a chunk, which a sandboxed preload cannot load (found by running the built page).
+- The champion is the one from champion select. Starting the app in the middle of a game has no
+  champion, so nothing shows (a fallback is later work).
+
 ## Not done
 
 - Which augment the player picked (needs screenshots of the augment row after a pick).
-- Any display of the offer (the overlay, step 8).
+- Trying the overlay in a real game: only the page and the window were checked, over screenshots
+  and the desktop. Whether it sits above the game (borderless fullscreen) is the open question.
 - Other resolutions were only checked by scaling the 1440p screenshots.

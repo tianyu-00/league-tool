@@ -1,0 +1,157 @@
+/* The in-game overlay. Laid out for a 1440 px tall screen and scaled to the real one; nothing
+   but the boxes below is drawn, the rest of the window is transparent. */
+:root {
+  --gold: #e6bf5a;
+  --ink: #06121a;
+  --panel: rgba(8, 12, 20, 0.9);
+}
+html,
+body,
+#root {
+  margin: 0;
+  background: transparent;
+  overflow: hidden;
+  font-family: 'Microsoft YaHei', 'Segoe UI', sans-serif;
+  user-select: none;
+}
+.stage {
+  position: relative;
+  transform-origin: top left;
+}
+.card-box {
+  position: absolute;
+  bottom: 1190px; /* the cards start at 258 px; the box ends just above */
+  width: 425px;
+  height: 104px;
+  box-sizing: border-box;
+  padding: 12px 16px;
+  border: 3px solid var(--gold);
+  border-radius: 16px;
+  background: var(--panel);
+  box-shadow: 0 0 18px rgba(230, 191, 90, 0.35);
+  color: #efe9da;
+}
+.card-box.in-combo {
+  box-shadow: 0 0 26px rgba(230, 191, 90, 0.75);
+}
+.card-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.card-name {
+  font-size: 27px;
+  font-weight: 700;
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.card-tier {
+  flex: none;
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--ink);
+  background: var(--gold);
+  border-radius: 8px;
+  padding: 1px 11px;
+  white-space: nowrap;
+}
+.card-champion {
+  flex: none;
+  margin-left: auto;
+  font-size: 21px;
+  color: #a9b6bd;
+  white-space: nowrap;
+}
+.card-stats {
+  margin-top: 6px;
+  font-size: 23px;
+  color: #cfd8dc;
+}
+.card-stats b {
+  color: #fff;
+  font-weight: 600;
+}
+.card-unknown {
+  margin-top: 6px;
+  font-size: 23px;
+  color: #a9b6bd;
+}
+/* Clear of the game's own HUD, which starts at x = 745. */
+.combo-panel {
+  position: absolute;
+  left: 24px;
+  bottom: 24px;
+  width: 690px;
+  box-sizing: border-box;
+  padding: 14px 18px 12px;
+  border: 3px solid var(--gold);
+  border-radius: 16px;
+  background: var(--panel);
+  box-shadow: 0 0 18px rgba(230, 191, 90, 0.35);
+  color: #efe9da;
+}
+.combo-title {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 8px;
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--gold);
+}
+.combo-title span {
+  font-size: 20px;
+  font-weight: 400;
+  color: #a9b6bd;
+}
+.combo-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 7px 0;
+  border-top: 1px solid rgba(230, 191, 90, 0.25);
+  font-size: 23px;
+  line-height: 1.35;
+}
+.chip {
+  flex: none;
+  margin-top: 3px;
+  padding: 0 9px;
+  border-radius: 6px;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--ink);
+  background: #b8c4ca;
+}
+.chip.good {
+  background: #3ddc97;
+}
+.chip.fun {
+  background: #f2c14e;
+}
+.chip.bad {
+  background: #ff6b6b;
+}
+.combo-parts {
+  color: #9eb0b8;
+}
+.combo-parts .on {
+  color: var(--gold);
+  font-weight: 700;
+}
+.combo-parts .plus {
+  margin: 0 5px;
+  color: #5d727c;
+}
+.combo-more {
+  padding-top: 7px;
+  border-top: 1px solid rgba(230, 191, 90, 0.25);
+  font-size: 19px;
+  color: #8fa3ad;
+}
+.combo-more.bad {
+  color: #ff6b6b;
+  font-weight: 700;
+}

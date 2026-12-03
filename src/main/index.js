@@ -1,10 +1,11 @@
 import { join } from 'node:path'
-import { app, BrowserWindow, desktopCapturer, shell } from 'electron'
+import { app, BrowserWindow, desktopCapturer, screen, shell } from 'electron'
 import { APP_NAME } from '@shared/app-info.js'
 import { titleBarHeight } from '@shared/ui-scale.js'
 import { WINDOW_THEME } from '@shared/window-theme.js'
 import { registerIpc } from './ipc.js'
 import { handleAssetProtocol, registerAssetScheme } from './protocol.js'
+import { createOverlayWindow } from './overlay/window.js'
 import { createServices } from './services/index.js'
 import { createWindowCapture } from './vision/capture.js'
 
@@ -74,6 +75,17 @@ app.whenReady().then(async () => {
     capture: createWindowCapture(desktopCapturer),
   })
   registerIpc(services)
+  const overlayWindow = createOverlayWindow({
+    BrowserWindow,
+    screen,
+    preload: join(import.meta.dirname, '../preload/overlay.cjs'),
+    loadPage: (win) =>
+      process.env.ELECTRON_RENDERER_URL
+        ? win.loadURL(`${process.env.ELECTRON_RENDERER_URL}/overlay.html`)
+        : win.loadFile(join(import.meta.dirname, '../renderer/overlay.html')),
+    overlay: services.overlay,
+    augments: services.augments,
+  })
   handleAssetProtocol(services)
   createWindow(services.settings.get().uiScale)
   // Keep the native window buttons as tall as the page's title bar when the size changes.
@@ -86,6 +98,7 @@ app.whenReady().then(async () => {
   app.on('will-quit', () => {
     services.connection.stop()
     services.augments.stop()
+    overlayWindow.close()
   })
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow(services.settings.get().uiScale)

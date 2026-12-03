@@ -1,0 +1,145 @@
+import { Fragment, useEffect, useState } from 'react'
+import { cardCentres } from '@shared/vision/geometry.js'
+import { augmentTierLabel, comboTag, percent } from '@/lib/mayhem.js'
+
+/**
+ * @typedef {import('../../../main/services/overlay-service.js').OverlayState} OverlayState
+ * @typedef {import('../../../main/services/overlay-service.js').OverlayCard} OverlayCard
+ * @typedef {import('../../../main/services/overlay-service.js').OverlayCombo} OverlayCombo
+ */
+
+const DESIGN_HEIGHT = 1440
+
+/** @returns {OverlayState | null} */
+function useOverlayState() {
+  const [state, setState] = useState(/** @type {OverlayState | null} */ (null))
+  useEffect(() => {
+    let active = true
+    let pushed = false
+    const unsubscribe = window.overlayApi.onChange((next) => {
+      pushed = true
+      setState(/** @type {OverlayState} */ (next))
+    })
+    window.overlayApi.getState().then((current) => {
+      if (active && !pushed) setState(/** @type {OverlayState} */ (current))
+    })
+    return () => {
+      active = false
+      unsubscribe()
+    }
+  }, [])
+  return state
+}
+
+/** The window's size, so the 1440 px design can be scaled to it. */
+function useWindowSize() {
+  const [size, setSize] = useState({ width: window.innerWidth, height: window.innerHeight })
+  useEffect(() => {
+    const onResize = () => setSize({ width: window.innerWidth, height: window.innerHeight })
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [])
+  return size
+}
+
+/** How a combo tag is coloured: green for the good ones, yellow for fun, red for warnings. */
+const chipClass = (/** @type {string | null} */ tag) =>
+  tag === 'god' || tag === 'strong'
+    ? 'good'
+    : tag === 'blackTech' || tag === 'entertainment'
+      ? 'fun'
+      : tag === 'trap' || tag === 'bug'
+        ? 'bad'
+        : ''
+
+/**
+ * What shows over the game while an augment choice is on screen: a box above each offered card
+ * (name, tier and pick rate for the champion) and a panel of the combos those augments are part
+ * of. It is click-through and shows nothing the rest of the time.
+ */
+export default function OverlayApp() {
+  const state = useOverlayState()
+  const { width, height } = useWindowSize()
+  if (!state?.visible) return null
+
+  // Everything is laid out for 1440 px of height, then scaled to the window.
+  const scale = height / DESIGN_HEIGHT
+  const stageWidth = width / scale
+  const centres = cardCentres(stageWidth, DESIGN_HEIGHT, state.cards.length)
+
+  return (
+    <div
+      className="stage"
+      style={{ width: stageWidth, height: DESIGN_HEIGHT, transform: `scale(${scale})` }}
+    >
+      {state.cards.map((card, i) => (
+        <CardBox key={i} card={card} championName={state.championName} left={centres[i] - 212} />
+      ))}
+      {state.combos.length > 0 && <ComboPanel state={state} />}
+    </div>
+  )
+}
+
+/** @param {{ card: OverlayCard, championName: string, left: number }} props */
+function CardBox({ card, championName, left }) {
+  return (
+    <div className={`card-box${card.inCombo ? ' in-combo' : ''}`} style={{ left }}>
+      {card.augmentId === null ? (
+        <p className="card-unknown">Could not read this card</p>
+      ) : (
+        <>
+          <div className="card-top">
+            <span className="card-name">{card.name}</span>
+            {card.tier !== null && (
+              <span className="card-tier">
+                {card.tier === 0 ? 'OP' : `Tier ${augmentTierLabel(card.tier)}`}
+              </span>
+            )}
+            <span className="card-champion">{championName}</span>
+          </div>
+          <p className="card-stats">
+            {card.pickRate === null ? (
+              'No stats for this champion'
+            ) : (
+              <>
+                Pick rate <b>{percent(card.pickRate)}</b> · Performance <b>{card.score}</b>
+              </>
+            )}
+          </p>
+        </>
+      )}
+    </div>
+  )
+}
+
+/** @param {{ state: Extract<OverlayState, { visible: true }> }} props */
+function ComboPanel({ state }) {
+  return (
+    <div className="combo-panel">
+      <h3 className="combo-title">
+        Combos in this offer
+        <span>{state.championName} · gold = on offer now</span>
+      </h3>
+      {state.combos.map((combo, i) => (
+        <div key={i} className="combo-row">
+          <span className={`chip ${chipClass(combo.tag)}`}>
+            {combo.tag ? comboTag(combo.tag).label : 'Combo'}
+          </span>
+          <span className="combo-parts">
+            {combo.parts.map((part, n) => (
+              <Fragment key={part.id}>
+                {n > 0 && <span className="plus">+</span>}
+                <span className={part.offered ? 'on' : ''}>{part.name}</span>
+              </Fragment>
+            ))}
+          </span>
+        </div>
+      ))}
+      {state.hiddenCombos > 0 && (
+        <p className={`combo-more${state.hiddenTrap ? ' bad' : ''}`}>
+          +{state.hiddenCombos} more{state.hiddenTrap ? ', including a trap' : ''}
+        </p>
+      )}
+    </div>
+  )
+}

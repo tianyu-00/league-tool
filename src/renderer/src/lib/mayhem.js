@@ -50,6 +50,8 @@ export function followChampion(state, following) {
   return { selected: following ?? state.selected, seen: following }
 }
 
+export { sortCombos } from '@shared/combos.js'
+
 /** OP.GG's augment tiers run from 0 (best, "OP") to 5. */
 export const augmentTierLabel = (/** @type {number} */ tier) => (tier === 0 ? 'OP' : String(tier))
 
@@ -75,30 +77,6 @@ export function comboTag(tag) {
   return Object.hasOwn(COMBO_TAGS, tag)
     ? COMBO_TAGS[/** @type {keyof typeof COMBO_TAGS} */ (tag)]
     : { label: tag, className: 'bg-raised text-fg-soft' }
-}
-
-/**
- * Combos with the best-regarded first: god tier, strong, black tech, for fun, then the combos
- * with no tag (or only tags we do not know), then traps, then bugs. The original order is kept
- * within a rank, and a combo ranks by its best tag.
- *
- * @template {{ tags: string[] }} C
- * @param {C[]} combos
- * @returns {C[]}
- */
-export function sortCombos(combos) {
-  // '' stands for "no known tag".
-  const order = ['god', 'strong', 'blackTech', 'entertainment', '', 'trap', 'bug']
-  const rank = (/** @type {C} */ combo) => {
-    const known = combo.tags
-      .map((tag) => order.indexOf(tag))
-      .filter((i) => i >= 0 && order[i] !== '')
-    return known.length > 0 ? Math.min(...known) : order.indexOf('')
-  }
-  return combos
-    .map((combo, i) => ({ combo, i }))
-    .sort((a, b) => rank(a.combo) - rank(b.combo) || a.i - b.i)
-    .map((x) => x.combo)
 }
 
 /** 0.0512 -> "5.1%" */

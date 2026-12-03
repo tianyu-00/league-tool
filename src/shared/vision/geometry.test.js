@@ -6,7 +6,7 @@ import {
   signatureChanged,
   titleRegion,
 } from './geometry.js'
-import { makeScreen } from './test-frames.js'
+import { makeScreen } from '../../main/vision/test-frames.js'
 
 describe('countCards', () => {
   it.each([1, 2, 3, 4, 5])('counts %i cards', (cards) => {

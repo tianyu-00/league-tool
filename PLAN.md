@@ -114,7 +114,8 @@ per-champion augments or builds.
    augment was picked is not done; decided: the player ticks taken augments by hand (in the overlay
    or the main window), no pick detection. (d) Packaging: `asarUnpack` for the OCR
    worker is set but the packaged app was not run.
-8. Overlay (decided with the owner): no side panel and no combo list. A transparent, click-through,
+8. [built, not tried in a game] Overlay (decided with the owner; the design was mocked up on the
+   owner's screenshots and changed three times before building): no side panel and no combo list. A transparent, click-through,
    always-on-top window over the display the game fills, which never takes focus. While the augment
    choice is on screen it puts a badge on each offered card that belongs to one of the player's
    champion's combos: the combo's tag (coloured by quality: god/strong green, fun/black tech

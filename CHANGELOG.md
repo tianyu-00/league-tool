@@ -33,7 +33,15 @@ All notable changes to this project are documented here. The format follows
   looks at the League window every few seconds and reads which augments you are offered (the name
   line of each card, by text recognition, matched to the client's augment list, with rarity). Only
   during a Mayhem game; nothing leaves your computer. The first use downloads the recogniser's
-  language data (a few MB). No overlay yet: this is the groundwork for it.
+  language data (a few MB).
+- In-game augment overlay (Settings > ARAM Mayhem, on by default but it needs augment recognition):
+  while the augment choice is on screen, a gold box over each offered card shows the augment's
+  OP.GG tier, pick rate and performance score for your champion (the cards that are in a combo
+  glow), and a panel at the bottom left lists the combos those augments are part of, best first,
+  with the augments on offer in gold and a "+N more" (red when a hidden one is a trap). It is
+  click-through, never takes focus from the game, and shows nothing the rest of the time. It
+  covers the main display and expects the game in borderless fullscreen. The player's champion
+  comes from champion select.
 - Champion info page (sidebar, first built for ARAM: Mayhem): pick a champion to see its augments by rarity (silver, gold,
   prismatic, with rarity borders, OP.GG's tier and pick rate; the top 8 of each, or all), its
   curated combos from arammayhem.com (with their tags and a link), and its build: summoner

@@ -17,6 +17,7 @@ import { createMatchHistoryService } from './match-history-service.js'
 import { createItemSetService } from './item-set-service.js'
 import { createMayhemImportService } from './mayhem-import-service.js'
 import { createMayhemService } from './mayhem-service.js'
+import { createOverlayService } from './overlay-service.js'
 import { createPlayerService } from './player-service.js'
 import { createReplayService } from './replay-service.js'
 import { createSettingsService } from './settings-service.js'
@@ -69,6 +70,9 @@ export async function createServices({ userDataDir, openPath, capture }) {
     reader: createNameReader({ cachePath: join(userDataDir, 'tessdata') }),
   })
 
+  const mayhem = createMayhemService({ stats, gameData })
+  const overlay = createOverlayService({ augments, champSelect, mayhem, gameData, settings })
+
   return {
     settings,
     connection: connectionService,
@@ -79,7 +83,8 @@ export async function createServices({ userDataDir, openPath, capture }) {
     assets: createAssetService({ lcu, gameData }),
     players,
     matchHistory: createMatchHistoryService({ players, sgp, gameData }),
-    mayhem: createMayhemService({ stats, gameData }),
+    mayhem,
+    overlay,
     itemSets,
     augments,
     mayhemImport: createMayhemImportService({

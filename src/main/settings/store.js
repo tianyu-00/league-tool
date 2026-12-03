@@ -19,6 +19,8 @@ import { DEFAULT_UI_SCALE, UI_SCALE_VALUES } from '@shared/ui-scale.js'
  *   same items as one already in the set in another order. Off by default.
  * @property {boolean} augmentRecognition  In an ARAM: Mayhem game, read the augment choice off the
  *   League window (screen capture) to know which augments are offered. Off by default.
+ * @property {boolean} augmentOverlay  Show the in-game overlay (stats and combos over the augment
+ *   cards) when augment recognition has read an offer. On by default; needs `augmentRecognition`.
  * @property {'keep' | 'D' | 'F'} flashKey  Which key Flash goes on when the app sets the
  *   player's spells: the first slot (D by default), the second (F), or wherever the player already
  *   has it.
@@ -34,6 +36,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   mayhemAutoItems: false,
   itemSetDiversify: false,
   augmentRecognition: false,
+  augmentOverlay: true,
   flashKey: 'keep',
 })
 
@@ -53,6 +56,7 @@ const fields = {
   mayhemAutoItems: z.boolean(),
   itemSetDiversify: z.boolean(),
   augmentRecognition: z.boolean(),
+  augmentOverlay: z.boolean(),
   flashKey: z.enum(['keep', 'D', 'F']),
 }
 

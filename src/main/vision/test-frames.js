@@ -1,6 +1,6 @@
 // Synthetic League screens for the vision tests: a dark noisy game and, when asked, augment cards
 // laid out the way the real ones are (see geometry.js). No real screenshots are committed.
-import { cardCentres } from './geometry.js'
+import { cardCentres } from '@shared/vision/geometry.js'
 
 /**
  * @param {{ cards?: number, seed?: number, width?: number, height?: number, order?: 'rgba' | 'bgra' }} [options]

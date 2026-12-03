@@ -27,6 +27,8 @@ export function registerIpc(services) {
     }
   })
 
+  ipcMain.handle(IPC.OVERLAY_STATE, () => services.overlay.get())
+
   ipcMain.handle(IPC.AUGMENT_STATE, () => services.augments.get())
   services.augments.onChange((state) => {
     for (const win of BrowserWindow.getAllWindows()) {

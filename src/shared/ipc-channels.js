@@ -52,6 +52,9 @@ export const IPC = Object.freeze({
    */
   MAYHEM_APPLY_SPELLS: 'mayhem:apply-spells',
   MAYHEM_IMPORT_ITEM_SET: 'mayhem:import-item-set',
+  OVERLAY_STATE: 'overlay:state',
+  /** main -> overlay window push, same payload as OVERLAY_STATE */
+  OVERLAY_CHANGED: 'overlay:changed',
   AUGMENT_STATE: 'augments:state',
   /** main -> renderer push, same payload as AUGMENT_STATE */
   AUGMENT_CHANGED: 'augments:changed',

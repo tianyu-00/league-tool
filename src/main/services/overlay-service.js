@@ -1,0 +1,178 @@
+import { EventEmitter } from 'node:events'
+import { bestTag, sortCombos } from '@shared/combos.js'
+
+/** @typedef {import('./augment-service.js').AugmentService} AugmentService */
+/** @typedef {import('./augment-service.js').OfferedAugment} OfferedAugment */
+/** @typedef {import('./champ-select-service.js').ChampSelectService} ChampSelectService */
+/** @typedef {import('./game-data-service.js').GameDataService} GameDataService */
+/** @typedef {import('./mayhem-service.js').MayhemService} MayhemService */
+/** @typedef {import('./settings-service.js').SettingsService} SettingsService */
+
+/**
+ * What the in-game overlay shows while an augment choice is on screen.
+ *
+ * @typedef {Object} OverlayCard  A box above one offered card.
+ * @property {number | null} augmentId  Null for a card that could not be read.
+ * @property {string | null} name
+ * @property {number | null} tier  OP.GG's tier for this champion, 0 (best) to 5; null without data.
+ * @property {number | null} pickRate  0–1.
+ * @property {number | null} score  OP.GG's performance score, 0–100.
+ * @property {boolean} inCombo  Belongs to one of the champion's combos (the box glows).
+ *
+ * @typedef {Object} OverlayCombo
+ * @property {string | null} tag  The combo's best tag (`god`, `strong`, `trap` …).
+ * @property {{ id: number, name: string, offered: boolean }[]} parts  Its augments; the ones on
+ *   offer now are marked.
+ *
+ * @typedef {{ visible: false } | {
+ *   visible: true,
+ *   championName: string,
+ *   cards: OverlayCard[],
+ *   combos: OverlayCombo[],
+ *   hiddenCombos: number,
+ *   hiddenTrap: boolean,
+ * }} OverlayState
+ */
+
+/** The combo panel holds this many rows; the rest are counted. */
+export const MAX_COMBO_ROWS = 6
+const WARNING_TAGS = new Set(['trap', 'bug'])
+
+/**
+ * The overlay's contents from what was read and what is known about the champion. Only combos
+ * that include at least one offered augment are listed, best first.
+ *
+ * @param {{
+ *   offer: OfferedAugment[],
+ *   championName: string,
+ *   stats: { id: number, tier: number, score: number, pickRate: number }[] | null,
+ *   combos: { augmentIds: number[], tags: string[] }[] | null,
+ *   names: Record<number, string>,
+ * }} input
+ * @returns {OverlayState}
+ */
+export function buildOverlay({ offer, championName, stats, combos, names }) {
+  const offered = new Set(
+    offer.flatMap((card) => (card.augmentId === null ? [] : [card.augmentId])),
+  )
+  const relevant = sortCombos(
+    (combos ?? []).filter((combo) => combo.augmentIds.some((id) => offered.has(id))),
+  )
+  const shown = relevant.slice(0, MAX_COMBO_ROWS)
+  const hidden = relevant.slice(MAX_COMBO_ROWS)
+  const statOf = new Map((stats ?? []).map((s) => [s.id, s]))
+  return {
+    visible: true,
+    championName,
+    cards: offer.map((card) => {
+      const stat = card.augmentId === null ? undefined : statOf.get(card.augmentId)
+      return {
+        augmentId: card.augmentId,
+        name: card.name,
+        tier: stat?.tier ?? null,
+        pickRate: stat?.pickRate ?? null,
+        score: stat?.score ?? null,
+        inCombo:
+          card.augmentId !== null && relevant.some((c) => c.augmentIds.includes(card.augmentId)),
+      }
+    }),
+    combos: shown.map((combo) => ({
+      tag: bestTag(combo.tags),
+      parts: combo.augmentIds.map((id) => ({
+        id,
+        name: names[id] ?? String(id),
+        offered: offered.has(id),
+      })),
+    })),
+    hiddenCombos: hidden.length,
+    hiddenTrap: hidden.some((combo) => combo.tags.some((tag) => WARNING_TAGS.has(tag))),
+  }
+}
+
+/**
+ * Keeps the overlay's contents current: while the augment choice is on screen (and the overlay is
+ * on), the offered augments with their stats for the player's champion and the combos they are
+ * part of. The player's champion is the one from champion select; without one there is nothing
+ * to show.
+ *
+ * @param {{
+ *   augments: Pick<AugmentService, 'get' | 'onChange'>,
+ *   champSelect: Pick<ChampSelectService, 'get' | 'onChange'>,
+ *   mayhem: Pick<MayhemService, 'getMayhemChampion'>,
+ *   gameData: Pick<GameDataService, 'names'>,
+ *   settings: Pick<SettingsService, 'get' | 'onChange'>,
+ *   log?: (message: string) => void,
+ * }} deps
+ */
+export function createOverlayService({
+  augments,
+  champSelect,
+  mayhem,
+  gameData,
+  settings,
+  log = (message) => console.warn(message),
+}) {
+  const emitter = new EventEmitter()
+  /** @type {OverlayState} */
+  let state = { visible: false }
+  /** @param {OverlayState} next */
+  function set(next) {
+    if (!next.visible && !state.visible) return
+    state = next
+    emitter.emit('change', state)
+  }
+
+  // The player's champion: kept after the champion select ends, because the game follows it.
+  /** @type {number | null} */
+  let championId = champSelect.get().mayhem ? champSelect.get().championId : null
+  let version = 0
+
+  async function update() {
+    const mine = ++version
+    const { status, offer } = augments.get()
+    if (!settings.get().augmentOverlay || status !== 'watching' || !offer || championId === null) {
+      return set({ visible: false })
+    }
+    const id = championId
+    try {
+      const [data, augmentNames, championNames] = await Promise.all([
+        mayhem.getMayhemChampion(id),
+        gameData.names('augment'),
+        gameData.names('champion'),
+      ])
+      if (mine !== version) return
+      set(
+        buildOverlay({
+          offer,
+          championName: championNames[id] ?? '',
+          stats: data.ok ? data.augments : null,
+          combos: data.ok ? data.combos : null,
+          names: augmentNames,
+        }),
+      )
+    } catch (error) {
+      log(`Could not prepare the overlay: ${/** @type {Error} */ (error)?.message ?? error}`)
+    }
+  }
+
+  champSelect.onChange((next) => {
+    if (next.active && next.mayhem && next.championId !== null) championId = next.championId
+  })
+  augments.onChange(() => void update())
+  settings.onChange(() => void update())
+
+  return {
+    /** @returns {OverlayState} */
+    get: () => state,
+    /**
+     * @param {(state: OverlayState) => void} listener
+     * @returns {() => void} unsubscribe
+     */
+    onChange(listener) {
+      emitter.on('change', listener)
+      return () => emitter.off('change', listener)
+    },
+  }
+}
+
+/** @typedef {ReturnType<typeof createOverlayService>} OverlayService */

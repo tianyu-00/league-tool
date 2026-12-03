@@ -5,7 +5,7 @@ import {
   nameSignature,
   signatureChanged,
   titleRegion,
-} from '../vision/geometry.js'
+} from '@shared/vision/geometry.js'
 import { matchAugment } from '../vision/match.js'
 import { ocrLanguage } from '../vision/ocr.js'
 import { MAYHEM_QUEUE_IDS } from './champ-select-service.js'

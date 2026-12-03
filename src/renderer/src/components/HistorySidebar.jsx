@@ -1,4 +1,5 @@
 import GameIcon from '@/components/GameIcon.jsx'
+import Panel from '@/components/Panel.jsx'
 import { useGameNames } from '@/lib/hooks.js'
 import { computeOverview, recentPlayers } from '@/lib/stats.js'
 
@@ -148,18 +149,6 @@ export default function HistorySidebar({ games, puuid, queueFilter, onQueueFilte
         onOpenPlayer={onOpenPlayer}
       />
     </aside>
-  )
-}
-
-function Panel({ title, note, children }) {
-  return (
-    <section className="space-y-3 rounded-lg border border-line bg-surface p-4">
-      <h2 className="flex items-baseline justify-between text-xs font-medium tracking-wide text-fg-subtle uppercase">
-        {title}
-        {note && <span className="tracking-normal normal-case">{note}</span>}
-      </h2>
-      {children}
-    </section>
   )
 }
 

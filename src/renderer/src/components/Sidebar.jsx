@@ -1,7 +1,8 @@
-import { HistoryIcon, SettingsIcon } from './icons.jsx'
+import { HistoryIcon, MayhemIcon, SettingsIcon } from './icons.jsx'
 
 export const PAGES = [
   { id: 'history', label: 'Match history', Icon: HistoryIcon },
+  { id: 'mayhem', label: 'ARAM Mayhem', Icon: MayhemIcon },
   { id: 'settings', label: 'Settings', Icon: SettingsIcon },
 ]
 
@@ -20,9 +21,10 @@ const STATUS = {
  *   onNavigate: (page: string) => void,
  *   collapsed: boolean,
  *   status: 'disconnected' | 'connecting' | 'connected',
- * }} props
+ *   attention?: Record<string, boolean>,
+ * }} props  attention: pages to mark with a dot (e.g. Mayhem during its champion select).
  */
-export default function Sidebar({ page, onNavigate, collapsed, status }) {
+export default function Sidebar({ page, onNavigate, collapsed, status, attention = {} }) {
   const { text, dot } = STATUS[status] ?? STATUS.disconnected
 
   return (
@@ -35,6 +37,7 @@ export default function Sidebar({ page, onNavigate, collapsed, status }) {
       <ul className="flex flex-1 flex-col gap-1 px-2.5 pt-3">
         {PAGES.map(({ id, label, Icon, disabled }) => {
           const active = id === page
+          const flagged = !!attention[id] && !active
           return (
             <li key={id}>
               <button
@@ -42,7 +45,7 @@ export default function Sidebar({ page, onNavigate, collapsed, status }) {
                 disabled={disabled}
                 onClick={() => onNavigate(id)}
                 aria-current={active ? 'page' : undefined}
-                aria-label={label}
+                aria-label={flagged ? `${label} (in champion select)` : label}
                 title={disabled ? `${label} (coming later)` : collapsed ? label : undefined}
                 className={`flex h-9 w-full items-center gap-3 rounded-md px-2 text-sm whitespace-nowrap focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none ${
                   active
@@ -50,7 +53,12 @@ export default function Sidebar({ page, onNavigate, collapsed, status }) {
                     : 'text-fg-muted enabled:hover:bg-raised/60 enabled:hover:text-fg'
                 } disabled:cursor-not-allowed disabled:opacity-40`}
               >
-                <Icon className="size-5 shrink-0" />
+                <span className="relative shrink-0">
+                  <Icon className="size-5" />
+                  {flagged && (
+                    <span className="absolute -top-0.5 -right-0.5 size-2 animate-pulse rounded-full bg-accent" />
+                  )}
+                </span>
                 {!collapsed && <span className="truncate">{label}</span>}
               </button>
             </li>

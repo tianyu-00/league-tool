@@ -227,6 +227,96 @@ export function useAugmentRarities() {
   return rarities
 }
 
+/**
+ * @typedef {Object} ChampSelectState
+ * @property {boolean} active  In a champion select.
+ * @property {number | null} queueId
+ * @property {boolean} mayhem  An ARAM: Mayhem champion select.
+ * @property {number | null} championId  The player's champion right now; null before one is
+ *   assigned.
+ * @property {string | null} phase
+ */
+
+/** The champion select the player is in, kept current from main's pushes. */
+export function useChampSelect() {
+  const [state, setState] = useState(
+    /** @type {ChampSelectState} */ ({
+      active: false,
+      queueId: null,
+      mayhem: false,
+      championId: null,
+      phase: null,
+    }),
+  )
+  useEffect(() => {
+    let active = true
+    let pushed = false
+    // As useClientState: a push that arrives before the first read resolves is newer.
+    const unsubscribe = window.api.onChampSelectChange((next) => {
+      pushed = true
+      setState(next)
+    })
+    window.api.getChampSelectState().then((current) => {
+      if (active && !pushed) setState(current)
+    })
+    return () => {
+      active = false
+      unsubscribe()
+    }
+  }, [])
+  return state
+}
+
+/**
+ * One champion's ARAM: Mayhem data (main caches it for hours). `loading` is true until the answer
+ * for this champion arrives; `data` is the IPC result (`{ ok: true, ... }` or `{ ok: false,
+ * error }`), null while loading or without a champion. `reload` asks again.
+ *
+ * @param {number | null} championId
+ */
+export function useMayhemChampion(championId) {
+  const [attempt, setAttempt] = useState(0)
+  const [result, setResult] = useState(
+    /** @type {{ championId: number, attempt: number, value: any } | null} */ (null),
+  )
+  useEffect(() => {
+    if (!championId) return
+    let active = true
+    window.api.getMayhemChampion(championId).then((value) => {
+      if (active) setResult({ championId, attempt, value })
+    })
+    return () => {
+      active = false
+    }
+  }, [championId, attempt])
+  const loading = !!championId && !(result?.championId === championId && result.attempt === attempt)
+  return {
+    loading,
+    data: championId && !loading ? (result?.value ?? null) : null,
+    reload: useCallback(() => setAttempt((n) => n + 1), []),
+  }
+}
+
+/**
+ * The Mayhem champion tier list: `{ championId, tier, rank }[]`, best first; null while loading,
+ * and empty when it could not be loaded.
+ */
+export function useMayhemTiers() {
+  const [tiers, setTiers] = useState(
+    /** @type {{ championId: number, tier: number, rank: number }[] | null} */ (null),
+  )
+  useEffect(() => {
+    let active = true
+    window.api.getMayhemTiers().then((result) => {
+      if (active) setTiers(result.ok ? result.tiers : [])
+    })
+    return () => {
+      active = false
+    }
+  }, [])
+  return tiers
+}
+
 /** App version from package.json (via main); null until loaded. */
 export function useAppVersion() {
   const [version, setVersion] = useState(/** @type {string | null} */ (null))

@@ -68,10 +68,14 @@ per-champion augments or builds.
    `GAME_STARTING`, the champion appears, `queueId` is 3270, and the state ends via the phase
    safety net before the late `Delete`. Bench swaps were seen live (8 in 30 s, each one session `Update` the state
    followed exactly). A trade with a teammate was not.
-4. UI: a Mayhem page with a champion picker, showing the augment tier list (by rarity, icons with
+4. [done] UI: a Mayhem page (sidebar: ARAM Mayhem) with a champion picker, showing the augment tier list (by rarity, icons with
    rarity borders, tier and pick rate), the champion's combos (augments, tag, link to the combo on
    arammayhem.com), build, spells and skill order; follows the champion during champ select.
-   Credit lines "Data: OP.GG" and "Data: arammayhem.com".
+   Credit lines "Data: OP.GG" and "Data: arammayhem.com". Checked in the running app with Zilean
+   at 900, 1280 and 1700 px: no console errors, no broken images, no horizontal overflow. The
+   sidebar item shows a dot during a Mayhem champion select. Following the champion is a tested
+   pure function (`followChampion`); seen live in step 9. Not shown: event augments (no rarity),
+   and the combos' tier and description (not in the open dataset).
 5. Import summoner spells in champ select: a button, plus an opt-in setting to do it on lock-in.
 6. Import the build as an item set (named after the app, replaced on each import): a button, plus
    an opt-in setting.

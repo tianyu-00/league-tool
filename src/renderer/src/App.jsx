@@ -3,15 +3,17 @@ import { DEFAULT_UI_SCALE } from '@shared/ui-scale.js'
 import Sidebar from '@/components/Sidebar.jsx'
 import TitleBar from '@/components/TitleBar.jsx'
 import { ArrowUpIcon } from '@/components/icons.jsx'
-import { useClientState, useSettings } from '@/lib/hooks.js'
+import { useChampSelect, useClientState, useSettings } from '@/lib/hooks.js'
 import { SELF, initialTabs, tabsReducer } from '@/lib/tabs.js'
 import MatchHistoryPage from '@/pages/MatchHistoryPage.jsx'
+import MayhemPage from '@/pages/MayhemPage.jsx'
 import SettingsPage from '@/pages/SettingsPage.jsx'
 
 export default function App() {
   const [page, setPage] = useState('history')
   const [tabState, dispatch] = useReducer(tabsReducer, undefined, initialTabs)
   const { status, summoner, phase, ranked } = useClientState()
+  const champSelect = useChampSelect()
   const { settings, update } = useSettings()
   const ownPuuid = summoner?.puuid ?? null
 
@@ -95,7 +97,13 @@ export default function App() {
         onCloseTab={(id) => dispatch({ type: 'close', id })}
       />
       <div className="flex min-h-0 flex-1">
-        <Sidebar page={page} onNavigate={navigate} collapsed={collapsed} status={status} />
+        <Sidebar
+          page={page}
+          onNavigate={navigate}
+          collapsed={collapsed}
+          status={status}
+          attention={{ mayhem: champSelect.active && champSelect.mayhem }}
+        />
         <div className="relative min-w-0 flex-1">
           <main
             ref={main}
@@ -124,6 +132,7 @@ export default function App() {
                 />
               </div>
             ))}
+            {page === 'mayhem' && <MayhemPage />}
             {page === 'settings' && <SettingsPage settings={settings} onSave={update} />}
           </main>
           {scrolledDown && (

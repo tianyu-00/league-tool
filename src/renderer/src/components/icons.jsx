@@ -40,6 +40,14 @@ export function HistoryIcon(props) {
   )
 }
 
+export function MayhemIcon(props) {
+  return (
+    <Icon {...props}>
+      <path d="M13 3 5 13.5h6L10 21l8-10.5h-6z" />
+    </Icon>
+  )
+}
+
 export function FolderIcon(props) {
   return (
     <Icon {...props}>

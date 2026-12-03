@@ -14,6 +14,12 @@ All notable changes to this project are documented here. The format follows
   with zod; no augment win rates. The renderer reaches it through `window.api.getMayhemChampion`
   (tier, build, augments with rarity, the champion's combos; a part that fails to load does not
   hide the others) and `getMayhemTiers`.
+- ARAM Mayhem page (sidebar): pick a champion to see its augments by rarity (silver, gold,
+  prismatic, with rarity borders, OP.GG's tier and pick rate; the top 8 of each, or all), its
+  curated combos from arammayhem.com (with their tags and a link), and its build: summoner
+  spells, starting, core, boots and last items, skill order. The build is normal ARAM at Emerald+,
+  because Mayhem has no build data. In a Mayhem champion select the page follows your champion,
+  bench swaps included, and the sidebar item shows a dot. Credits OP.GG and arammayhem.com.
 - The app follows your champion select: whether you are in one, whether it is ARAM: Mayhem, and
   your champion as it changes (bench swaps, trades), via `window.api.getChampSelectState` and
   `onChampSelectChange`. It also copes with starting the app mid-champ-select and with dodges.

@@ -5,6 +5,7 @@ import ReplayControls from '@/components/ReplayControls.jsx'
 import { ObjectiveIcon } from '@/components/icons.jsx'
 import { compact, duration, kdaRatio, timeAgo } from '@/lib/format.js'
 import { useAugmentRarities, useGameNames } from '@/lib/hooks.js'
+import { RARITY_RING } from '@/lib/mayhem.js'
 import { isRemake, shares, teamOf } from '@/lib/stats.js'
 
 /**
@@ -32,13 +33,6 @@ function outcome(game, me) {
         row: 'border-danger/25 bg-danger/[0.06]',
         edge: 'bg-danger',
       }
-}
-
-/** Border around an augment icon, in its rarity's colour. */
-const RARITY_RING = {
-  silver: 'ring-1 ring-rarity-silver',
-  gold: 'ring-1 ring-rarity-gold',
-  prismatic: 'ring-1 ring-rarity-prismatic',
 }
 
 const percent = (value) => (value === null ? '–' : `${Math.round(value * 100)}%`)

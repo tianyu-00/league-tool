@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import GameIcon from '@/components/GameIcon.jsx'
 import { searchChampions } from '@/lib/mayhem.js'
 
@@ -22,6 +22,10 @@ const CONTROL =
 export default function ChampionPicker({ id, ids, names, aliases, value, onChange }) {
   const listId = useId()
   const input = useRef(/** @type {HTMLInputElement | null} */ (null))
+  const list = useRef(/** @type {HTMLUListElement | null} */ (null))
+  // Set by the arrow keys: only then does the list scroll to the highlighted row. Scrolling for
+  // the mouse (or on every render) would fight the player's own scrolling.
+  const byKeyboard = useRef(false)
   // What the player is typing; null while they are not searching (the box then shows the pick).
   const [query, setQuery] = useState(/** @type {string | null} */ (null))
   const [open, setOpen] = useState(false)
@@ -30,6 +34,20 @@ export default function ChampionPicker({ id, ids, names, aliases, value, onChang
   const matches = searchChampions(ids, names, aliases, query ?? '')
   const current = Math.min(active, Math.max(matches.length - 1, 0))
   const shown = query ?? (value ? (names[value] ?? '') : '')
+
+  // Keep the highlighted row inside the list after an arrow key. Only the list moves: unlike
+  // scrollIntoView, this never scrolls the page behind it.
+  useEffect(() => {
+    if (!byKeyboard.current || !open) return
+    byKeyboard.current = false
+    const box = list.current
+    const row = /** @type {HTMLElement | null} */ (box?.children[current] ?? null)
+    if (!box || !row) return
+    if (row.offsetTop < box.scrollTop) box.scrollTop = row.offsetTop
+    else if (row.offsetTop + row.offsetHeight > box.scrollTop + box.clientHeight) {
+      box.scrollTop = row.offsetTop + row.offsetHeight - box.clientHeight
+    }
+  }, [current, open])
 
   /** @param {number} championId */
   function choose(championId) {
@@ -43,6 +61,7 @@ export default function ChampionPicker({ id, ids, names, aliases, value, onChang
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault()
       if (!open) return setOpen(true)
+      byKeyboard.current = true
       const step = event.key === 'ArrowDown' ? 1 : -1
       setActive((current + step + matches.length) % Math.max(matches.length, 1))
     } else if (event.key === 'Enter') {
@@ -90,6 +109,7 @@ export default function ChampionPicker({ id, ids, names, aliases, value, onChang
       />
       {open && (
         <ul
+          ref={list}
           id={listId}
           role="listbox"
           aria-label="Champions"
@@ -104,9 +124,6 @@ export default function ChampionPicker({ id, ids, names, aliases, value, onChang
                 id={`${listId}-${i}`}
                 role="option"
                 aria-selected={championId === value}
-                ref={(el) => {
-                  if (el && i === current) el.scrollIntoView?.({ block: 'nearest' })
-                }}
                 // mousedown, not click: the input would lose focus and close the list first.
                 onMouseDown={(e) => {
                   e.preventDefault()

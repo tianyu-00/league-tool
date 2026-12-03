@@ -123,7 +123,6 @@ export default function GameRow({ game, puuid, onOpenPlayer }) {
                   id={id}
                   title={augments[id]}
                   className={`size-5 ${RARITY_RING[rarities[id]] ?? ''}`}
-                  rounded="rounded-full"
                 />
               ))}
             </div>

@@ -23,7 +23,13 @@ const MAX_CARDS = 5
 const TITLE = { top: 565, height: 55, width: 340 }
 // Rows used to tell a card from the game behind it.
 const FRAME_ROWS = [264, 270]
-const INTERIOR_ROWS = [840, 880]
+// Two flat dark bands inside a card: below the description, and between the icon and the name.
+// The tooltip the game shows when the mouse rests on a card covers the lower part of the cards, so
+// either band being intact is enough (on every sample card both are flat: spread 1, brightness 14).
+const INTERIOR_BANDS = [
+  [840, 880],
+  [522, 556],
+]
 const FRAME_HALF_WIDTH = 25
 const INTERIOR_HALF_WIDTH = 100
 
@@ -95,7 +101,7 @@ function brightness({ data, width, height, order = 'rgba' }, centre, halfWidth, 
 
 /**
  * A card is there when its top edge is bright and its inside is the flat dark panel (the game
- * behind it is never both).
+ * behind it is never both). A tooltip over part of the card does not hide it.
  *
  * @param {Bitmap} bitmap
  * @param {number} centre
@@ -108,13 +114,15 @@ function cardAt(bitmap, centre) {
     /** @type {[number, number]} */ (FRAME_ROWS),
   )
   if (frame.mean < 80) return false
-  const inside = brightness(
-    bitmap,
-    centre,
-    INTERIOR_HALF_WIDTH,
-    /** @type {[number, number]} */ (INTERIOR_ROWS),
-  )
-  return inside.mean < 35 && inside.spread < 10
+  return INTERIOR_BANDS.some((rows) => {
+    const inside = brightness(
+      bitmap,
+      centre,
+      INTERIOR_HALF_WIDTH,
+      /** @type {[number, number]} */ (rows),
+    )
+    return inside.mean < 35 && inside.spread < 10
+  })
 }
 
 /**

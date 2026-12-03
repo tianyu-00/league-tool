@@ -34,6 +34,8 @@ All notable changes to this project are documented here. The format follows
   line of each card, by text recognition, matched to the client's augment list, with rarity). Only
   during a Mayhem game; only the area of the cards is read, and nothing is stored or sent. The first use downloads the recogniser's
   language data (about 20 MB).
+- The augment overlay no longer disappears when you hover a card (the game's description tooltip
+  covers the cards).
 - The augment overlay no longer blinks or shows a single box while the cards flip on a reroll, and
   reads names that end in a row of ！ (小蜜蜂！！！).
 - Augment names are read from a tighter strip of the card, which reads every sample card including

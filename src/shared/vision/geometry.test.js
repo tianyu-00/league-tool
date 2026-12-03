@@ -30,6 +30,29 @@ describe('countCards', () => {
     expect(countCards(screen)).toBe(0)
   })
 
+  /** Paints a busy, bright patch over the cards, as a tooltip does. */
+  function cover(screen, y0, y1) {
+    for (let y = y0; y < y1; y++) {
+      for (let x = 600; x < 1960; x++) {
+        const i = (y * screen.width + x) * 4
+        const v = 60 + ((x * 7 + y * 13) % 140)
+        screen.data[i] = screen.data[i + 1] = screen.data[i + 2] = v
+      }
+    }
+  }
+
+  it('still sees the cards when a tooltip covers the lower part of them', () => {
+    const screen = makeScreen({ cards: 3 })
+    cover(screen, 600, 1000) // hovering a card: the description tooltip over its lower half
+    expect(countCards(screen)).toBe(3)
+  })
+
+  it('does not see cards when the middle and lower parts are both covered', () => {
+    const screen = makeScreen({ cards: 3 })
+    cover(screen, 500, 1000)
+    expect(countCards(screen)).toBe(0)
+  })
+
   it('follows other window sizes, and reads either channel order', () => {
     expect(countCards(makeScreen({ cards: 3, width: 1920, height: 1080 }))).toBe(3)
     expect(countCards(makeScreen({ cards: 4, width: 2560, height: 1600 }))).toBe(4)

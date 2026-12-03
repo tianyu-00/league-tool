@@ -14,7 +14,10 @@ data and the app never reads the game's memory, so it looks at the screen instea
 - Some augments share an icon (炼狱龙魂 and 海克斯科技龙魂; 超坚定风采 and 豪猪), so icons cannot
   identify them; the name can.
 - Seeing the choice on screen: the card's top edge is bright (luminance 80+) and its inside is a
-  flat dark panel (about 14, spread under 10) at rows 840-880. The game behind is never both. The
+  flat dark panel (about 14, spread under 10) at rows 840-880 or at rows 522-556 (between the icon
+  and the name). Either is enough: resting the mouse on a card makes the game show a description
+  tooltip over the lower part of the cards, which broke the first band (found live: the overlay
+  vanished as the player hovered to pick); on every sample card both bands are flat (spread 1). The game behind is never both. The
   count is the largest n whose card positions all pass.
 
 ## Reading the names

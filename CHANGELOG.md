@@ -29,6 +29,11 @@ All notable changes to this project are documented here. The format follows
   a block above it in another order, so 1-2-3 is followed by 1-2-4 rather than 3-2-1.
 - The ARAM Mayhem champion picker is a search box: type part of a name in the client's language
   or the English name ("zil", "miss fort"), use the arrow keys and Enter or click to pick.
+- Augment recognition (Settings > ARAM Mayhem, off by default): in an ARAM: Mayhem game the app
+  looks at the League window every few seconds and reads which augments you are offered (the name
+  line of each card, by text recognition, matched to the client's augment list, with rarity). Only
+  during a Mayhem game; nothing leaves your computer. The first use downloads the recogniser's
+  language data (a few MB). No overlay yet: this is the groundwork for it.
 - Champion info page (sidebar, first built for ARAM: Mayhem): pick a champion to see its augments by rarity (silver, gold,
   prismatic, with rarity borders, OP.GG's tier and pick rate; the top 8 of each, or all), its
   curated combos from arammayhem.com (with their tags and a link), and its build: summoner

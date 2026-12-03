@@ -1,11 +1,12 @@
 import { join } from 'node:path'
-import { app, BrowserWindow, shell } from 'electron'
+import { app, BrowserWindow, desktopCapturer, shell } from 'electron'
 import { APP_NAME } from '@shared/app-info.js'
 import { titleBarHeight } from '@shared/ui-scale.js'
 import { WINDOW_THEME } from '@shared/window-theme.js'
 import { registerIpc } from './ipc.js'
 import { handleAssetProtocol, registerAssetScheme } from './protocol.js'
 import { createServices } from './services/index.js'
+import { createWindowCapture } from './vision/capture.js'
 
 /** @param {number} uiScale  Interface size from the settings. */
 function createWindow(uiScale) {
@@ -70,6 +71,7 @@ app.whenReady().then(async () => {
   const services = await createServices({
     userDataDir: app.getPath('userData'),
     openPath: (path) => shell.openPath(path),
+    capture: createWindowCapture(desktopCapturer),
   })
   registerIpc(services)
   handleAssetProtocol(services)
@@ -81,7 +83,10 @@ app.whenReady().then(async () => {
     }
   })
   services.connection.start()
-  app.on('will-quit', () => services.connection.stop())
+  app.on('will-quit', () => {
+    services.connection.stop()
+    services.augments.stop()
+  })
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow(services.settings.get().uiScale)
   })

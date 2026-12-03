@@ -7,6 +7,10 @@ directories:
 files:
   - out/**
   - package.json
+# The text recogniser runs its workers from real files, not from inside the asar archive.
+asarUnpack:
+  - node_modules/tesseract.js/**
+  - node_modules/tesseract.js-core/**
 win:
   target: nsis
 nsis:

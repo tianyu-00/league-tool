@@ -5,6 +5,8 @@ import { createLcuClient } from '../lcu/client.js'
 import { LcuConnection } from '../lcu/connection.js'
 import { findCredentials } from '../lcu/lockfile.js'
 import { createSettingsStore } from '../settings/store.js'
+import { createNameReader } from '../vision/ocr.js'
+import { createAugmentService } from './augment-service.js'
 import { createAssetService } from './asset-service.js'
 import { createChampSelectService } from './champ-select-service.js'
 import { createClientStateService } from './client-state-service.js'
@@ -21,10 +23,15 @@ import { createSettingsService } from './settings-service.js'
 import { createSgpService } from './sgp-service.js'
 
 /**
- * @param {{ userDataDir: string, openPath: (path: string) => Promise<string> }} options
- *   userDataDir: Electron's `app.getPath('userData')`; openPath: Electron's `shell.openPath`.
+ * @param {{
+ *   userDataDir: string,
+ *   openPath: (path: string) => Promise<string>,
+ *   capture: () => Promise<import('../vision/capture.js').Frame | null>,
+ * }} options
+ *   userDataDir: Electron's `app.getPath('userData')`; openPath: Electron's `shell.openPath`;
+ *   capture: a picture of the League game window.
  */
-export async function createServices({ userDataDir, openPath }) {
+export async function createServices({ userDataDir, openPath, capture }) {
   const store = createSettingsStore({ filePath: join(userDataDir, 'settings.json') })
   await store.load()
   const settings = createSettingsService({ store })
@@ -53,6 +60,14 @@ export async function createServices({ userDataDir, openPath }) {
   const players = createPlayerService({ lcu })
   const stats = createStatsClient()
   const itemSets = createItemSetService({ lcu, gameData, stats, settings })
+  const augments = createAugmentService({
+    lcu,
+    clientState,
+    gameData,
+    settings,
+    capture,
+    reader: createNameReader({ cachePath: join(userDataDir, 'tessdata') }),
+  })
 
   return {
     settings,
@@ -66,6 +81,7 @@ export async function createServices({ userDataDir, openPath }) {
     matchHistory: createMatchHistoryService({ players, sgp, gameData }),
     mayhem: createMayhemService({ stats, gameData }),
     itemSets,
+    augments,
     mayhemImport: createMayhemImportService({
       lcu,
       champSelect,

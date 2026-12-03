@@ -20,6 +20,7 @@ export default function SettingsPage({ settings, onSave }) {
   const [autoSpells, setAutoSpells] = useState(settings.mayhemAutoSpells)
   const [autoItems, setAutoItems] = useState(settings.mayhemAutoItems)
   const [diversify, setDiversify] = useState(settings.itemSetDiversify)
+  const [recognise, setRecognise] = useState(settings.augmentRecognition)
   const [flashKey, setFlashKey] = useState(settings.flashKey)
   const version = useAppVersion()
   const { status: sgp, check } = useSgpStatus()
@@ -34,6 +35,7 @@ export default function SettingsPage({ settings, onSave }) {
     autoSpells !== settings.mayhemAutoSpells ||
     autoItems !== settings.mayhemAutoItems ||
     diversify !== settings.itemSetDiversify ||
+    recognise !== settings.augmentRecognition ||
     flashKey !== settings.flashKey
 
   async function handleSubmit(event) {
@@ -46,6 +48,7 @@ export default function SettingsPage({ settings, onSave }) {
       mayhemAutoSpells: autoSpells,
       mayhemAutoItems: autoItems,
       itemSetDiversify: diversify,
+      augmentRecognition: recognise,
       flashKey,
     })
     setSaving(false)
@@ -153,6 +156,23 @@ export default function SettingsPage({ settings, onSave }) {
                 className="size-4 accent-accent"
               />
               {diversify ? 'On' : 'Off'}
+            </label>
+          </SettingRow>
+
+          <SettingRow
+            id="augment-recognition"
+            title="Recognise augment choices"
+            description="In an ARAM: Mayhem game, look at the League window every few seconds to read which augments you are offered. It only reads the names on the cards; nothing leaves your computer and the game is not touched. The first time it downloads the text recogniser's language data (a few MB). The League game window must be visible (borderless or windowed)."
+          >
+            <label className="flex items-center gap-3 text-sm text-fg-muted sm:justify-end">
+              <input
+                id="augment-recognition"
+                type="checkbox"
+                checked={recognise}
+                onChange={(e) => setRecognise(e.target.checked)}
+                className="size-4 accent-accent"
+              />
+              {recognise ? 'On' : 'Off'}
             </label>
           </SettingRow>
 

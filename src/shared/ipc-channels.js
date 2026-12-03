@@ -52,6 +52,9 @@ export const IPC = Object.freeze({
    */
   MAYHEM_APPLY_SPELLS: 'mayhem:apply-spells',
   MAYHEM_IMPORT_ITEM_SET: 'mayhem:import-item-set',
+  AUGMENT_STATE: 'augments:state',
+  /** main -> renderer push, same payload as AUGMENT_STATE */
+  AUGMENT_CHANGED: 'augments:changed',
   /**
    * invoke({ gameId, gameVersion, gameType, queueId, endedAt }) ->
    * { ok: true, replay: { gameId, state, progress }, block } | { ok: false, error }

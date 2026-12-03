@@ -97,9 +97,21 @@ per-champion augments or builds.
    Then deepened: top 3 starting and core options as blocks, all boots and last items, and a
    "varied blocks" setting (off by default) that skips reorderings of the same items. The automatic
    setting and the deeper layout are unit-tested only.
-7. Augment recognition: capture the League window while an augment choice is on screen and match
-   the three offered augments (OCR on names in the client language, or icon matching; decide after
-   a prototype on real screenshots). Runs only during Mayhem games.
+7. [mostly done] Augment recognition: capture the League window while an augment choice is on
+   screen and match the offered augments. Decided from the screenshots (docs/augment-recognition.md):
+   OCR on the name line (tesseract.js, restricted to the characters in augment names), not icons,
+   because some augments share an icon. 19 of 19 cards read right on the six screenshots; a rare
+   character (鞭挞) only came out right with the restriction. `src/main/vision` (layout, matching,
+   OCR, window capture) and `augment-service` (opt-in setting, only in a Mayhem game, polls every
+   3 s, reads once the cards have held still, again after a reroll). Unit-tested with synthetic
+   screens; mutation-checked. Checked in Electron: window capture, BGRA order, cropping and the OCR
+   worker all work in the main process (this found a real bug: Electron crops with x/y).
+   Open: (a) a window capture takes 1 to 3 s here because Electron renders every open window; a
+   persistent capture stream in a hidden window would be cheaper but is much more work, so the
+   first version polls slowly; decide after a live game (FPS, how late the offer appears).
+   (b) Not tried in a real game yet (step 9). (c) Noticing which augment was picked is not done:
+   it needs screenshots of the augment row after a pick. (d) Packaging: `asarUnpack` for the OCR
+   worker is set but the packaged app was not run.
 8. Overlay: a transparent, click-through, always-on-top window over the League window showing, for
    each offered augment, its tier and pick rate and any combo it belongs to for the player's
    champion: the combo's tag, its other augments with the ones already taken ticked, a warning

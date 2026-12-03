@@ -41,6 +41,25 @@ const api = {
     return () => ipcRenderer.removeListener(IPC.CHAMP_SELECT_CHANGED, listener)
   },
 
+  /**
+   * Which augments the player is offered in an ARAM: Mayhem game, read off the League window when
+   * the setting is on. `offer` is null when no choice is showing; a card that could not be told
+   * has a null `augmentId`.
+   *
+   * @returns {Promise<{ status: 'off' | 'waiting' | 'preparing' | 'watching' | 'unavailable', reason: string | null, offer: { augmentId: number | null, name: string | null, rarity: string | null }[] | null, seq: number }>}
+   */
+  getAugmentState: () => ipcRenderer.invoke(IPC.AUGMENT_STATE),
+
+  /**
+   * @param {(state: object) => void} callback  Same payload as `getAugmentState`.
+   * @returns {() => void} unsubscribe
+   */
+  onAugmentChange(callback) {
+    const listener = (_event, state) => callback(state)
+    ipcRenderer.on(IPC.AUGMENT_CHANGED, listener)
+    return () => ipcRenderer.removeListener(IPC.AUGMENT_CHANGED, listener)
+  },
+
   /** @returns {Promise<{ installDir: string | null, regionOverride: string | null, sidebarCollapsed: boolean }>} */
   getSettings: () => ipcRenderer.invoke(IPC.SETTINGS_GET),
 

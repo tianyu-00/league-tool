@@ -17,6 +17,8 @@ import { DEFAULT_UI_SCALE, UI_SCALE_VALUES } from '@shared/ui-scale.js'
  *   build as an item set in the client by itself (again after a swap). Off by default.
  * @property {boolean} itemSetDiversify  Item set import: skip a starting or core option that is the
  *   same items as one already in the set in another order. Off by default.
+ * @property {boolean} augmentRecognition  In an ARAM: Mayhem game, read the augment choice off the
+ *   League window (screen capture) to know which augments are offered. Off by default.
  * @property {'keep' | 'D' | 'F'} flashKey  Which key Flash goes on when the app sets the
  *   player's spells: the first slot (D by default), the second (F), or wherever the player already
  *   has it.
@@ -31,6 +33,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   mayhemAutoSpells: false,
   mayhemAutoItems: false,
   itemSetDiversify: false,
+  augmentRecognition: false,
   flashKey: 'keep',
 })
 
@@ -49,6 +52,7 @@ const fields = {
   mayhemAutoSpells: z.boolean(),
   mayhemAutoItems: z.boolean(),
   itemSetDiversify: z.boolean(),
+  augmentRecognition: z.boolean(),
   flashKey: z.enum(['keep', 'D', 'F']),
 }
 

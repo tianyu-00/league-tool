@@ -27,6 +27,13 @@ export function registerIpc(services) {
     }
   })
 
+  ipcMain.handle(IPC.AUGMENT_STATE, () => services.augments.get())
+  services.augments.onChange((state) => {
+    for (const win of BrowserWindow.getAllWindows()) {
+      win.webContents.send(IPC.AUGMENT_CHANGED, state)
+    }
+  })
+
   ipcMain.handle(IPC.SETTINGS_GET, () => services.settings.get())
   // Errors thrown across IPC reach the renderer as a flattened string, so validation problems
   // are returned as data instead.

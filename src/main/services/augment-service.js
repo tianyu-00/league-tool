@@ -1,0 +1,268 @@
+import { EventEmitter } from 'node:events'
+import {
+  countCards,
+  cardCentres,
+  nameSignature,
+  signatureChanged,
+  titleRegion,
+} from '../vision/geometry.js'
+import { matchAugment } from '../vision/match.js'
+import { ocrLanguage } from '../vision/ocr.js'
+import { MAYHEM_QUEUE_IDS } from './champ-select-service.js'
+
+/** @typedef {import('./client-state-service.js').ClientStateService} ClientStateService */
+/** @typedef {import('./game-data-service.js').GameDataService} GameDataService */
+/** @typedef {import('./settings-service.js').SettingsService} SettingsService */
+/** @typedef {import('../lcu/client.js').LcuClient} LcuClient */
+/** @typedef {import('../vision/capture.js').Frame} Frame */
+/** @typedef {import('../vision/ocr.js').NameReader} NameReader */
+
+/**
+ * One of the cards on the augment choice. `augmentId` is null for a card that could not be told
+ * from the client's augment list (it is shown as unknown, never guessed).
+ *
+ * @typedef {{
+ *   augmentId: number | null,
+ *   name: string | null,
+ *   rarity: 'silver' | 'gold' | 'prismatic' | null,
+ * }} OfferedAugment
+ *
+ * @typedef {Object} AugmentState
+ * @property {'off' | 'waiting' | 'preparing' | 'watching' | 'unavailable'} status
+ *   off: the setting is off. waiting: on, but not in an ARAM: Mayhem game. preparing: loading the
+ *   text recogniser (the first time it downloads its language data). watching: in a Mayhem game.
+ *   unavailable: on and in a Mayhem game, but it cannot work (see `reason`).
+ * @property {string | null} reason  A message for the player when `unavailable`.
+ * @property {OfferedAugment[] | null} offer  The cards on screen now; null when no choice is showing.
+ * @property {number} seq  Counts every new choice (and every reroll), so a consumer can tell a
+ *   new offer from the same one.
+ */
+
+// The mayhem game modes (queues) are those of champion select.
+const IN_GAME_PHASES = new Set(['InProgress', 'Reconnect'])
+// An offer must be on screen in this many pictures in a row before it is read: the cards slide
+// in, and reading half-drawn names gives wrong answers.
+const STABLE_FRAMES = 2
+const MIN_AUGMENT_ID = 1000
+
+/**
+ * Finds which augments the player is offered in an ARAM: Mayhem game by looking at the League
+ * window, when the player turned it on. It only looks while a Mayhem game is running, every few
+ * seconds (a window capture is slow with many windows open), and only reads the augment names; it sends nothing anywhere and never touches the game.
+ *
+ * @param {{
+ *   lcu: Pick<LcuClient, 'get'>,
+ *   clientState: Pick<ClientStateService, 'get' | 'onChange'>,
+ *   gameData: Pick<GameDataService, 'augments' | 'augmentRarities'>,
+ *   settings: Pick<SettingsService, 'get' | 'onChange'>,
+ *   capture: () => Promise<Frame | null>,
+ *   reader: Pick<NameReader, 'prepare' | 'read' | 'close'>,
+ *   intervalMs?: number,
+ *   log?: (message: string) => void,
+ * }} deps
+ */
+export function createAugmentService({
+  lcu,
+  clientState,
+  gameData,
+  settings,
+  capture,
+  reader,
+  intervalMs = 3000,
+  log = (message) => console.warn(message),
+}) {
+  const emitter = new EventEmitter()
+  /** @type {AugmentState} */
+  let state = { status: 'off', reason: null, offer: null, seq: 0 }
+  /** @param {Partial<AugmentState>} patch */
+  function set(patch) {
+    const next = { ...state, ...patch }
+    if (
+      next.status === state.status &&
+      next.reason === state.reason &&
+      next.seq === state.seq &&
+      next.offer === state.offer
+    ) {
+      return
+    }
+    state = next
+    emitter.emit('change', state)
+  }
+
+  /** @type {ReturnType<typeof setInterval> | null} */
+  let timer = null
+  // Bumped whenever watching starts or stops, so a picture that finishes late is dropped.
+  let run = 0
+  let busy = false
+  // The game window could not be captured in the last picture.
+  let captureFailing = false
+  /** Pictures in a row with this many cards (0: none), and the last one's fingerprint. */
+  let streak = { count: 0, frames: 0 }
+  /** @type {number[] | null} */
+  let readSignature = null
+  /** The game phase we last checked for Mayhem, and the answer. */
+  let checkedGame = /** @type {boolean | null} */ (null)
+  /** @type {{ id: number, name: string }[] | null} */
+  let vocabulary = null
+  /** @type {Record<number, 'silver' | 'gold' | 'prismatic'>} */
+  let rarities = {}
+
+  async function isMayhemGame() {
+    try {
+      const session = await lcu.get('/lol-gameflow/v1/session')
+      return MAYHEM_QUEUE_IDS.has(session?.gameData?.queue?.id)
+    } catch {
+      return false
+    }
+  }
+
+  /**
+   * Loads what reading needs: the augment names in the client's language, their rarities and
+   * the text recogniser for that language. Returns an explanation when it cannot.
+   *
+   * @returns {Promise<string | null>}
+   */
+  async function prepare() {
+    try {
+      const [augments, rarityMap, region] = await Promise.all([
+        gameData.augments(),
+        gameData.augmentRarities(),
+        lcu.get('/riotclient/region-locale').catch(() => null),
+      ])
+      const names = augments.filter((a) => a.id >= MIN_AUGMENT_ID && a.name)
+      if (names.length === 0) return "The League client's augment list is not available."
+      const locale = typeof region?.locale === 'string' ? region.locale : ''
+      const language = ocrLanguage(locale)
+      if (!language)
+        return `Reading augments does not support the client language (${locale || 'unknown'}) yet.`
+      await reader.prepare(
+        language,
+        names.map((a) => a.name),
+      )
+      vocabulary = names
+      rarities = rarityMap
+      return null
+    } catch (error) {
+      log(`Augment recognition could not start: ${/** @type {Error} */ (error)?.message ?? error}`)
+      return 'The text recogniser could not start. It needs to download its language data once.'
+    }
+  }
+
+  /** @param {Frame} frame @param {number} count @returns {Promise<OfferedAugment[]>} */
+  async function readOffer(frame, count) {
+    const { width, height } = frame.bitmap
+    const regions = cardCentres(width, height, count).map((centre) =>
+      titleRegion(width, height, centre),
+    )
+    const texts = await reader.read(frame, regions)
+    return texts.map((text) => {
+      const hit = matchAugment(text, vocabulary ?? [])
+      return hit
+        ? { augmentId: hit.id, name: hit.name, rarity: rarities[hit.id] ?? null }
+        : { augmentId: null, name: null, rarity: null }
+    })
+  }
+
+  async function tick() {
+    if (!timer || busy) return
+    busy = true
+    const mine = run
+    try {
+      const frame = await capture()
+      if (mine !== run) return
+      if (!frame) {
+        captureFailing = true
+        set({ status: 'unavailable', reason: 'The League game window cannot be captured.' })
+        return
+      }
+      if (captureFailing) {
+        captureFailing = false
+        set({ status: 'watching', reason: null })
+      }
+      const count = countCards(frame.bitmap)
+      streak = count === streak.count ? { count, frames: streak.frames + 1 } : { count, frames: 1 }
+      if (count === 0) {
+        if (streak.frames >= STABLE_FRAMES) {
+          readSignature = null
+          if (state.offer) set({ offer: null })
+        }
+        return
+      }
+      if (streak.frames < STABLE_FRAMES) return
+      const signature = nameSignature(frame.bitmap, count)
+      // The same cards as already read: nothing to do. New cards (or a reroll): read them.
+      if (state.offer && readSignature && !signatureChanged(readSignature, signature)) return
+      const offer = await readOffer(frame, count)
+      if (mine !== run) return
+      readSignature = signature
+      set({ offer, seq: state.seq + 1 })
+    } catch (error) {
+      log(`Augment recognition failed: ${/** @type {Error} */ (error)?.message ?? error}`)
+    } finally {
+      busy = false
+    }
+  }
+
+  function stopWatching() {
+    run++
+    if (timer) clearInterval(timer)
+    timer = null
+    streak = { count: 0, frames: 0 }
+    readSignature = null
+    captureFailing = false
+    reader.close().catch(() => {})
+  }
+
+  /** Decides whether to be watching, from the setting and the game. */
+  async function evaluate() {
+    const on = settings.get().augmentRecognition
+    const phase = clientState.get().phase
+    const inGame = on && phase !== null && IN_GAME_PHASES.has(phase)
+    if (!on) {
+      checkedGame = null
+      stopWatching()
+      return set({ status: 'off', reason: null, offer: null })
+    }
+    if (!inGame) {
+      checkedGame = null
+      stopWatching()
+      return set({ status: 'waiting', reason: null, offer: null })
+    }
+    if (timer || checkedGame !== null) return // already decided for this game
+    checkedGame = false
+    const mine = ++run
+    const mayhem = await isMayhemGame()
+    if (mine !== run) return
+    if (!mayhem) return set({ status: 'waiting', reason: null, offer: null })
+    checkedGame = true
+    set({ status: 'preparing', reason: null, offer: null })
+    const problem = await prepare()
+    if (mine !== run) return
+    if (problem) return set({ status: 'unavailable', reason: problem, offer: null })
+    set({ status: 'watching', reason: null })
+    timer = setInterval(tick, intervalMs)
+    timer.unref?.()
+  }
+
+  clientState.onChange(() => void evaluate())
+  settings.onChange(() => void evaluate())
+  void evaluate()
+
+  return {
+    /** @returns {AugmentState} */
+    get: () => state,
+    /**
+     * @param {(state: AugmentState) => void} listener
+     * @returns {() => void} unsubscribe
+     */
+    onChange(listener) {
+      emitter.on('change', listener)
+      return () => emitter.off('change', listener)
+    },
+    /** Take one picture now (the timer does this once a second); for tests. */
+    tick,
+    stop: stopWatching,
+  }
+}
+
+/** @typedef {ReturnType<typeof createAugmentService>} AugmentService */

@@ -59,6 +59,17 @@ export function ChampSelectIcon(props) {
   )
 }
 
+export function RefreshIcon(props) {
+  return (
+    <Icon {...props}>
+      <path d="M20 12a8 8 0 0 1-14 5.3" />
+      <path d="M4 12a8 8 0 0 1 14-5.3" />
+      <path d="M18 3v4h-4" />
+      <path d="M6 21v-4h4" />
+    </Icon>
+  )
+}
+
 export function PostGameIcon(props) {
   return (
     <Icon {...props}>

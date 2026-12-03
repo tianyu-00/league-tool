@@ -3,6 +3,7 @@ import GameRow from '@/components/GameRow.jsx'
 import HistorySidebar from '@/components/HistorySidebar.jsx'
 import PhasePill from '@/components/PhasePill.jsx'
 import PlayerCard from '@/components/PlayerCard.jsx'
+import { RefreshIcon } from '@/components/icons.jsx'
 import { useGameNames, useSgpStatus, useStickyTop } from '@/lib/hooks.js'
 import { REFRESH_DELAYS_MS, gameEnded, withNewGames } from '@/lib/history-refresh.js'
 
@@ -180,6 +181,45 @@ export default function MatchHistoryPage({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase])
 
+  // The refresh button: this tab's first page again (skipping main's cache) and their rank.
+  const [refreshing, setRefreshing] = useState(false)
+  const [refreshNote, setRefreshNote] = useState(/** @type {string | null} */ (null))
+  async function refresh() {
+    if (!player || refreshing) return
+    const current = session.current
+    const listAtStart = list.current
+    setRefreshing(true)
+    setRefreshNote(null)
+    const [result, rankedResult] = await Promise.all([
+      window.api.getMatchHistory({
+        puuid: player.puuid,
+        start: 0,
+        count: PAGE_SIZE,
+        queueId: queueFilter,
+        fresh: true,
+      }),
+      window.api.getPlayerRanked(player.puuid),
+    ])
+    setRefreshing(false)
+    // Another player or a changed filter in the meantime: the answers are for the old view.
+    if (current !== session.current || listAtStart !== list.current) return
+    if (rankedResult.ok) setRanked(rankedResult.ranked)
+    if (!result.ok) {
+      setRefreshNote(`Could not refresh: ${result.error.message}`)
+      return
+    }
+    const known = new Set(shown.current.map((game) => game.matchId))
+    const added = result.games.filter((game) => !known.has(game.matchId)).length
+    if (added > 0) setGames((previous) => withNewGames(previous, result.games).games)
+    setRefreshNote(added > 0 ? `${added} new ${added === 1 ? 'game' : 'games'}` : 'Up to date')
+  }
+  // The note goes away by itself.
+  useEffect(() => {
+    if (!refreshNote) return
+    const timer = setTimeout(() => setRefreshNote(null), 4000)
+    return () => clearTimeout(timer)
+  }, [refreshNote])
+
   /** Show only one queue's games (null = all): the list starts over from Riot. */
   function changeQueue(/** @type {number | null} */ queueId) {
     if (!player || queueId === queueFilter) return
@@ -247,7 +287,23 @@ export default function MatchHistoryPage({
           >
             {searching ? 'Searching…' : 'Search'}
           </button>
+          <button
+            type="button"
+            onClick={refresh}
+            disabled={!player || refreshing}
+            title="Load the newest games and the rank again"
+            className="flex h-9 items-center gap-2 rounded-md border border-line-strong px-3 text-sm text-fg-muted hover:bg-raised hover:text-fg focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:opacity-40"
+          >
+            <RefreshIcon className={`size-4 ${refreshing ? 'animate-spin' : ''}`} />
+            Refresh
+          </button>
         </div>
+        <p
+          role="status"
+          className={`h-4 text-xs ${refreshNote?.startsWith('Could not') ? 'text-danger' : 'text-fg-muted'}`}
+        >
+          {refreshNote}
+        </p>
         {searchError && (
           <p role="alert" className="text-sm text-danger">
             {searchError}

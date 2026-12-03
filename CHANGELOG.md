@@ -6,6 +6,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-03
+
+### Added
+
+- A Refresh button on the Match history page, beside Search: loads the shown player's newest games
+  and their rank again, skipping the cache, and puts new games at the top ("2 new games" or
+  "Up to date" appears for a few seconds).
+
 ## [0.10.3] - 2026-12-03
 
 ### Fixed

@@ -108,7 +108,8 @@ gameData }`. `gameData.gameMode` is `"KIWI"` in Mayhem. It has no augment data a
   id order (`[4, 6]`), with no key order, so the app keeps Flash on the key the player already
   has it on, F by default (the recorded session had Mark on D, Flash on F). `GET
 /lol-champ-select/v1/session/my-selection` gives the current pair. The `PATCH` to the same URL
-  was not yet seen to succeed on a real client (the app's import service uses it).
+  with `{ spell1Id, spell2Id }` works (seen live, custom Mayhem game): the spells changed within
+  about a second of the champion being assigned or swapped, with Flash staying on F each time.
 - Item sets: `GET /lol-item-sets/v1/item-sets/{summonerId}/sets` →
   `{ accountId, timestamp, itemSets: [{ uid, title, mode, map, type, sortrank, startedFrom,
 associatedChampions, associatedMaps, blocks: [{ type, items: [{ id, count }],

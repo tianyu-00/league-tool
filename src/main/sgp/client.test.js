@@ -170,6 +170,26 @@ describe('SGP match history', () => {
     ],
   }
 
+  it('asks again for a page marked fresh, though the cached one is still valid', async () => {
+    const newer = {
+      games: [
+        {
+          ...RAW_HISTORY.games[0],
+          metadata: { ...RAW_HISTORY.games[0].metadata, match_id: 'EUW1_43' },
+        },
+      ],
+    }
+    const { client, fetchImpl } = setup([json(RAW_HISTORY), json(newer)])
+    expect((await client.getMatchHistoryPage(PUUID, { count: 1 })).games[0].matchId).toBe('EUW1_42')
+    // a repeat is served from the cache: right after a game that would hide the new game
+    expect((await client.getMatchHistoryPage(PUUID, { count: 1 })).games[0].matchId).toBe('EUW1_42')
+    expect(fetchImpl).toHaveBeenCalledTimes(1)
+    expect(
+      (await client.getMatchHistoryPage(PUUID, { count: 1, fresh: true })).games[0].matchId,
+    ).toBe('EUW1_43')
+    expect(fetchImpl).toHaveBeenCalledTimes(2)
+  })
+
   it('calls the platform edge with the RSO token and returns normalised games', async () => {
     const { client, fetchImpl } = setup([json(RAW_HISTORY)])
     const page = await client.getMatchHistoryPage(PUUID, { start: 0, count: 1 })

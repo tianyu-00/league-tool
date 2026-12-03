@@ -86,6 +86,22 @@ describe('match history service', () => {
     expect(sgp.getMatchHistory).not.toHaveBeenCalled()
   })
 
+  it('passes a fresh request on, and refuses a fresh that is not true or false', async () => {
+    const { service, sgp } = setup()
+    await service.getMatchHistory({ puuid: PUUID, count: 20, fresh: true })
+    expect(sgp.getMatchHistory).toHaveBeenLastCalledWith(PUUID, {
+      start: 0,
+      count: 20,
+      fresh: true,
+    })
+    sgp.getMatchHistory.mockClear()
+    expect(await service.getMatchHistory({ puuid: PUUID, fresh: 'yes' })).toMatchObject({
+      ok: false,
+      error: { code: 'INVALID_INPUT' },
+    })
+    expect(sgp.getMatchHistory).not.toHaveBeenCalled()
+  })
+
   it('maps SGP errors to plain-language messages', async () => {
     const { service, sgp } = setup()
     sgp.getMatchHistory.mockRejectedValueOnce(

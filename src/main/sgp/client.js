@@ -107,15 +107,17 @@ export function createSgpClient({
    * @param {keyof typeof import('./hosts.js').ENDPOINTS} endpoint
    * @param {string} path  Starts with `/`; parameters already validated and encoded.
    * @param {import('zod').ZodType<T>} schema
+   * @param {{ fresh?: boolean }} [options]  fresh: skip a cached answer (a game just ended).
    * @returns {Promise<T>}
    */
-  function call(endpoint, path, schema) {
+  function call(endpoint, path, schema, { fresh = false } = {}) {
     const { baseUrl, token: kind } = resolveEndpoint(endpoint, getRegion())
     // The token is not part of the key: the cache is cleared whenever the account changes.
     const attempt = () =>
       tokens.withToken(kind, (token) =>
         limiter.schedule(baseUrl, () => fetchOnce(endpoint, baseUrl, path, schema, token)),
       )
+    if (fresh) cache.delete(`${baseUrl}${path}`)
     return cache.getOrLoad(`${baseUrl}${path}`, TTL_MS[endpoint] ?? 60_000, async () => {
       try {
         return await attempt()
@@ -223,11 +225,12 @@ export function createSgpClient({
      * A page of the player's match history, newest first. An unknown puuid gives no games.
      *
      * @param {string} puuid
-     * @param {{ start?: number, count?: number, queueId?: number }} [page]  count: 1–50;
-     *   queueId: only games of that queue (filtered by Riot, so older games are reached too).
+     * @param {{ start?: number, count?: number, queueId?: number, fresh?: boolean }} [page]
+     *   count: 1–50; queueId: only games of that queue (filtered by Riot, so older games are reached
+     *   too); fresh: ignore a cached page (used right after a game, when it is out of date).
      * @returns {Promise<import('./types.js').SgpMatchHistoryPage>}
      */
-    async getMatchHistoryPage(puuid, { start = 0, count = 20, queueId } = {}) {
+    async getMatchHistoryPage(puuid, { start = 0, count = 20, queueId, fresh = false } = {}) {
       checkPuuid(puuid)
       if (
         !Number.isInteger(start) ||
@@ -240,7 +243,7 @@ export function createSgpClient({
         throw new SgpError('Invalid match history page', { code: 'INVALID_INPUT' })
       }
       const path = `/match-history-query/v1/products/lol/player/${puuid}/SUMMARY?startIndex=${start}&count=${count}${queueId ? `&tag=q_${queueId}` : ''}`
-      return call('matchHistory', path, matchHistorySchema)
+      return call('matchHistory', path, matchHistorySchema, { fresh })
     },
   }
 }

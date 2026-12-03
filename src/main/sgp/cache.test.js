@@ -18,6 +18,14 @@ describe('SGP cache', () => {
     expect(await cache.getOrLoad('a', 1000, load)).toEqual({ n: 2 })
   })
 
+  it('forgets a key on delete, so the next call loads again', async () => {
+    const { cache } = setup()
+    const load = vi.fn(async () => load.mock.calls.length)
+    expect(await cache.getOrLoad('a', 10_000, load)).toBe(1)
+    cache.delete('a')
+    expect(await cache.getOrLoad('a', 10_000, load)).toBe(2)
+  })
+
   it('shares one load between concurrent callers and does not cache failures', async () => {
     const { cache } = setup()
     const load = vi.fn(async () => 'value')

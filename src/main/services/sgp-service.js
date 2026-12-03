@@ -185,7 +185,7 @@ export function createSgpService({ lcu, clientState, fetchImpl, limiter }) {
      * (the RSO token comes from it).
      *
      * @param {string} player  puuid; validated by the SGP client.
-     * @param {{ start?: number, count?: number, queueId?: number }} [page]
+     * @param {{ start?: number, count?: number, queueId?: number, fresh?: boolean }} [page]
      */
     getMatchHistory(player, page) {
       if (!puuid) {

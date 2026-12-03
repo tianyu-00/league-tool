@@ -4,6 +4,7 @@ import HistorySidebar from '@/components/HistorySidebar.jsx'
 import PhasePill from '@/components/PhasePill.jsx'
 import PlayerCard from '@/components/PlayerCard.jsx'
 import { useGameNames, useSgpStatus, useStickyTop } from '@/lib/hooks.js'
+import { REFRESH_DELAYS_MS, gameEnded, withNewGames } from '@/lib/history-refresh.js'
 
 // The first page and each scroll-loaded page: 20 games (the most one request allows).
 const PAGE_SIZE = 20
@@ -137,6 +138,47 @@ export default function MatchHistoryPage({
     observer.observe(target)
     return () => observer.disconnect()
   }, [player, hasMore, loading, pageError, games.length, queueFilter, loadPage])
+
+  // After a game: ask for the first page again (skipping main's cache) until the new game is
+  // listed, which can take a while. Only for the logged-in player's own tab.
+  const lastPhase = useRef(/** @type {string | null} */ (null))
+  const refreshRun = useRef(0)
+  const shown = useRef(games)
+  useEffect(() => {
+    shown.current = games
+  }, [games])
+  const own = !!player && player.puuid === ownPuuid
+  const puuidNow = player?.puuid
+  useEffect(() => {
+    const ended = gameEnded(lastPhase.current, phase)
+    lastPhase.current = phase
+    if (!ended || !own || !puuidNow) return
+    const run = ++refreshRun.current
+    const listAtStart = list.current
+    const over = () => run !== refreshRun.current || listAtStart !== list.current
+    ;(async () => {
+      for (const delay of REFRESH_DELAYS_MS) {
+        await new Promise((resolve) => setTimeout(resolve, delay))
+        // Another game, another tab or a changed filter since: this run is over.
+        if (over()) return
+        const result = await window.api.getMatchHistory({
+          puuid: puuidNow,
+          start: 0,
+          count: PAGE_SIZE,
+          queueId: queueFilter,
+          fresh: true,
+        })
+        if (over() || !result.ok) continue
+        const known = new Set(shown.current.map((game) => game.matchId))
+        if (result.games.some((game) => !known.has(game.matchId))) {
+          setGames((previous) => withNewGames(previous, result.games).games)
+          return
+        }
+      }
+    })()
+    // Only a change of phase starts a run; the rest is read when it does.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase])
 
   /** Show only one queue's games (null = all): the list starts over from Riot. */
   function changeQueue(/** @type {number | null} */ queueId) {

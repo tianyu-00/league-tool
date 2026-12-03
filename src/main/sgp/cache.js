@@ -52,6 +52,12 @@ export function createCache({ maxEntries = 500, now = Date.now } = {}) {
       return loading
     },
 
+    /** Forget one key, so the next load asks again (also a load already running for it). */
+    delete(/** @type {string} */ key) {
+      entries.delete(key)
+      inFlight.delete(key)
+    },
+
     /** Drop everything, e.g. on logout or account change. */
     clear() {
       generation++

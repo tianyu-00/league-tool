@@ -84,11 +84,17 @@ export function createMatchHistoryService({ players, sgp, gameData }) {
     },
 
     /**
-     * @param {unknown} request  `{ puuid, start, count, queueId }`; count 1–20; queueId optional
-     *   (null or missing = all queues).
+     * @param {unknown} request  `{ puuid, start, count, queueId, fresh }`; count 1–20; queueId
+     *   optional (null or missing = all queues); fresh optional (true = skip the cached page).
      */
     async getMatchHistory(request) {
-      const { puuid, start = 0, count = 10, queueId = null } = /** @type {any} */ (request ?? {})
+      const {
+        puuid,
+        start = 0,
+        count = 10,
+        queueId = null,
+        fresh = false,
+      } = /** @type {any} */ (request ?? {})
       if (
         typeof puuid !== 'string' ||
         !Number.isInteger(start) ||
@@ -96,7 +102,8 @@ export function createMatchHistoryService({ players, sgp, gameData }) {
         !Number.isInteger(count) ||
         count < 1 ||
         count > PAGE_SIZE_MAX ||
-        (queueId !== null && !(Number.isInteger(queueId) && queueId > 0 && queueId < 100_000))
+        (queueId !== null && !(Number.isInteger(queueId) && queueId > 0 && queueId < 100_000)) ||
+        typeof fresh !== 'boolean'
       ) {
         return {
           ok: false,
@@ -108,6 +115,7 @@ export function createMatchHistoryService({ players, sgp, gameData }) {
           start,
           count,
           ...(queueId !== null && { queueId }),
+          ...(fresh && { fresh }),
         })
         // A short page means the end of the history.
         return { ok: true, games: page.games, hasMore: page.games.length === count }

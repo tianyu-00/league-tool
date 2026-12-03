@@ -6,6 +6,15 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.10.3] - 2026-12-03
+
+### Fixed
+
+- Your match history did not update when a game ended: it loaded once and then showed the
+  cached page (kept for a minute) until you reopened it. When the client leaves a game, your own
+  history now asks again, skipping the cache, a few times over about a minute and a half (the new
+  game can take a while to be listed), and puts the new game at the top without moving the rest.
+
 ## [0.10.2] - 2026-12-03
 
 ### Fixed

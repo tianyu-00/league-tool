@@ -19,7 +19,13 @@ Steps:
    opens by itself when a new game ends (not for one already there at load). Checked in the running
    app with the saved real block (renders, no overflow, tiers load); no dot in the sidebar, since it
    opens by itself.
-4. Live check: the auto-open and the `loading` state were not seen on a real game end with the app
+4. [done] Charts: the client's game timeline (`docs/lcu.md`), `buildTimeline` (you / team average /
+   enemy average per stat, kills-deaths-assists counted from the kill events), `LineChart` (SVG:
+   crosshair, one tooltip for all series, legend, table view, arrow keys; colours checked with the
+   dataviz validator on the app's surface) and a setting to turn the auto-open off. Checked in the
+   running app with a made-up 10-player game around the real one (hover, switching stats, no
+   overflow). Real multi-player timelines not seen yet (only a solo custom game).
+5. Live check: the auto-open and the `loading` state were not seen on a real game end with the app
    running (only the data was). Later: a matchmade game (XP, IP, remake, early surrender), both
    teams' table, a history of past games.
 

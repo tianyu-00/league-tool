@@ -6,6 +6,18 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-03
+
+### Added
+
+- Charts on the Post-game page ("Over time"): gold, CS, experience, level, kills, deaths or assists
+  against the minutes of the game, one stat at a time, you against your team's and the enemy
+  team's averages (a line is left out when there is nobody to average). Hover or use the arrow keys
+  for the values at each minute; "Show as a table" has the same numbers. The data is the client's
+  own game timeline (per-minute frames and kill events), which arrives a moment after the rest.
+- Setting "Open the post-game summary by itself" (Settings > General, on by default): turn it off
+  to keep the page from taking over when a game ends; the summary is still in the sidebar.
+
 ## [0.8.0] - 2026-12-03
 
 ### Added

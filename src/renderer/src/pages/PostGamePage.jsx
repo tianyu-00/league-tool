@@ -1,10 +1,69 @@
+import { useState } from 'react'
 import AugmentIcon from '@/components/AugmentIcon.jsx'
 import GameIcon from '@/components/GameIcon.jsx'
+import LineChart from '@/components/LineChart.jsx'
 import Panel from '@/components/Panel.jsx'
 import { compact, duration, kdaRatio, timeAgo } from '@/lib/format.js'
 import { useAugmentRarities, useGameNames, useMayhemChampion, usePostGame } from '@/lib/hooks.js'
 import { augmentTierClass, augmentTierLabel, percent } from '@/lib/mayhem.js'
 import { modeLabel, perMinute, shareOf } from '@/lib/post-game.js'
+
+const METRICS = [
+  { id: 'gold', label: 'Gold' },
+  { id: 'cs', label: 'CS' },
+  { id: 'xp', label: 'Experience' },
+  { id: 'level', label: 'Level' },
+  { id: 'kills', label: 'Kills' },
+  { id: 'deaths', label: 'Deaths' },
+  { id: 'assists', label: 'Assists' },
+]
+
+/** Whole numbers, thousands as 1.2k; an average of a few players keeps one decimal when small. */
+const chartNumber = (/** @type {number} */ v) =>
+  v >= 1000 ? compact(Math.round(v / 100) * 100) : String(Math.round(v * 10) / 10)
+
+/**
+ * How the game went minute by minute: one stat at a time against time, you against your team's
+ * and the enemy team's averages.
+ *
+ * @param {{ timeline: import('../../../main/services/post-game-timeline.js').PostGameTimeline }} props
+ */
+function OverTime({ timeline }) {
+  const [metric, setMetric] = useState('gold')
+  const lines = timeline.metrics[/** @type {keyof typeof timeline.metrics} */ (metric)]
+  const label = METRICS.find((m) => m.id === metric)?.label ?? ''
+  const series = [
+    { id: /** @type {const} */ ('you'), label: 'You', values: lines.me },
+    ...(lines.team
+      ? [{ id: /** @type {const} */ ('team'), label: 'Your team (average)', values: lines.team }]
+      : []),
+    ...(lines.enemy
+      ? [{ id: /** @type {const} */ ('enemy'), label: 'Enemy team (average)', values: lines.enemy }]
+      : []),
+  ]
+  return (
+    <Panel title="Over time">
+      <div role="group" aria-label="Stat to chart" className="flex flex-wrap gap-1.5">
+        {METRICS.map((m) => (
+          <button
+            key={m.id}
+            type="button"
+            aria-pressed={metric === m.id}
+            onClick={() => setMetric(m.id)}
+            className={`rounded-md px-3 py-1 text-xs font-medium focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none ${
+              metric === m.id
+                ? 'bg-raised text-fg'
+                : 'text-fg-muted hover:bg-raised/60 hover:text-fg-soft'
+            }`}
+          >
+            {m.label}
+          </button>
+        ))}
+      </div>
+      <LineChart times={timeline.times} series={series} label={label} format={chartNumber} />
+    </Panel>
+  )
+}
 
 /** @param {{ label: string, value: import('react').ReactNode, note?: string }} props */
 function Stat({ label, value, note }) {
@@ -153,6 +212,8 @@ export default function PostGamePage() {
           </div>
         </div>
       </Panel>
+
+      {summary.timeline && <OverTime timeline={summary.timeline} />}
 
       {summary.mayhem && me.augments.length > 0 && <Augments summary={summary} />}
     </div>

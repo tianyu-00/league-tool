@@ -49,6 +49,12 @@
   --color-rarity-silver: #b8c2d0;
   --color-rarity-gold: #e6c35c;
   --color-rarity-prismatic: #d79bff;
+
+  /* Chart series, in a fixed order by who they are (checked together on --color-surface: all
+     three pass the lightness, chroma, colour-blind and contrast checks) */
+  --color-series-you: #338ced;
+  --color-series-enemy: #e76624;
+  --color-series-team: #00a888;
 }
 
 /* Custom title bar: regions that drag the window, and controls inside them that must not. */

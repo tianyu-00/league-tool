@@ -12,6 +12,7 @@ import { useCallback, useEffect, useState } from 'react'
  * @property {boolean} mayhemAutoItems
  * @property {boolean} itemSetDiversify
  * @property {boolean} mayhemChatNote
+ * @property {boolean} postGameAutoOpen
  * @property {boolean} augmentRecognition
  * @property {'keep' | 'D' | 'F'} flashKey
  */

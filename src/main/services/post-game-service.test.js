@@ -105,18 +105,27 @@ describe('parsePostGame', () => {
   })
 })
 
+const eogCalls = (t) =>
+  t.lcu.get.mock.calls.filter(([uri]) => uri === '/lol-end-of-game/v1/eog-stats-block').length
+
 describe('the post-game service', () => {
-  function setup(phase = 'InProgress') {
+  function setup(phase = 'InProgress', wait = async () => {}) {
     let current = { phase }
     const listeners = []
-    const lcu = { get: vi.fn(async () => BLOCK) }
+    // The end-of-game numbers; the timeline calls get nothing usable unless a test says so.
+    const lcu = {
+      get: vi.fn(async (uri) => {
+        if (uri.startsWith('/lol-end-of-game')) return BLOCK
+        throw new Error('404')
+      }),
+    }
     const service = createPostGameService({
       lcu,
       clientState: {
         get: () => current,
         onChange: (fn) => (listeners.push(fn), () => {}),
       },
-      wait: async () => {},
+      wait,
       log: vi.fn(),
     })
     return {
@@ -141,13 +150,15 @@ describe('the post-game service', () => {
 
   it('asks again while the client has not got the numbers yet', async () => {
     const t = setup()
-    t.lcu.get
-      .mockRejectedValueOnce(new Error('404'))
-      .mockResolvedValueOnce({ httpStatus: 404 })
-      .mockResolvedValue(BLOCK)
+    let calls = 0
+    t.lcu.get.mockImplementation(async (uri) => {
+      if (!uri.startsWith('/lol-end-of-game')) throw new Error('404')
+      if (++calls === 1) throw new Error('404')
+      return calls === 2 ? { httpStatus: 404 } : BLOCK
+    })
     t.phase('EndOfGame')
     await vi.waitFor(() => expect(t.service.get().status).toBe('ready'))
-    expect(t.lcu.get).toHaveBeenCalledTimes(3)
+    expect(eogCalls(t)).toBe(3)
   })
 
   it('counts a game once however many times the phase changes, and the next one again', async () => {
@@ -157,13 +168,16 @@ describe('the post-game service', () => {
     await vi.waitFor(() => expect(t.service.get().status).toBe('ready'))
     t.phase('EndOfGame') // another client state change in the same phase
     await new Promise((r) => setTimeout(r, 5))
-    expect(t.lcu.get).toHaveBeenCalledTimes(1)
+    expect(eogCalls(t)).toBe(1)
     expect(t.service.get().seq).toBe(1)
 
     // the summary is kept in the lobby, and the next game replaces it
     t.phase('Lobby')
     expect(t.service.get().summary?.gameId).toBe(8064857825)
-    t.lcu.get.mockResolvedValue({ ...BLOCK, gameId: 5 })
+    t.lcu.get.mockImplementation(async (uri) => {
+      if (uri.startsWith('/lol-end-of-game')) return { ...BLOCK, gameId: 5 }
+      throw new Error('404')
+    })
     t.phase('EndOfGame')
     await vi.waitFor(() => expect(t.service.get().seq).toBe(2))
     expect(t.service.get().summary?.gameId).toBe(5)
@@ -175,5 +189,33 @@ describe('the post-game service', () => {
     t.phase('EndOfGame')
     await vi.waitFor(() => expect(t.service.get().status).toBe('failed'))
     expect(t.service.get().summary).toBeNull()
+  })
+
+  let timelineReady = false
+  it('adds the charts a moment later, and a missing timeline only leaves them out', async () => {
+    // the timeline shows up after the first wait
+    const t = setup('InProgress', async () => {
+      timelineReady = true
+    })
+    const timeline = {
+      frames: [
+        { timestamp: 0, events: [], participantFrames: { 1: { totalGold: 500 } } },
+        { timestamp: 60000, events: [], participantFrames: { 1: { totalGold: 900 } } },
+      ],
+    }
+    const game = {
+      participants: [{ participantId: 1, teamId: 100 }],
+      participantIdentities: [{ participantId: 1, player: { puuid: 'me' } }],
+    }
+    t.lcu.get.mockImplementation(async (uri) => {
+      if (uri.startsWith('/lol-end-of-game')) return BLOCK
+      if (!timelineReady) throw new Error('404')
+      return uri.includes('game-timelines') ? timeline : game
+    })
+    t.phase('EndOfGame')
+    await vi.waitFor(() => expect(t.service.get().status).toBe('ready'))
+    await vi.waitFor(() => expect(t.service.get().summary.timeline).not.toBeNull())
+    expect(t.service.get().summary.timeline.metrics.gold.me).toEqual([500, 900])
+    expect(t.lcu.get).toHaveBeenCalledWith('/lol-match-history/v1/game-timelines/8064857825')
   })
 })

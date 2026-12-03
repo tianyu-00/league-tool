@@ -149,6 +149,14 @@ showIfSummonerSpell, hideIfSummonerSpell }], preferredItemSlots }] }`. `PUT` the
   augments are the client's Mayhem augment ids (0 = none); `PLAYER_AUGMENT_n` repeats them.
 - The raw JSON has duplicate keys that differ only in case (`ASSISTS` / `assists`), which breaks
   PowerShell's `ConvertFrom-Json`; `JSON.parse` is fine.
+- Timeline for the charts: `GET /lol-match-history/v1/game-timelines/{gameId}` answers 200 at the
+  end of the game with `frames` every 60 s plus one at the end (`timestamp` in ms; 10 frames for
+  an 8:17 game). A frame has `participantFrames: { "<participantId>": { totalGold, xp, level,
+minionsKilled, jungleMinionsKilled, currentGold, position } }` and `events` (`CHAMPION_KILL` with
+  `killerId` (0 = not a champion), `victimId`, `assistingParticipantIds`; `BUILDING_KILL`, ...).
+  There is no damage per minute. `GET /lol-match-history/v1/games/{gameId}` gives
+  `participants[].teamId` and `participantIdentities[].player.puuid`, to tell which participant is
+  you and who is on which team. Only a solo custom game (one participant) was seen.
 - Not seen: what a matchmade game adds (XP, IP, mastery), a remake, an early surrender.
   , client 16.23)
 

@@ -21,6 +21,7 @@ export default function SettingsPage({ settings, onSave }) {
   const [autoItems, setAutoItems] = useState(settings.mayhemAutoItems)
   const [diversify, setDiversify] = useState(settings.itemSetDiversify)
   const [chatNote, setChatNote] = useState(settings.mayhemChatNote)
+  const [autoOpen, setAutoOpen] = useState(settings.postGameAutoOpen)
   const [recognise, setRecognise] = useState(settings.augmentRecognition)
   const [flashKey, setFlashKey] = useState(settings.flashKey)
   const version = useAppVersion()
@@ -37,6 +38,7 @@ export default function SettingsPage({ settings, onSave }) {
     autoItems !== settings.mayhemAutoItems ||
     diversify !== settings.itemSetDiversify ||
     chatNote !== settings.mayhemChatNote ||
+    autoOpen !== settings.postGameAutoOpen ||
     recognise !== settings.augmentRecognition ||
     flashKey !== settings.flashKey
 
@@ -51,6 +53,7 @@ export default function SettingsPage({ settings, onSave }) {
       mayhemAutoItems: autoItems,
       itemSetDiversify: diversify,
       mayhemChatNote: chatNote,
+      postGameAutoOpen: autoOpen,
       augmentRecognition: recognise,
       flashKey,
     })
@@ -98,6 +101,23 @@ export default function SettingsPage({ settings, onSave }) {
                 </option>
               ))}
             </select>
+          </SettingRow>
+
+          <SettingRow
+            id="post-game-auto-open"
+            title="Open the post-game summary by itself"
+            description="When a game ends, switch to the Post-game page. When off, the summary is still there, in the sidebar, whenever you want it."
+          >
+            <label className="flex items-center gap-3 text-sm text-fg-muted sm:justify-end">
+              <input
+                id="post-game-auto-open"
+                type="checkbox"
+                checked={autoOpen}
+                onChange={(e) => setAutoOpen(e.target.checked)}
+                className="size-4 accent-accent"
+              />
+              {autoOpen ? 'On' : 'Off'}
+            </label>
           </SettingRow>
 
           <SettingRow

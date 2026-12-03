@@ -48,9 +48,15 @@ export default function App() {
   const seenGames = useRef(/** @type {number | null} */ (null))
   useEffect(() => {
     if (!postGame.loaded) return
-    if (seenGames.current !== null && postGame.seq > seenGames.current) setPage('postgame')
+    if (
+      seenGames.current !== null &&
+      postGame.seq > seenGames.current &&
+      settings?.postGameAutoOpen !== false
+    ) {
+      setPage('postgame')
+    }
     seenGames.current = postGame.seq
-  }, [postGame.loaded, postGame.seq])
+  }, [postGame.loaded, postGame.seq, settings?.postGameAutoOpen])
 
   // Each tab (and Settings) keeps its own scroll position in the shared scroll container.
   const main = useRef(/** @type {HTMLElement | null} */ (null))

@@ -1,9 +1,11 @@
 import { EventEmitter } from 'node:events'
 import { z } from 'zod'
 import { MAYHEM_GAME_MODE } from './mayhem-service.js'
+import { buildTimeline } from './post-game-timeline.js'
 
 /** @typedef {import('./client-state-service.js').ClientStateService} ClientStateService */
 /** @typedef {import('../lcu/client.js').LcuClient} LcuClient */
+/** @typedef {import('./post-game-timeline.js').PostGameTimeline} PostGameTimeline */
 
 /**
  * One player's line of the summary.
@@ -36,8 +38,11 @@ import { MAYHEM_GAME_MODE } from './mayhem-service.js'
  * @property {number} endedAt  Epoch milliseconds, 0 when unknown.
  * @property {boolean} win
  * @property {boolean} remake  Ended by an early surrender.
+ * @property {string} puuid  The player's (the timeline is matched to them by it).
  * @property {PostGamePlayer} me
  * @property {{ kills: number, damage: number, gold: number }} team  The player's team in total.
+ * @property {PostGameTimeline | null} timeline  Progress over time for the charts; null until it
+ *   arrives (a moment after the rest) or when the client has none.
  *
  * @typedef {Object} PostGameState
  * @property {'none' | 'loading' | 'ready' | 'failed'} status
@@ -48,10 +53,14 @@ import { MAYHEM_GAME_MODE } from './mayhem-service.js'
  */
 
 const EOG_URI = '/lol-end-of-game/v1/eog-stats-block'
+const TIMELINE_URI = '/lol-match-history/v1/game-timelines'
+const GAME_URI = '/lol-match-history/v1/games'
 // The numbers show up once the phase is EndOfGame; before it the client answers 404.
 const AFTER_GAME_PHASES = new Set(['PreEndOfGame', 'WaitingForStats', 'EndOfGame'])
 const ATTEMPTS = 20
 const RETRY_MS = 1500
+// The progress over time can come a little after the end-of-game numbers.
+const TIMELINE_ATTEMPTS = 8
 
 const num = z.number().catch(0)
 const STATS_FIELDS = /** @type {const} */ ([
@@ -174,10 +183,12 @@ export function parsePostGame(raw) {
     endedAt: block.endOfGameTimestamp,
     win: team?.isWinningTeam ?? false,
     remake: block.gameEndedInEarlySurrender,
+    puuid: block.localPlayer.puuid,
     me,
     team: mates.length
       ? { kills: sum((p) => p.kills), damage: sum((p) => p.damage), gold: sum((p) => p.gold) }
       : { kills: me.kills, damage: me.damage, gold: me.gold },
+    timeline: null,
   }
 }
 
@@ -215,6 +226,34 @@ export function createPostGameService({
   let fetching = false
   let handled = false
 
+  /**
+   * The charts' data, best effort: the page already has the rest, so a failure only leaves the
+   * charts out.
+   *
+   * @param {PostGameSummary} summary
+   */
+  async function loadTimeline(summary) {
+    for (let attempt = 0; attempt < TIMELINE_ATTEMPTS; attempt++) {
+      try {
+        const [raw, game] = await Promise.all([
+          lcu.get(`${TIMELINE_URI}/${summary.gameId}`),
+          lcu.get(`${GAME_URI}/${summary.gameId}`),
+        ])
+        const timeline = buildTimeline(raw, game, summary.puuid)
+        if (timeline) {
+          // Only if it is still the last game on the page.
+          if (state.summary?.gameId === summary.gameId) {
+            set({ summary: { ...state.summary, timeline } })
+          }
+          return
+        }
+      } catch {
+        // not there yet
+      }
+      await wait(RETRY_MS)
+    }
+  }
+
   async function fetchLoop() {
     fetching = true
     handled = true
@@ -229,7 +268,10 @@ export function createPostGameService({
         if (summary) {
           // The same game again (the app was restarted on the post-game screen): no news.
           if (state.summary?.gameId === summary.gameId) set({ status: 'ready' })
-          else set({ status: 'ready', summary, seq: state.seq + 1 })
+          else {
+            set({ status: 'ready', summary, seq: state.seq + 1 })
+            await loadTimeline(summary)
+          }
           return
         }
         await wait(RETRY_MS)

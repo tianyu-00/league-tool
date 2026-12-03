@@ -1,0 +1,119 @@
+# Third-party stats sources
+
+What the ARAM: Mayhem features read from outside Riot, as checked on 2026-12-03 (patch 26.23).
+Neither source is an official API; both can change without notice. Code will live in
+`src/main/stats/`: zod at the boundary, normalised shapes, cache and rate limiter, graceful
+failure. Credit the source wherever its data is shown.
+
+No augment win rates are shown anywhere (arammayhem.com reports that Riot asks developers not to
+publish Mayhem augment win rates). Tiers, scores and pick rates only.
+
+## OP.GG
+
+Host `https://lol-api-champion.op.gg`. JSON, no key, no cookies, no published terms or rate
+limits. Responses are wrapped in `{ data: … }`. Unknown modes answer
+`422 {"message":"Mode was invalid"}`, unknown tiers `422 {"message":"The selected tier is invalid."}`,
+unknown routes `404`.
+
+### Builds, summoner spells, skill order
+
+`GET /api/{region}/champions/aram/{championId}/none?tier=emerald_plus`
+
+- `region`: `global`, `EUW`, `KR`, … `tier`: `all`, `platinum_plus`, `emerald_plus`, …
+- Mayhem has no build route (`aram_mayhem` is rejected here), so builds are normal ARAM. Use
+  `global` at `emerald_plus`: Ashe had ~1.5k games on EUW alone at Emerald+, 26.6k at all tiers.
+- `data` keys: `summary`, `summoner_spells`, `core_items`, `mythic_items` (empty), `boots`,
+  `starter_items`, `last_items`, `rune_pages`, `runes`, `skill_masteries`, `skills`,
+  `skill_evolves`, `trends`, `game_lengths`, `counters`. Runes are not used (Mayhem has none).
+- Each option has `play`, `win` and `pick_rate` (0–1):
+
+```json
+{
+  "summoner_spells": [{ "ids": [4, 6], "win": 35351, "play": 66905, "pick_rate": 0.5483 }],
+  "core_items": [{ "ids": [3032, 3085, 3031], "play": 11199, "win": 6446, "pick_rate": 0.118 }],
+  "starter_items": [
+    { "ids": [1038, 2003, 2003], "play": 40099, "win": 21951, "pick_rate": 0.3271 }
+  ],
+  "boots": [{ "ids": [3006], "play": 83557, "win": 45593, "pick_rate": 0.7568 }],
+  "last_items": [{ "ids": [3085], "play": 62952, "win": 34865, "pick_rate": 0.5121 }],
+  "skill_masteries": [{ "ids": ["W", "Q", "E"], "play": 65601, "win": 35346, "pick_rate": 0.7063 }],
+  "skills": [
+    {
+      "order": ["Q", "W", "E", "W", "W", "R", "W", "Q", "W", "Q", "R", "Q", "Q", "E", "E"],
+      "play": 31679,
+      "win": 17377,
+      "pick_rate": 0.3411
+    }
+  ],
+  "summary": {
+    "id": 22,
+    "average_stats": { "play": 128287, "win_rate": 0.521, "pick_rate": 0.1249 }
+  }
+}
+```
+
+### Mayhem augments per champion
+
+`GET /api/contents/stats/champions/{championId}/aram-augments`
+
+- Every Mayhem augment (221 for Ashe), ids are the client's Mayhem augment ids (1000+ in
+  `cherry-augments.json`; all 221 found in the client's list).
+- `tier` 0 (best) … 5, `performance` a 0–100 score, `popular` pick rate in percent. No win rate.
+
+```json
+{ "data": [{ "id": 2087, "tier": 0, "performance": 91.8, "popular": 1.37 }] }
+```
+
+### Mayhem champion tiers
+
+`GET /api/contents/tiers?type=aram_mayhem` → 173 champions:
+`{ "data": [{ "champion_id": 4, "id": 4, "tier": 1, "rank": 1 }] }`.
+
+### Not used
+
+- `/api/{region}/champions/aram_mayhem/{id}/augments`: Arena augment ids mixed in (Deft as 22,
+  not 1022) and Arena fields (`first_place`, `total_place`), plus win rates.
+- `/api/{region}/champions/aram_mayhem_classic/{id}/none`: the "Classic-ish" variant queue (item
+  ids 77xxxx), far fewer games.
+
+## arammayhem.com
+
+Open dataset under CC BY 4.0: `https://arammayhem.com/data/`. Credit "Data: arammayhem.com" with a
+link. Only the curated combos are used.
+
+- Index: `/data/v1/index.json` (`latestPatch`, `releaseId`, file list). Files per patch
+  (`/data/v1/26-23/…`) and `/data/v1/latest/…`, JSON and CSV: `champions`, `augments` (pick
+  rates), `combos`, `items`.
+- JSON files: `{ schemaVersion, attribution, source, license, licenseUrl, dataSource, meta,
+fields, rows }`. Cache by `releaseId`.
+- `combos.json`: 645 rows for 157 champions. `championId` is the Riot champion key (`TahmKench`,
+  matches `alias` in the client's `champion-summary.json`; all 157 map). `augmentIds` are site
+  slugs, 1–15 per combo (307 single-augment combos). `types` are editorial tags: `strong` 107,
+  `god` 69, `trap` 40, `blackTech` 36, `entertainment` 28, `bug` 3. Names in 7 locales.
+
+```json
+{
+  "comboId": 652,
+  "championId": "Morgana",
+  "augmentIds": [
+    "ocean_soul",
+    "mind_to_matter",
+    "buff_buddies",
+    "juiced",
+    "overflow",
+    "shrink_engine",
+    "infinite_recursion"
+  ],
+  "augmentNames": [{ "en": "Ocean Soul", "zh-CN": "海洋龙魂" }],
+  "types": [],
+  "url": "https://arammayhem.com/combo/morgana-ocean-soul-652/"
+}
+```
+
+- The editorial combo tier (S/A) and description are only in their MCP endpoint
+  (`https://arammayhem.com/mcp`, `get_top_combos`), which has no data licence; not used.
+- Slugs to client augment ids: match the English name (`nameTRA` in Community Dragon's
+  `plugins/rcp-be-lol-game-data/global/default/v1/cherry-augments.json`, Mayhem ids 1000+) after
+  lower-casing and dropping non-alphanumerics; else the internal name (`augmentNameId` without
+  the `ARAM_` prefix, e.g. `ARAM_Quest_WoogletsWitchcap` for `quest_wooglets_witchcap`, whose
+  English name drops "Quest:"). All 151 combo augments map this way, with no conflicts.

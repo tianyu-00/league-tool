@@ -69,6 +69,24 @@ How the local League client API (LCU) behaves, as verified against a live Window
 - Names from the LCU are in the client's language (`/riotclient/region-locale` -> `locale`, e.g.
   `zh_CN`): queue, champion, item and spell names come back localised. `alias` stays English.
 
+## ARAM: Mayhem, champ select and item sets (verified 2026-12-03, client 16.23)
+
+- Mayhem is `gameMode: "KIWI"` (queues from `/lol-game-queues/v1/queues`): 2400 (matchmade, the
+  one with augment stats), 3270 (custom games: augments are not recorded, all `playerAugment*`
+  are 0), 2410 ranked and 2450/3280 "Classic" (`KIWI_JADE`), both `PlatformDisabled` on EUW.
+- Champ select: `GET /lol-champ-select/v1/session` (has `queueId`, `myTeam`, `localPlayerCellId`,
+  …) and `GET /lol-champ-select/v1/session/my-selection` (`championId`, `spell1Id`, `spell2Id`).
+  Set summoner spells with `PATCH /lol-champ-select/v1/session/my-selection`
+  `{ spell1Id, spell2Id }` (both optional). Phase from `/lol-gameflow/v1/gameflow-phase`
+  (`ChampSelect`, `InProgress`, …). Not yet seen in a live champ select.
+- Item sets: `GET /lol-item-sets/v1/item-sets/{summonerId}/sets` →
+  `{ accountId, timestamp, itemSets: [{ uid, title, mode, map, type, sortrank, startedFrom,
+associatedChampions, associatedMaps, blocks: [{ type, items: [{ id, count }],
+showIfSummonerSpell, hideIfSummonerSpell }], preferredItemSlots }] }`. `PUT` the same shape to
+  replace the whole list, so an import must read the list, swap only its own set and write back
+  the player's other sets unchanged. Item ids are strings. `associatedMaps: [12]` is Howling
+  Abyss.
+
 ## Replays (verified 2026-12-02, client 16.23)
 
 From the client's own API description (`POST /help`) and live calls:
@@ -96,4 +114,3 @@ From the client's own API description (`POST /help`) and live calls:
   but does nothing. `POST /lol-replays/v1/rofls/scan` (204) and re-running the v2 create do not
   refresh it either. A `watch` request for the missing file starts nothing and resets the state to
   `download` (verified 2026-12-02), after which `download` works again.
-

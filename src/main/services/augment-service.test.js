@@ -145,7 +145,7 @@ describe('reading the offer', () => {
       screen: () => frame({ cards: 3, seed }),
       texts: [
         ['拯救', '弹球', '高压锅'],
-        ['拯救', '弹球', '拯救一下'], // a reroll gave a third card that is not an augment
+        ['拯救', '弹球', '拯救'], // a reroll changed the third card
       ],
     })
     await t.status('watching')
@@ -165,6 +165,27 @@ describe('reading the offer', () => {
     await t.service.tick()
     await t.service.tick()
     expect(t.service.get().offer?.[2]).toEqual({ augmentId: null, name: null, rarity: null })
+  })
+
+  it('reads an unknown card again while the cards stay, a few times at most', async () => {
+    const t = setup({
+      texts: [
+        ['拯救', '弹球', '甘拓大师'], // caught mid-animation
+        ['拯救', '弹球', '高压锅'],
+      ],
+    })
+    await t.status('watching')
+    for (let i = 0; i < 5; i++) await t.service.tick()
+    expect(t.reader.read).toHaveBeenCalledTimes(2)
+    expect(t.service.get().offer?.[2]?.augmentId).toBe(1003)
+    expect(t.service.get().seq).toBe(2) // the better reading is a new offer
+
+    const stuck = setup({ texts: [['拯救', '弹球', '甘拓大师']] })
+    await stuck.status('watching')
+    for (let i = 0; i < 8; i++) await stuck.service.tick()
+    expect(stuck.reader.read).toHaveBeenCalledTimes(3)
+    expect(stuck.service.get().offer?.[2]?.augmentId).toBeNull()
+    expect(stuck.service.get().seq).toBe(1) // reading it again did not change the answer
   })
 
   it('clears the offer when the cards are gone, and reads the next offer as new', async () => {

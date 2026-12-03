@@ -44,6 +44,13 @@ const IN_GAME_PHASES = new Set(['InProgress', 'Reconnect'])
 // in, and reading half-drawn names gives wrong answers.
 const STABLE_FRAMES = 2
 const MIN_AUGMENT_ID = 1000
+// A card that could not be told is read again (a name can be caught mid-animation), this many
+// times in all, before it is left as unknown.
+const UNKNOWN_READS = 3
+
+/** @param {OfferedAugment[] | null} a @param {OfferedAugment[]} b */
+const sameOffer = (a, b) =>
+  a !== null && a.length === b.length && a.every((card, i) => card.augmentId === b[i].augmentId)
 
 /**
  * Finds which augments the player is offered in an ARAM: Mayhem game by looking at the League
@@ -100,6 +107,8 @@ export function createAugmentService({
   let streak = { count: 0, frames: 0 }
   /** @type {number[] | null} */
   let readSignature = null
+  // How many more times to read cards that came out unknown, while they stay as they are.
+  let readsLeft = 0
   /** The game phase we last checked for Mayhem, and the answer. */
   let checkedGame = /** @type {boolean | null} */ (null)
   /** @type {{ id: number, name: string }[] | null} */
@@ -184,18 +193,23 @@ export function createAugmentService({
       if (count === 0) {
         if (streak.frames >= STABLE_FRAMES) {
           readSignature = null
+          readsLeft = 0
           if (state.offer) set({ offer: null })
         }
         return
       }
       if (streak.frames < STABLE_FRAMES) return
       const signature = nameSignature(frame.bitmap, count)
-      // The same cards as already read: nothing to do. New cards (or a reroll): read them.
-      if (state.offer && readSignature && !signatureChanged(readSignature, signature)) return
+      // The same cards as already read: nothing to do, unless one could not be told yet. New
+      // cards (or a reroll): read them.
+      const changed = !readSignature || signatureChanged(readSignature, signature)
+      if (state.offer && !changed && readsLeft === 0) return
+      if (changed) readsLeft = UNKNOWN_READS
       const offer = await readOffer(frame, count)
       if (mine !== run) return
       readSignature = signature
-      set({ offer, seq: state.seq + 1 })
+      readsLeft = offer.some((card) => card.augmentId === null) ? Math.max(0, readsLeft - 1) : 0
+      if (!sameOffer(state.offer, offer)) set({ offer, seq: state.seq + 1 })
     } catch (error) {
       log(`Augment recognition failed: ${/** @type {Error} */ (error)?.message ?? error}`)
     } finally {
@@ -209,6 +223,7 @@ export function createAugmentService({
     timer = null
     streak = { count: 0, frames: 0 }
     readSignature = null
+    readsLeft = 0
     captureFailing = false
     reader.close().catch(() => {})
   }

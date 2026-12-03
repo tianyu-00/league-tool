@@ -78,7 +78,16 @@ How the local League client API (LCU) behaves, as verified against a live Window
   …) and `GET /lol-champ-select/v1/session/my-selection` (`championId`, `spell1Id`, `spell2Id`).
   Set summoner spells with `PATCH /lol-champ-select/v1/session/my-selection`
   `{ spell1Id, spell2Id }` (both optional). Phase from `/lol-gameflow/v1/gameflow-phase`
-  (`ChampSelect`, `InProgress`, …). Not yet seen in a live champ select.
+  (`ChampSelect`, `InProgress`, …). Seen in a live Mayhem champ select (queue 2400): the
+  player's champion is `myTeam[cellId === localPlayerCellId].championId`, set as soon as it is
+  assigned and changed by bench swaps; `benchEnabled: true` and `benchChampions: [{ championId }]`
+  fill up during the phase; `timer.phase` goes `BAN_PICK` → `FINALIZATION`. A dodge sends the
+  phase back to `Matchmaking` and a new session starts. Spells PATCH not yet tried live.
+- Live Client Data API (`https://127.0.0.1:2999/liveclientdata/allgamedata`, Riot's in-game API,
+  self-signed TLS): 404 for the first seconds of loading, then `{ activePlayer, allPlayers, events,
+gameData }`. `gameData.gameMode` is `"KIWI"` in Mayhem. It has no augment data at all (no fields
+  or events); `activePlayer.fullRunes` is `{}` and `allPlayers[].runes` is null. Players have
+  `rawChampionName` (`game_character_displayname_Zilean`), items, summoner spells and level.
 - Item sets: `GET /lol-item-sets/v1/item-sets/{summonerId}/sets` →
   `{ accountId, timestamp, itemSets: [{ uid, title, mode, map, type, sortrank, startedFrom,
 associatedChampions, associatedMaps, blocks: [{ type, items: [{ id, count }],

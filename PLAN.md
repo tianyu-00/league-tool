@@ -39,7 +39,9 @@ per-champion augments or builds.
 
 ## Steps
 
-0. Discovery: write the findings above into `docs/stats-sources.md` with real response samples;
+0. [done] Discovery (results in `docs/stats-sources.md` and `docs/lcu.md`; one live Mayhem game
+   on 2026-12-03: champ select works as expected, the Live Client Data API has no augments, so
+   the overlay tracks taken augments from the screen). Planned: write the findings above into `docs/stats-sources.md` with real response samples;
    check on the live client: Mayhem queue id(s) in champ select (`/lol-champ-select/v1/session`,
    gameflow), setting summoner spells (`PATCH /lol-champ-select/v1/session/my-selection`), item
    sets (`/lol-item-sets/v1/item-sets/{summonerId}/sets`), and what the Live Client Data API
@@ -69,9 +71,9 @@ per-champion augments or builds.
 8. Overlay: a transparent, click-through, always-on-top window over the League window showing, for
    each offered augment, its tier and pick rate and any combo it belongs to for the player's
    champion: the combo's tag, its other augments with the ones already taken ticked, a warning
-   for `trap` combos, "standout pick" for single-augment combos. Augments already taken come from
-   the Live Client Data API if it reports them (step 0), else from the choices recognised in
-   step 7. A setting to turn the overlay off.
+   for `trap` combos, "standout pick" for single-augment combos. The Live Client Data API does not
+   report augments (step 0), so augments already taken come from the choices recognised in
+   step 7 (the offered augment that was picked), reset each game. A setting to turn the overlay off.
 9. Live check in real Mayhem games: champ select view, both imports, recognition and overlay.
 
 ## Decision: names in the client's language

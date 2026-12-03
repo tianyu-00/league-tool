@@ -18,7 +18,7 @@ import { DEFAULT_UI_SCALE, UI_SCALE_VALUES } from '@shared/ui-scale.js'
  * @property {boolean} itemSetDiversify  Item set import: skip a starting or core option that is the
  *   same items as one already in the set in another order. Off by default.
  * @property {boolean} augmentRecognition  In an ARAM: Mayhem game, read the augment choice off the
- *   League window (screen capture) to know which augments are offered. Off by default.
+ *   display the game is on (screen capture) to know which augments are offered. Off by default.
  * @property {boolean} augmentOverlay  Show the in-game overlay (stats and combos over the augment
  *   cards) when augment recognition has read an offer. On by default; needs `augmentRecognition`.
  * @property {'keep' | 'D' | 'F'} flashKey  Which key Flash goes on when the app sets the

@@ -1,5 +1,5 @@
 /**
- * Where the augment cards are on the League window, and whether the augment choice is on screen.
+ * Where the augment cards are on the game's screen, and whether the augment choice is on screen.
  * Measured on a 2560x1440 window; everything scales with the window's height, and the cards are
  * centred on its width, so other resolutions follow.
  *

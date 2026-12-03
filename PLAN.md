@@ -8,7 +8,8 @@ pick rate in an overlay.
 Rules for this milestone:
 
 - Never read or write the game's memory or files, and never inject into the game process. Screen
-  capture of the League window and a separate overlay window are fine.
+  capture of the display the game is on (only the card areas are read) and a separate overlay
+  window are fine.
 - No gameplay automation: imports happen in champ select, on a click (or an opt-in setting).
 - No augment win rates anywhere (arammayhem.com reports that Riot asks developers not to publish
   them). Tiers, scores and pick rates only.

@@ -30,9 +30,9 @@ All notable changes to this project are documented here. The format follows
 - The ARAM Mayhem champion picker is a search box: type part of a name in the client's language
   or the English name ("zil", "miss fort"), use the arrow keys and Enter or click to pick.
 - Augment recognition (Settings > ARAM Mayhem, off by default): in an ARAM: Mayhem game the app
-  looks at the League window every few seconds and reads which augments you are offered (the name
+  looks at your main screen and reads which augments you are offered (the name
   line of each card, by text recognition, matched to the client's augment list, with rarity). Only
-  during a Mayhem game; nothing leaves your computer. The first use downloads the recogniser's
+  during a Mayhem game; only the area of the cards is read, and nothing is stored or sent. The first use downloads the recogniser's
   language data (a few MB).
 - In-game augment overlay (Settings > ARAM Mayhem, on by default but it needs augment recognition):
   while the augment choice is on screen, a gold box over each offered card shows the augment's

@@ -42,7 +42,7 @@ const api = {
   },
 
   /**
-   * Which augments the player is offered in an ARAM: Mayhem game, read off the League window when
+   * Which augments the player is offered in an ARAM: Mayhem game, read off the screen when
    * the setting is on. `offer` is null when no choice is showing; a card that could not be told
    * has a null `augmentId`.
    *

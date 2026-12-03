@@ -1,7 +1,7 @@
 # Augment recognition
 
 How the app tells which augments an ARAM: Mayhem game offers. The Live Client Data API has no augment
-data and the app never reads the game's memory, so it looks at the League window instead.
+data and the app never reads the game's memory, so it looks at the screen instead.
 
 ## What the screen looks like (measured on 2560x1440, client language zh_CN)
 
@@ -31,11 +31,15 @@ data and the app never reads the game's memory, so it looks at the League window
 
 ## Capturing
 
-- Electron `desktopCapturer`, window source titled `League of Legends (TM) Client`. The game must be
-  visible (borderless or windowed); exclusive fullscreen is not verified.
-- Cost: every call renders a thumbnail of every open window, so it took about 1 s (3 s with many
-  browser windows open) here whatever the size. The service takes one picture after another, only
-  inside a Mayhem game.
+- Electron `desktopCapturer` on the primary display (the overlay covers the same display). Only the
+  card areas of the picture are read; it is never stored or sent. The game must be visible there
+  (borderless or windowed; exclusive fullscreen returns a black frame) and nothing may cover the
+  cards.
+- Why the display and not the game window: capturing the window renders a thumbnail of every open
+  window first and took 1 to 3 s here whatever the size (once with many browser windows open); the
+  display takes about 0.45 s (measured at 640x360, 1280x720 and 2560x1440: the size does not
+  matter, the capture itself does). The service takes one picture after another, only inside a
+  Mayhem game. This approach is how the owner built it before.
 - The first picture that shows every card position is read at once; a read that caught the names
   mid-animation is corrected by the next picture, because a cheap fingerprint of the name lines
   changes (the same fingerprint tells a reroll from the same cards). One picture without cards

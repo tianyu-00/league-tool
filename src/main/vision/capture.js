@@ -1,35 +1,45 @@
 /**
- * A picture of the League game window, taken with Electron's own screen capture (the same call
- * any screen-sharing app uses). Nothing is read from or written to the game itself.
+ * A picture of the display the game is on, taken with Electron's own screen capture (the same call
+ * any screen-sharing app uses). Nothing is read from or written to the game itself, and only the
+ * card areas of the picture are ever looked at; it is never stored or sent anywhere.
+ *
+ * It is the whole primary display rather than the game window because that is much faster:
+ * capturing the window renders every open window first and took one to three seconds here, the
+ * screen takes about half a second. The cost is that the game must be visible on that display
+ * (borderless or windowed), and nothing may cover the cards.
  *
  * @typedef {Object} Frame
- * @property {import('./geometry.js').Bitmap} bitmap
- * @property {(region: import('./geometry.js').Region) => Buffer} cropPng  A PNG of part of the picture.
+ * @property {import('@shared/vision/geometry.js').Bitmap} bitmap
+ * @property {(region: import('@shared/vision/geometry.js').Region) => Buffer} cropPng  A PNG of
+ *   part of the picture.
  */
-
-/** The game window's title; the client's own window is just "League of Legends". */
-const GAME_WINDOW = /^League of Legends \(TM\) Client$/i
 
 /**
- * @param {Pick<import('electron').DesktopCapturer, 'getSources'>} desktopCapturer
- * @returns {() => Promise<Frame | null>}  Resolves to null while the game window cannot be
- *   captured (not open, minimised).
+ * @param {{
+ *   desktopCapturer: Pick<import('electron').DesktopCapturer, 'getSources'>,
+ *   screen: Pick<import('electron').Screen, 'getPrimaryDisplay'>,
+ * }} deps
+ * @returns {() => Promise<Frame | null>}  Resolves to null while the display cannot be captured.
  */
-export function createWindowCapture(desktopCapturer) {
+export function createScreenCapture({ desktopCapturer, screen }) {
   return async function capture() {
+    const display = screen.getPrimaryDisplay()
+    const { width, height } = display.size
+    const scale = display.scaleFactor || 1
     const sources = await desktopCapturer.getSources({
-      types: ['window'],
-      thumbnailSize: { width: 2560, height: 1440 },
+      types: ['screen'],
+      // Real pixels: the card layout is measured on the game's own resolution.
+      thumbnailSize: { width: Math.round(width * scale), height: Math.round(height * scale) },
       fetchWindowIcons: false,
     })
-    const source = sources.find((s) => GAME_WINDOW.test(s.name))
+    const source = sources.find((s) => s.display_id === String(display.id)) ?? sources[0]
     const image = source?.thumbnail
     if (!image || image.isEmpty()) return null
-    const { width, height } = image.getSize()
+    const size = image.getSize()
     return {
-      bitmap: { data: image.toBitmap(), width, height, order: 'bgra' },
-      cropPng: ({ left, top, width, height }) =>
-        image.crop({ x: left, y: top, width, height }).toPNG(),
+      bitmap: { data: image.toBitmap(), width: size.width, height: size.height, order: 'bgra' },
+      cropPng: ({ left, top, width: w, height: h }) =>
+        image.crop({ x: left, y: top, width: w, height: h }).toPNG(),
     }
   }
 }

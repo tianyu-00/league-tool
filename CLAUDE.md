@@ -57,7 +57,8 @@ Path aliases: `@shared` -> `src/shared` (all targets), `@` -> `src/renderer/src`
   functions from preload, never `ipcRenderer` or Node APIs. Add channel names to `src/shared/ipc-channels.js`.
 - Do not build anything that automates gameplay or gives an unfair in-game advantage (Riot's rules).
   Never read or write the game's memory or files or inject into the game process; screen capture
-  of the League window and a separate overlay window are fine. No augment win rates (tiers, scores
+  of the display the game is on (only the card areas are read; never stored or sent) and a
+  separate overlay window are fine. No augment win rates (tiers, scores
   and pick rates only).
 - Third-party stats (OP.GG, arammayhem.com) live in `src/main/stats` and follow the SGP rules: zod
   at the boundary, normalised shapes, cache and rate limiter, graceful failure; credit the source

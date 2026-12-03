@@ -7,7 +7,7 @@ import { registerIpc } from './ipc.js'
 import { handleAssetProtocol, registerAssetScheme } from './protocol.js'
 import { createOverlayWindow } from './overlay/window.js'
 import { createServices } from './services/index.js'
-import { createWindowCapture } from './vision/capture.js'
+import { createScreenCapture } from './vision/capture.js'
 
 /** @param {number} uiScale  Interface size from the settings. */
 function createWindow(uiScale) {
@@ -72,7 +72,7 @@ app.whenReady().then(async () => {
   const services = await createServices({
     userDataDir: app.getPath('userData'),
     openPath: (path) => shell.openPath(path),
-    capture: createWindowCapture(desktopCapturer),
+    capture: createScreenCapture({ desktopCapturer, screen }),
   })
   registerIpc(services)
   const overlayWindow = createOverlayWindow({

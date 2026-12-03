@@ -30,7 +30,7 @@ import { createSgpService } from './sgp-service.js'
  *   capture: () => Promise<import('../vision/capture.js').Frame | null>,
  * }} options
  *   userDataDir: Electron's `app.getPath('userData')`; openPath: Electron's `shell.openPath`;
- *   capture: a picture of the League game window.
+ *   capture: a picture of the display the game is on.
  */
 export async function createServices({ userDataDir, openPath, capture }) {
   const store = createSettingsStore({ filePath: join(userDataDir, 'settings.json') })

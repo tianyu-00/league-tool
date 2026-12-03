@@ -165,7 +165,7 @@ export default function SettingsPage({ settings, onSave }) {
           <SettingRow
             id="augment-recognition"
             title="Recognise augment choices"
-            description="In an ARAM: Mayhem game, keep looking at the League window to read which augments you are offered. It only reads the names on the cards; nothing leaves your computer and the game is not touched. The first time it downloads the text recogniser's language data (a few MB). The League game window must be visible (borderless or windowed)."
+            description="In an ARAM: Mayhem game, keep looking at your main screen to read which augments you are offered. It only reads the area of the cards and nothing is stored or sent anywhere; the game is not touched. The first time it downloads the text recogniser's language data (a few MB). The game must be visible on your main screen (borderless or windowed)."
           >
             <label className="flex items-center gap-3 text-sm text-fg-muted sm:justify-end">
               <input

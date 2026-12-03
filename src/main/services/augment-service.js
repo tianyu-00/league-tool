@@ -177,7 +177,7 @@ export function createAugmentService({
       if (mine !== run) return
       if (!frame) {
         captureFailing = true
-        set({ status: 'unavailable', reason: 'The League game window cannot be captured.' })
+        set({ status: 'unavailable', reason: 'The screen cannot be captured.' })
         return
       }
       if (captureFailing) {

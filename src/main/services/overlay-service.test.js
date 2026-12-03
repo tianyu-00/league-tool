@@ -130,6 +130,17 @@ describe('the overlay service', () => {
     }
   }
 
+  it('loads the champion’s data as soon as the champion is known, before any offer', async () => {
+    const t = setup({ championId: null })
+    expect(t.mayhem.getMayhemChampion).not.toHaveBeenCalled()
+    t.champion({ championId: 26 })
+    expect(t.mayhem.getMayhemChampion).toHaveBeenCalledWith(26)
+    t.champion({ championId: 26 }) // another update, same champion: nothing more to load
+    expect(t.mayhem.getMayhemChampion).toHaveBeenCalledTimes(1)
+    t.champion({ championId: 89 }) // a swap
+    expect(t.mayhem.getMayhemChampion).toHaveBeenCalledTimes(2)
+  })
+
   it('shows the offer for the player’s champion, and hides it when the cards go away', async () => {
     const t = setup()
     expect(t.service.get()).toEqual({ visible: false })

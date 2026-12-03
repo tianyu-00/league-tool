@@ -124,12 +124,9 @@ describe('when it watches', () => {
 })
 
 describe('reading the offer', () => {
-  it('reads the cards once they have held still, with their rarity', async () => {
+  it('reads the cards from the first picture that shows them all, with their rarity', async () => {
     const t = setup()
     await t.status('watching')
-    await t.service.tick() // the cards just appeared (still sliding in)
-    expect(t.service.get().offer).toBeNull()
-    expect(t.reader.read).not.toHaveBeenCalled()
     await t.service.tick()
     expect(t.service.get().offer).toEqual([
       { augmentId: 1001, name: '拯救', rarity: 'gold' },
@@ -193,17 +190,13 @@ describe('reading the offer', () => {
     const t = setup({ screen: () => frame({ cards, seed: 1 }) })
     await t.status('watching')
     await t.service.tick()
-    await t.service.tick()
     expect(t.service.get().offer).not.toBeNull()
 
     cards = 0
-    await t.service.tick()
-    expect(t.service.get().offer).not.toBeNull() // one picture without cards is not yet "gone"
-    await t.service.tick()
+    await t.service.tick() // one picture without cards is enough: the overlay should go quickly
     expect(t.service.get().offer).toBeNull()
 
     cards = 3
-    await t.service.tick()
     await t.service.tick()
     expect(t.service.get().seq).toBe(2)
   })

@@ -34,10 +34,15 @@ data and the app never reads the game's memory, so it looks at the League window
 - Electron `desktopCapturer`, window source titled `League of Legends (TM) Client`. The game must be
   visible (borderless or windowed); exclusive fullscreen is not verified.
 - Cost: every call renders a thumbnail of every open window, so it took about 1 s (3 s with many
-  browser windows open) here whatever the size. The service therefore polls every 3 s and only
-  inside a Mayhem game. A persistent capture stream in a hidden window would be cheaper.
-- A new offer must hold still for two pictures before it is read (the cards slide in). A cheap
-  fingerprint of the name lines tells a reroll from the same cards.
+  browser windows open) here whatever the size. The service takes one picture after another, only
+  inside a Mayhem game.
+- The first picture that shows every card position is read at once; a read that caught the names
+  mid-animation is corrected by the next picture, because a cheap fingerprint of the name lines
+  changes (the same fingerprint tells a reroll from the same cards). One picture without cards
+  clears the offer. A card that reads as unknown is read again up to three times.
+- Latency is mostly the capture itself (1 to 3 s). Faster would need a persistent capture stream
+  of the game window, which on Windows 11 may draw a yellow "being captured" border around the
+  game, so it needs testing before it is worth building.
 
 ## The overlay
 

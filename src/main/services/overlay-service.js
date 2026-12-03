@@ -155,8 +155,17 @@ export function createOverlayService({
     }
   }
 
+  /** Loads a champion's data ahead of the first offer (it is cached, so the offer is instant). */
+  function warm(/** @type {number} */ id) {
+    mayhem.getMayhemChampion(id).catch(() => {})
+    gameData.names('augment').catch(() => {})
+  }
+  if (championId !== null) warm(championId)
+
   champSelect.onChange((next) => {
-    if (next.active && next.mayhem && next.championId !== null) championId = next.championId
+    if (!next.active || !next.mayhem || next.championId === null) return
+    if (next.championId !== championId) warm(next.championId)
+    championId = next.championId
   })
   augments.onChange(() => void update())
   settings.onChange(() => void update())

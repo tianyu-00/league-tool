@@ -22,11 +22,11 @@ body,
   position: absolute;
   bottom: 1190px; /* the cards start at 258 px; the box ends just above */
   width: 425px;
-  height: 104px;
+  height: 80px;
   box-sizing: border-box;
-  padding: 12px 16px;
-  border: 3px solid var(--gold);
-  border-radius: 16px;
+  padding: 9px 13px;
+  border: 2px solid var(--gold);
+  border-radius: 12px;
   background: var(--panel);
   box-shadow: 0 0 18px rgba(230, 191, 90, 0.35);
   color: #efe9da;
@@ -40,7 +40,7 @@ body,
   gap: 10px;
 }
 .card-name {
-  font-size: 27px;
+  font-size: 20px;
   font-weight: 700;
   color: #fff;
   white-space: nowrap;
@@ -49,24 +49,24 @@ body,
 }
 .card-tier {
   flex: none;
-  font-size: 24px;
+  font-size: 16px;
   font-weight: 700;
   color: var(--ink);
   background: var(--gold);
-  border-radius: 8px;
-  padding: 1px 11px;
+  border-radius: 6px;
+  padding: 0 8px;
   white-space: nowrap;
 }
 .card-champion {
   flex: none;
   margin-left: auto;
-  font-size: 21px;
+  font-size: 15px;
   color: #a9b6bd;
   white-space: nowrap;
 }
 .card-stats {
-  margin-top: 6px;
-  font-size: 23px;
+  margin-top: 4px;
+  font-size: 16px;
   color: #cfd8dc;
 }
 .card-stats b {
@@ -74,8 +74,8 @@ body,
   font-weight: 600;
 }
 .card-unknown {
-  margin-top: 6px;
-  font-size: 23px;
+  margin-top: 4px;
+  font-size: 16px;
   color: #a9b6bd;
 }
 /* Clear of the game's own HUD, which starts at x = 745. */
@@ -83,11 +83,11 @@ body,
   position: absolute;
   left: 24px;
   bottom: 24px;
-  width: 690px;
+  width: 540px;
   box-sizing: border-box;
-  padding: 14px 18px 12px;
-  border: 3px solid var(--gold);
-  border-radius: 16px;
+  padding: 10px 14px 8px;
+  border: 2px solid var(--gold);
+  border-radius: 12px;
   background: var(--panel);
   box-shadow: 0 0 18px rgba(230, 191, 90, 0.35);
   color: #efe9da;
@@ -96,31 +96,31 @@ body,
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  margin: 0 0 8px;
-  font-size: 24px;
+  margin: 0 0 5px;
+  font-size: 17px;
   font-weight: 700;
   color: var(--gold);
 }
 .combo-title span {
-  font-size: 20px;
+  font-size: 14px;
   font-weight: 400;
   color: #a9b6bd;
 }
 .combo-row {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
-  padding: 7px 0;
+  gap: 8px;
+  padding: 5px 0;
   border-top: 1px solid rgba(230, 191, 90, 0.25);
-  font-size: 23px;
+  font-size: 16px;
   line-height: 1.35;
 }
 .chip {
   flex: none;
-  margin-top: 3px;
-  padding: 0 9px;
-  border-radius: 6px;
-  font-size: 18px;
+  margin-top: 2px;
+  padding: 0 7px;
+  border-radius: 5px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--ink);
   background: #b8c4ca;
@@ -146,9 +146,9 @@ body,
   color: #5d727c;
 }
 .combo-more {
-  padding-top: 7px;
+  padding-top: 5px;
   border-top: 1px solid rgba(230, 191, 90, 0.25);
-  font-size: 19px;
+  font-size: 14px;
   color: #8fa3ad;
 }
 .combo-more.bad {

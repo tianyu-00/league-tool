@@ -114,7 +114,11 @@ per-champion augments or builds.
    augment was picked is not done; decided: the player ticks taken augments by hand (in the overlay
    or the main window), no pick detection. (d) Packaging: `asarUnpack` for the OCR
    worker is set but the packaged app was not run.
-8. [built, not tried in a game] Overlay (decided with the owner; the design was mocked up on the
+8. [built; tried in a real Mayhem game: shows above the game, lined up with the cards. Feedback: too
+   slow to appear, too slow to go away, text too big; first fixes: one picture is enough to show
+   and to clear, pictures follow each other, the champion's data is loaded ahead of the first
+   offer, text about 25% smaller. Remaining delay is the 1 to 3 s window capture (see
+   docs/augment-recognition.md)] Overlay (decided with the owner; the design was mocked up on the
    owner's screenshots and changed three times before building): no side panel and no combo list. A transparent, click-through,
    always-on-top window over the display the game fills, which never takes focus. While the augment
    choice is on screen it puts a badge on each offered card that belongs to one of the player's

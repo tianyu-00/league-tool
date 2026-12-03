@@ -40,9 +40,6 @@ import { MAYHEM_QUEUE_IDS } from './champ-select-service.js'
 
 // The mayhem game modes (queues) are those of champion select.
 const IN_GAME_PHASES = new Set(['InProgress', 'Reconnect'])
-// An offer must be on screen in this many pictures in a row before it is read: the cards slide
-// in, and reading half-drawn names gives wrong answers.
-const STABLE_FRAMES = 2
 const MIN_AUGMENT_ID = 1000
 // A card that could not be told is read again (a name can be caught mid-animation), this many
 // times in all, before it is left as unknown.
@@ -54,8 +51,9 @@ const sameOffer = (a, b) =>
 
 /**
  * Finds which augments the player is offered in an ARAM: Mayhem game by looking at the League
- * window, when the player turned it on. It only looks while a Mayhem game is running, every few
- * seconds (a window capture is slow with many windows open), and only reads the augment names; it sends nothing anywhere and never touches the game.
+ * window, when the player turned it on. It only looks while a Mayhem game is running, one picture
+ * after another (a window capture takes one to three seconds with many windows open), and only
+ * reads the augment names; it sends nothing anywhere and never touches the game.
  *
  * @param {{
  *   lcu: Pick<LcuClient, 'get'>,
@@ -75,7 +73,7 @@ export function createAugmentService({
   settings,
   capture,
   reader,
-  intervalMs = 3000,
+  intervalMs = 1000,
   log = (message) => console.warn(message),
 }) {
   const emitter = new EventEmitter()
@@ -103,8 +101,6 @@ export function createAugmentService({
   let busy = false
   // The game window could not be captured in the last picture.
   let captureFailing = false
-  /** Pictures in a row with this many cards (0: none), and the last one's fingerprint. */
-  let streak = { count: 0, frames: 0 }
   /** @type {number[] | null} */
   let readSignature = null
   // How many more times to read cards that came out unknown, while they stay as they are.
@@ -189,16 +185,15 @@ export function createAugmentService({
         set({ status: 'watching', reason: null })
       }
       const count = countCards(frame.bitmap)
-      streak = count === streak.count ? { count, frames: streak.frames + 1 } : { count, frames: 1 }
+      // Cards that are still sliding in are not counted (their positions are not all in place
+      // yet), and a read that caught the names mid-animation is corrected by the next picture,
+      // because the fingerprint changes. So the first full picture is read straight away.
       if (count === 0) {
-        if (streak.frames >= STABLE_FRAMES) {
-          readSignature = null
-          readsLeft = 0
-          if (state.offer) set({ offer: null })
-        }
+        readSignature = null
+        readsLeft = 0
+        if (state.offer) set({ offer: null })
         return
       }
-      if (streak.frames < STABLE_FRAMES) return
       const signature = nameSignature(frame.bitmap, count)
       // The same cards as already read: nothing to do, unless one could not be told yet. New
       // cards (or a reroll): read them.
@@ -221,7 +216,6 @@ export function createAugmentService({
     run++
     if (timer) clearInterval(timer)
     timer = null
-    streak = { count: 0, frames: 0 }
     readSignature = null
     readsLeft = 0
     captureFailing = false

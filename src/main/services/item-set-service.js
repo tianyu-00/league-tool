@@ -59,7 +59,7 @@ export function distinctOptions(options, diversify) {
  * @param {{ championId: number, championName: string, diversify?: boolean }} champion
  * @returns {ItemSet}
  */
-export function buildItemSet(build, { championId, championName, diversify = true }) {
+export function buildItemSet(build, { championId, championName, diversify = false }) {
   const items = (/** @type {number[]} */ ids) => ids.map((id) => ({ id: String(id), count: 1 }))
   const percent = (/** @type {number} */ rate) => `${Math.round(rate * 100)}%`
   /** One block per option, numbered when there are several. */

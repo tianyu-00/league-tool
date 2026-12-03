@@ -95,7 +95,7 @@ per-champion augments or builds.
    Tests mutation-checked. Live: the import added the set and left both of the player's sets
    identical (compared against a backup); a second import replaced it instead of adding another.
    Then deepened: top 3 starting and core options as blocks, all boots and last items, and a
-   "varied blocks" setting (on by default) that skips reorderings of the same items. The automatic
+   "varied blocks" setting (off by default) that skips reorderings of the same items. The automatic
    setting and the deeper layout are unit-tested only.
 7. Augment recognition: capture the League window while an augment choice is on screen and match
    the three offered augments (OCR on names in the client language, or icon matching; decide after

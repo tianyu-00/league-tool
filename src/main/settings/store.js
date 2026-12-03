@@ -16,7 +16,7 @@ import { DEFAULT_UI_SCALE, UI_SCALE_VALUES } from '@shared/ui-scale.js'
  * @property {boolean} mayhemAutoItems  In an ARAM: Mayhem champion select, import the champion's
  *   build as an item set in the client by itself (again after a swap). Off by default.
  * @property {boolean} itemSetDiversify  Item set import: skip a starting or core option that is the
- *   same items as one already in the set in another order. On by default.
+ *   same items as one already in the set in another order. Off by default.
  * @property {'keep' | 'D' | 'F'} flashKey  Which key Flash goes on when the app sets the
  *   player's spells: the first slot (D by default), the second (F), or wherever the player already
  *   has it.
@@ -30,7 +30,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   uiScale: DEFAULT_UI_SCALE,
   mayhemAutoSpells: false,
   mayhemAutoItems: false,
-  itemSetDiversify: true,
+  itemSetDiversify: false,
   flashKey: 'keep',
 })
 

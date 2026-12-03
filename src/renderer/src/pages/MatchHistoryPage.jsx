@@ -3,7 +3,7 @@ import GameRow from '@/components/GameRow.jsx'
 import HistorySidebar from '@/components/HistorySidebar.jsx'
 import PhasePill from '@/components/PhasePill.jsx'
 import PlayerCard from '@/components/PlayerCard.jsx'
-import { useGameNames, useSgpStatus } from '@/lib/hooks.js'
+import { useGameNames, useSgpStatus, useStickyTop } from '@/lib/hooks.js'
 
 // The first page and each scroll-loaded page: 20 games (the most one request allows).
 const PAGE_SIZE = 20
@@ -38,6 +38,9 @@ export default function MatchHistoryPage({
   onPlayerLoaded,
 }) {
   const { status: sgp } = useSgpStatus()
+  const [sidebar, setSidebar] = useState(/** @type {HTMLElement | null} */ (null))
+  // 2rem: the page's bottom padding.
+  useStickyTop(sidebar, 2)
   const [query, setQuery] = useState('')
   const [searchError, setSearchError] = useState(/** @type {string | null} */ (null))
   const [searching, setSearching] = useState(false)
@@ -233,7 +236,8 @@ export default function MatchHistoryPage({
           />
 
           <div className="grid items-start gap-6 lg:grid-cols-[19rem_minmax(0,1fr)]">
-            <div className="lg:sticky lg:top-0">
+            {/* Sticky; when taller than the window it scrolls with the games until its end shows. */}
+            <div ref={setSidebar} className="lg:sticky lg:top-0">
               {player && (
                 <HistorySidebar
                   games={games}

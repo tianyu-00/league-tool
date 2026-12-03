@@ -131,6 +131,37 @@ export function useGameNames(kind) {
   return names
 }
 
+/**
+ * For a `position: sticky` panel in a scroll container: the `top` that keeps it pinned at the top
+ * when it fits, and when it is taller than the container, lets it scroll along with the page
+ * until its bottom (plus `bottomRem` of space) is in view, then pins it there. Recomputed when
+ * the panel or the container changes size.
+ *
+ * @param {HTMLElement | null} panel  the sticky panel (from a callback ref, so a panel that
+ *   mounts later is picked up)
+ * @param {number} bottomRem  space to keep below the panel once pinned
+ */
+export function useStickyTop(panel, bottomRem) {
+  useEffect(() => {
+    // The nearest scrolling ancestor (the app's main area).
+    let container = panel?.parentElement
+    while (container && !/(auto|scroll)/.test(getComputedStyle(container).overflowY)) {
+      container = container.parentElement
+    }
+    if (!panel || !container) return
+    const scroller = container
+    const update = () => {
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize)
+      const top = Math.min(0, scroller.clientHeight - panel.offsetHeight - bottomRem * rem)
+      panel.style.top = `${top}px`
+    }
+    const observer = new ResizeObserver(update)
+    observer.observe(panel)
+    observer.observe(scroller)
+    return () => observer.disconnect()
+  }, [panel, bottomRem])
+}
+
 /** @type {Promise<Record<number, 'silver' | 'gold' | 'prismatic'>> | null} */
 let raritiesCache = null
 

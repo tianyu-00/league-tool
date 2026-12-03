@@ -33,7 +33,7 @@ All notable changes to this project are documented here. The format follows
   looks at your main screen and reads which augments you are offered (the name
   line of each card, by text recognition, matched to the client's augment list, with rarity). Only
   during a Mayhem game; only the area of the cards is read, and nothing is stored or sent. The first use downloads the recogniser's
-  language data (a few MB).
+  language data (about 20 MB).
 - In-game augment overlay (Settings > ARAM Mayhem, on by default but it needs augment recognition):
   while the augment choice is on screen, a gold box over each offered card shows the augment's
   OP.GG tier, pick rate and performance score for your champion (the cards that are in a combo

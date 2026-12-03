@@ -21,9 +21,19 @@ data and the app never reads the game's memory, so it looks at the screen instea
 
 - tesseract.js, one line at a time, restricted to the characters that occur in the client's Mayhem
   augment names (656 for zh_CN). Without the restriction 鞭挞 came out as 甘拓 and matched the wrong
-  augment; with it 19 of 19 cards in the six sample screens matched. About 170 ms per card.
-- Language data: chi_sim is 2.4 MB, downloaded once into `userData/tessdata` the first time the
-  setting is used. The client locale comes from `/riotclient/region-locale`; supported: zh_CN,
+  augment. About 50 to 90 ms per card.
+- The model matters. tesseract.js loads a small default (`4.0.0_best_int`, 1.7 MB) in the mode we
+  use. On the 22 sample cards (six screens, then a seventh that failed live: 急急小子 read as
+  "和急急了", 闪现向前 as "风现放前") it got 19 to 21 right depending on the size the strip was
+  read at, and always missed something. The full `4.0.0` model from the same package got 22 of 22
+  at 1x, 2x, 3x and inverted when tried on cropped files. Through the real pipeline (Electron's
+  capture and crop) it got 22 of 22 at normal size, 20 at 2x and 21 at 3x: enlarging with
+  `nativeImage.resize` softens the text, so normal size is the first choice. It is about 20 MB, downloaded once into
+  `userData/tessdata-4.0.0` the first time the setting is used (from the jsdelivr CDN; nothing
+  about the player is sent). The `4.0.0_best` model from another host was no better than the small
+  one.
+- A card that still reads as unknown is read again on the next pictures (normal size twice, then
+  2x), and a card that was told keeps its answer. The client locale comes from `/riotclient/region-locale`; supported: zh_CN,
   zh_TW, en_*, ja_JP, ko_KR (the rest report "not supported").
 - Matching: the text is compared with every augment name; an exact reading wins; otherwise up to
   a quarter of the name may be wrong, and only if the runner-up is further away. Anything else is

@@ -26,8 +26,8 @@ export const ocrLanguage = (locale) => LANGUAGES[locale] ?? null
 
 /**
  * Reads the augment names off the cards. The recogniser is limited to the characters that occur in
- * augment names, which is what makes rare characters come out right. The language data (a few MB)
- * is downloaded once, the first time it is needed, and kept in `cachePath`.
+ * augment names, which helps rare characters come out right. The language data (about 20 MB) is
+ * downloaded once, the first time it is needed, and kept in `cachePath`.
  *
  * @param {{ cachePath: string }} options
  */
@@ -48,7 +48,14 @@ export function createNameReader({ cachePath }) {
       preparedFor = key
       const characters = [...new Set(names.flatMap((name) => [...normaliseName(name)]))].join('')
       worker = (async () => {
-        const created = await createWorker(language, 1, { cachePath, logger: () => {} })
+        const created = await createWorker(language, 1, {
+          cachePath,
+          // The full "4.0.0" model, not the small default (best_int, 1.7 MB): on the sample augment
+          // screens the small one misread names that this one gets right at every size (22 of
+          // 22 cards against 19 to 21). About 20 MB, downloaded once.
+          langPath: `https://cdn.jsdelivr.net/npm/@tesseract.js-data/${language}/4.0.0`,
+          logger: () => {},
+        })
         await created.setParameters({
           tessedit_pageseg_mode: /** @type {any} */ ('7'), // one line of text
           tessedit_char_whitelist: characters,
@@ -68,14 +75,15 @@ export function createNameReader({ cachePath }) {
      *
      * @param {Frame} frame
      * @param {Region[]} regions
+     * @param {number} [scale]  Read each strip enlarged this many times.
      * @returns {Promise<string[]>}
      */
-    async read(frame, regions) {
+    async read(frame, regions, scale = 1) {
       if (!worker) throw new Error('The name reader is not prepared')
       const ready = await worker
       const texts = []
       for (const region of regions) {
-        const { data } = await ready.recognize(frame.cropPng(region))
+        const { data } = await ready.recognize(frame.cropPng(region, scale))
         texts.push(data.text)
       }
       return texts

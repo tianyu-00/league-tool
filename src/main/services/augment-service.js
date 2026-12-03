@@ -44,6 +44,10 @@ const MIN_AUGMENT_ID = 1000
 // A card that could not be told is read again (a name can be caught mid-animation), this many
 // times in all, before it is left as unknown.
 const UNKNOWN_READS = 3
+// A card that comes out unknown is read again. Normal size reads best (22 of 22 sample cards;
+// enlarging the strip softens the text and got 20 or 21), and a repeat on a later picture helps
+// when the first caught the name mid-animation; the last repeat tries it enlarged.
+const READ_SCALES = [1, 1, 2]
 
 /** @param {OfferedAugment[] | null} a @param {OfferedAugment[]} b */
 const sameOffer = (a, b) =>
@@ -153,13 +157,18 @@ export function createAugmentService({
     }
   }
 
-  /** @param {Frame} frame @param {number} count @returns {Promise<OfferedAugment[]>} */
-  async function readOffer(frame, count) {
+  /**
+   * @param {Frame} frame
+   * @param {number} count
+   * @param {number} scale
+   * @returns {Promise<OfferedAugment[]>}
+   */
+  async function readOffer(frame, count, scale) {
     const { width, height } = frame.bitmap
     const regions = cardCentres(width, height, count).map((centre) =>
       titleRegion(width, height, centre),
     )
-    const texts = await reader.read(frame, regions)
+    const texts = await reader.read(frame, regions, scale)
     return texts.map((text) => {
       const hit = matchAugment(text, vocabulary ?? [])
       return hit
@@ -200,8 +209,15 @@ export function createAugmentService({
       const changed = !readSignature || signatureChanged(readSignature, signature)
       if (state.offer && !changed && readsLeft === 0) return
       if (changed) readsLeft = UNKNOWN_READS
-      const offer = await readOffer(frame, count)
+      const attempt = UNKNOWN_READS - readsLeft
+      const read = await readOffer(frame, count, READ_SCALES[attempt % READ_SCALES.length])
       if (mine !== run) return
+      // The same cards read again: a card that was told stays, whatever this reading made of it.
+      const before = state.offer
+      const offer =
+        !changed && before?.length === read.length
+          ? read.map((card, i) => (before[i].augmentId !== null ? before[i] : card))
+          : read
       readSignature = signature
       readsLeft = offer.some((card) => card.augmentId === null) ? Math.max(0, readsLeft - 1) : 0
       if (!sameOffer(state.offer, offer)) set({ offer, seq: state.seq + 1 })

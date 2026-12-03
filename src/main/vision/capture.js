@@ -10,8 +10,9 @@
  *
  * @typedef {Object} Frame
  * @property {import('@shared/vision/geometry.js').Bitmap} bitmap
- * @property {(region: import('@shared/vision/geometry.js').Region) => Buffer} cropPng  A PNG of
- *   part of the picture.
+ * @property {(region: import('@shared/vision/geometry.js').Region, scale?: number) => Buffer} cropPng
+ *   A PNG of part of the picture, enlarged `scale` times (the text reader is more accurate on
+ *   some characters at one size and some at another).
  */
 
 /**
@@ -38,8 +39,18 @@ export function createScreenCapture({ desktopCapturer, screen }) {
     const size = image.getSize()
     return {
       bitmap: { data: image.toBitmap(), width: size.width, height: size.height, order: 'bgra' },
-      cropPng: ({ left, top, width: w, height: h }) =>
-        image.crop({ x: left, y: top, width: w, height: h }).toPNG(),
+      cropPng: ({ left, top, width: w, height: h }, scale = 1) => {
+        const part = image.crop({ x: left, y: top, width: w, height: h })
+        return scale === 1
+          ? part.toPNG()
+          : part
+              .resize({
+                width: Math.round(w * scale),
+                height: Math.round(h * scale),
+                quality: 'best',
+              })
+              .toPNG()
+      },
     }
   }
 }

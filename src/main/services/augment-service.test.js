@@ -185,6 +185,21 @@ describe('reading the offer', () => {
     expect(stuck.service.get().seq).toBe(1) // reading it again did not change the answer
   })
 
+  it('reads an unknown card again, and keeps a card it already told', async () => {
+    const t = setup({
+      texts: [
+        ['拯救', '弹球', '甘拓大师'], // the third card is unknown
+        ['甘拓大师', '弹球', '高压锅'], // the third is right now, but the first is lost
+        ['拯救', '弹球', '高压锅'],
+      ],
+    })
+    await t.status('watching')
+    for (let i = 0; i < 4; i++) await t.service.tick()
+    expect(t.reader.read.mock.calls.map((call) => call[2])).toEqual([1, 1])
+    // The first card stays what it was told as; the third is filled in by the larger reading.
+    expect(t.service.get().offer?.map((card) => card.augmentId)).toEqual([1001, 1002, 1003])
+  })
+
   it('clears the offer when the cards are gone, and reads the next offer as new', async () => {
     let cards = 3
     const t = setup({ screen: () => frame({ cards, seed: 1 }) })

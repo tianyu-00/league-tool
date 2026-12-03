@@ -18,7 +18,6 @@ export default function ComboList({ combos }) {
         <h2 id="mayhem-combos" className="text-lg font-semibold">
           Combos
         </h2>
-        <span className="text-xs text-fg-subtle">Curated by arammayhem.com</span>
       </div>
 
       {combos.length === 0 ? (

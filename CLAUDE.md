@@ -59,7 +59,7 @@ Path aliases: `@shared` -> `src/shared` (all targets), `@` -> `src/renderer/src`
   and pick rates only).
 - Third-party stats (OP.GG, arammayhem.com) live in `src/main/stats` and follow the SGP rules: zod
   at the boundary, normalised shapes, cache and rate limiter, graceful failure; credit the source
-  where its data is shown.
+  in the README (not in the UI).
 - Colours: use the palette roles defined in `@theme` in `src/renderer/src/index.css` (`bg-surface`,
   `text-fg-muted`, `border-line`, `bg-accent`, …), never Tailwind colour families like `slate-800`.
 - Prettier: no semicolons, single quotes, width 100. Use JSDoc for shapes of LCU/SGP data.

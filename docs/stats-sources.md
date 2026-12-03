@@ -81,7 +81,7 @@ unknown routes `404`.
 ## arammayhem.com
 
 Open dataset under CC BY 4.0: `https://arammayhem.com/data/`. Credit "Data: arammayhem.com" with a
-link. Only the curated combos are used.
+link in the README (the app's combo cards still link to each combo's page). Only the curated combos are used.
 
 - Index: `/data/v1/index.json` (`latestPatch`, `releaseId`, file list). Files per patch
   (`/data/v1/26-23/…`) and `/data/v1/latest/…`, JSON and CSV: `champions`, `augments` (pick

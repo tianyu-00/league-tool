@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import ChampionPicker from '@/components/ChampionPicker.jsx'
-import ExternalLink from '@/components/ExternalLink.jsx'
 import GameIcon from '@/components/GameIcon.jsx'
 import AugmentColumns from '@/components/mayhem/AugmentColumns.jsx'
 import BuildPanel from '@/components/mayhem/BuildPanel.jsx'
@@ -127,12 +126,6 @@ export default function MayhemPage() {
           />
         </>
       )}
-
-      <p className="text-xs text-fg-subtle">
-        Data: <ExternalLink href="https://op.gg/">OP.GG</ExternalLink> (augments, builds, tiers).
-        Data: <ExternalLink href="https://arammayhem.com/data/">arammayhem.com</ExternalLink>{' '}
-        (combos).
-      </p>
     </section>
   )
 }

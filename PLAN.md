@@ -71,7 +71,7 @@ per-champion augments or builds.
 4. [done] UI: a Mayhem page (sidebar: ARAM Mayhem) with a champion picker, showing the augment tier list (by rarity, icons with
    rarity borders, tier and pick rate), the champion's combos (augments, tag, link to the combo on
    arammayhem.com), build, spells and skill order; follows the champion during champ select.
-   Credit lines "Data: OP.GG" and "Data: arammayhem.com". Checked in the running app with Zilean
+   Credits ("Data: OP.GG", "Data: arammayhem.com") were moved to the README at the owner's request. Checked in the running app with Zilean
    at 900, 1280 and 1700 px: no console errors, no broken images, no horizontal overflow. The
    sidebar item shows a dot during a Mayhem champion select. Following the champion is a tested
    pure function (`followChampion`); seen live in step 9. Each build group shows the top few and "Show all N" for everything OP.GG lists (the data layer

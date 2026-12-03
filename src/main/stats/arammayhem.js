@@ -4,7 +4,7 @@ import { combosResponseSchema } from './schemas.js'
 const TTL_MS = 6 * 60 * 60_000
 
 /**
- * arammayhem.com's open dataset (CC BY 4.0: credit "Data: arammayhem.com" with a link). Only the
+ * arammayhem.com's open dataset (CC BY 4.0: credited in the README, which must keep the credit). Only the
  * curated combos are used; see docs/stats-sources.md.
  *
  * @param {{ http: import('./http.js').StatsHttp }} deps

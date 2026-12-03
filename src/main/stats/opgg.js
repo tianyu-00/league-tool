@@ -22,7 +22,7 @@ function checkChampion(championId) {
 
 /**
  * OP.GG's backend (`lol-api-champion.op.gg`): no key and no published terms, so every call is
- * cached, rate limited and validated. Credit "Data: OP.GG" wherever it shows.
+ * cached, rate limited and validated. Credited in the README.
  *
  * @param {{ http: import('./http.js').StatsHttp }} deps
  */

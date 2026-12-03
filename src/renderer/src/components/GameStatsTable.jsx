@@ -46,12 +46,18 @@ export default function GameStatsTable({ game, puuid, champions }) {
                 key={t}
                 scope="colgroup"
                 colSpan={size}
-                className="pb-1 text-center text-[0.6875rem] font-medium"
+                className="pb-2 text-center text-[0.6875rem] font-medium"
               >
                 <span className={first.win ? 'text-ok' : 'text-danger'}>
                   {first.win ? 'Victory' : 'Defeat'}
                 </span>
                 <span className="text-fg-subtle"> · {teamLabel(first)}</span>
+                {/* A bar in the result colour over the team's columns; the side margins leave a
+                    break between neighbouring teams. */}
+                <span
+                  aria-hidden="true"
+                  className={`mx-1.5 mt-1 block h-0.5 rounded-full ${first.win ? 'bg-ok/70' : 'bg-danger/70'}`}
+                />
               </th>
             ))}
           </tr>

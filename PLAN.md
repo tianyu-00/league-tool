@@ -25,6 +25,11 @@ Steps:
    dataviz validator on the app's surface) and a setting to turn the auto-open off. Checked in the
    running app with a made-up 10-player game around the real one (hover, switching stats, no
    overflow). Real multi-player timelines not seen yet (only a solo custom game).
+   Not charted, on purpose: damage dealt, damage taken and healing over time. The client's timeline
+   frames have none of them (gold, experience, level, CS and position only); the only per-minute
+   field, `damageTakenPerMinDeltas` (10-minute steps), was empty in the one game seen; the totals
+   are the tiles. Riot's public match timeline has them but we do not use that API. Come back if a
+   matchmade game fills the field, or build a both-teams comparison of the totals.
 5. Live check: the auto-open and the `loading` state were not seen on a real game end with the app
    running (only the data was). Later: a matchmade game (XP, IP, remake, early surrender), both
    teams' table, a history of past games.

@@ -149,11 +149,14 @@ export default function GameRow({ game, puuid, onOpenPlayer }) {
 
         <div className="min-w-0 flex-1 space-y-1.5">
           <div className="flex flex-wrap items-baseline gap-x-5 gap-y-1">
+            {/* Wraps between the score and the ratio only, never inside either. */}
             <p className="text-base font-semibold tabular-nums">
-              {me.kills} <span className="text-fg-subtle">/</span>{' '}
-              <span className="text-danger">{me.deaths}</span>{' '}
-              <span className="text-fg-subtle">/</span> {me.assists}
-              <span className="ml-2 text-xs font-normal text-fg-muted">
+              <span className="mr-2 whitespace-nowrap">
+                {me.kills} <span className="text-fg-subtle">/</span>{' '}
+                <span className="text-danger">{me.deaths}</span>{' '}
+                <span className="text-fg-subtle">/</span> {me.assists}
+              </span>
+              <span className="inline-block text-xs font-normal whitespace-nowrap text-fg-muted">
                 {kdaRatio(me)} · {percent(killParticipation)} KP
               </span>
             </p>
@@ -225,9 +228,10 @@ function Teams({ game, me, champions, onOpenPlayer }) {
   const teamIds = [...new Set(game.participants.map((p) => p.teamId))].sort()
   const myTeam = new Set(teamOf(game, me).map((p) => p.puuid))
   return (
-    <div className="hidden shrink-0 grid-cols-2 gap-x-3 @xl:grid @4xl:gap-x-4">
+    // Shown from 39rem: below that the stats column could not fit the item row beside them.
+    <div className="hidden shrink-0 grid-cols-2 gap-x-3 @[39rem]:grid @4xl:gap-x-4">
       {teamIds.slice(0, 2).map((teamId) => (
-        <ul key={teamId} className="w-28 space-y-0.5 @4xl:w-36">
+        <ul key={teamId} className="w-24 space-y-0.5 @3xl:w-28 @4xl:w-36">
           {game.participants
             .filter((p) => p.teamId === teamId)
             .slice(0, 8)

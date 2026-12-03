@@ -42,7 +42,10 @@ data and the app never reads the game's memory, so it looks at the screen instea
 - A card that still reads as unknown is read again on the next pictures (normal size twice, then
   2x), and a card that was told keeps its answer.
 - Matching: the text is compared with every augment name with punctuation stripped, so "邦 !" and
-  "邦！" both reduce to "邦". An exact reading wins; otherwise up to a quarter of the name may be
+  "邦！" both reduce to "邦", and also by the letters alone (Chinese, Japanese, Korean), because the
+  reader turns a row of ！ into digits ("小蜜蜂！！！" came out as "小蜜蜂11!"). Two augments that
+  differ only in a mark (罪恶快感 and 罪恶快感！) are told apart by the mark the reader saw, else
+  the plain one. An exact reading wins; otherwise up to a quarter of the name may be
   wrong, and only if the runner-up is further away; a one-character name must be exact. Anything
   else is shown as unknown, never guessed.
 
@@ -79,8 +82,10 @@ sample screens give 25 of 25 cards right and none wrong.
   Mayhem game. This approach is how the owner built it before.
 - The first picture that shows every card position is read at once; a read that caught the names
   mid-animation is corrected by the next picture, because a cheap fingerprint of the name lines
-  changes (the same fingerprint tells a reroll from the same cards). One picture without cards
-  clears the offer. A card that reads as unknown is read again up to three times.
+  changes (the same fingerprint tells a reroll from the same cards). Two pictures in a row
+  without cards clear the offer (a reroll flips the cards, which gives a blank picture or one
+  with only one or two cards in place, and the overlay must not blink); a picture with one or two
+  cards changes nothing. A card that reads as unknown is read again up to three times.
 - Latency is mostly the capture itself (1 to 3 s). Faster would need a persistent capture stream
   of the game window, which on Windows 11 may draw a yellow "being captured" border around the
   game, so it needs testing before it is worth building.

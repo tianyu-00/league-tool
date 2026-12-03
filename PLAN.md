@@ -110,7 +110,10 @@ per-champion augments or builds.
    Open: (a) a window capture takes 1 to 3 s here because Electron renders every open window; a
    persistent capture stream in a hidden window would be cheaper but is much more work, so the
    first version polls slowly; decide after a live game (FPS, how late the offer appears).
-   (b) Live, third round: the scoreboard (Tab) was detected as cards, and 邦！ was read as 坚韧;
+   (b) Live, fourth round (screenshots saved by the watcher): the overlay blinked and showed single
+   cards while the cards flip on a reroll, and 小蜜蜂！！！ was not read (the reader made digits of
+   the marks); fixed (two empty pictures to clear, at least three cards, matching by letters).
+   Live, third round: the scoreboard (Tab) was detected as cards, and 邦！ was read as 坚韧;
    fixed with a width check and a "no card is an augment" rule; then the owner's tighter strip
    (340 x 55 from y = 565) and free reading read every sample card, 邦！ included; the owner chose
    the full 20 MB model for its margin (docs/augment-recognition.md).

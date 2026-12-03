@@ -42,6 +42,12 @@ import { MAYHEM_QUEUE_IDS } from './champ-select-service.js'
 // The mayhem game modes (queues) are those of champion select.
 const IN_GAME_PHASES = new Set(['InProgress', 'Reconnect'])
 const MIN_AUGMENT_ID = 1000
+// The offers seen are of three or four cards. One or two found means the others are still moving
+// into place (the cards flip when rerolled), so that picture says nothing either way.
+const MIN_CARDS = 3
+// While the cards flip there is a picture or two without any. The offer is cleared only when this
+// many pictures in a row show none, so a reroll does not make the overlay blink.
+const CLEAR_AFTER_EMPTY = 2
 // A card that could not be told is read again (a name can be caught mid-animation), this many
 // times in all, before it is left as unknown.
 const UNKNOWN_READS = 3
@@ -112,6 +118,8 @@ export function createAugmentService({
   let readSignature = null
   // How many more times to read cards that came out unknown, while they stay as they are.
   let readsLeft = 0
+  // Pictures in a row without any card.
+  let emptyPictures = 0
   /** The game phase we last checked for Mayhem, and the answer. */
   let checkedGame = /** @type {boolean | null} */ (null)
   /** @type {{ id: number, name: string }[] | null} */
@@ -205,11 +213,16 @@ export function createAugmentService({
       // yet), and a read that caught the names mid-animation is corrected by the next picture,
       // because the fingerprint changes. So the first full picture is read straight away.
       if (count === 0) {
-        readSignature = null
-        readsLeft = 0
-        if (state.offer) set({ offer: null })
+        emptyPictures++
+        if (emptyPictures >= CLEAR_AFTER_EMPTY) {
+          readSignature = null
+          readsLeft = 0
+          if (state.offer) set({ offer: null })
+        }
         return
       }
+      emptyPictures = 0
+      if (count < MIN_CARDS) return
       const signature = nameSignature(frame.bitmap, count)
       // The same cards as already read: nothing to do, unless one could not be told yet. New
       // cards (or a reroll): read them.
@@ -247,6 +260,7 @@ export function createAugmentService({
     timer = null
     readSignature = null
     readsLeft = 0
+    emptyPictures = 0
     captureFailing = false
     reader.close().catch(() => {})
   }

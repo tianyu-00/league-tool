@@ -39,9 +39,15 @@ export function editDistance(a, b) {
   return previous[y.length]
 }
 
+/** Only the letters of a name written in Chinese, Japanese or Korean, without marks and digits. */
+const skeleton = (/** @type {string} */ text) =>
+  text.replace(/[^\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/gu, '')
+
 /**
  * The augment a card's text names, or null when nothing is close enough or two names are equally
- * close (guessing would show the wrong augment's data).
+ * close (guessing would show the wrong augment's data). Names are also compared by their letters
+ * alone, because the reader turns a row of ！ marks into digits and Latin letters ("小蜜蜂！！！"
+ * read as "小蜜蜂11!"), which would count as two wrong characters.
  *
  * @template {Named} A
  * @param {string} text  As read from the card.
@@ -51,13 +57,21 @@ export function editDistance(a, b) {
 export function matchAugment(text, augments) {
   const wanted = normaliseName(text)
   if (wanted.length === 0) return null
+  const wantedLetters = skeleton(wanted)
   let best = null
   let bestDistance = Infinity
   let secondDistance = Infinity
+  /** @type {A[]} */
+  const exact = []
   for (const augment of augments) {
     const name = normaliseName(augment.name)
     if (name.length === 0) continue
-    const distance = editDistance(wanted, name)
+    const letters = skeleton(name)
+    const distance = Math.min(
+      editDistance(wanted, name),
+      wantedLetters && letters ? editDistance(wantedLetters, letters) : Infinity,
+    )
+    if (distance === 0) exact.push(augment)
     if (distance < bestDistance) {
       secondDistance = bestDistance
       best = augment
@@ -70,10 +84,28 @@ export function matchAugment(text, augments) {
   // An exact reading is always right. Otherwise allow about a quarter of the name to be wrong,
   // and only when the runner-up is further away. A one-character name (邦！) must be exact: a
   // garbled one- or two-character reading is "one edit away" from it and would match.
-  if (bestDistance === 0) return best
+  if (bestDistance === 0) return pickExact(text, exact)
   const length = [...normaliseName(best.name)].length
   const allowed = length < 2 ? 0 : 1 + Math.floor(length / 4)
   return bestDistance <= allowed && secondDistance > bestDistance ? best : null
+}
+
+/**
+ * Several augments can read the same once marks are stripped (罪恶快感 and 罪恶快感！ are two
+ * augments). The marks the reader saw decide; with none to go on, the plain name.
+ *
+ * @template {Named} A
+ * @param {string} text
+ * @param {A[]} exact  Every augment that matches exactly (at least one).
+ * @returns {A}
+ */
+function pickExact(text, exact) {
+  if (exact.length === 1) return exact[0]
+  const written = text.replace(/\s+/g, '').replace(/!/g, '！')
+  return (
+    exact.find((augment) => augment.name.replace(/\s+/g, '') === written) ??
+    [...exact].sort((a, b) => a.name.length - b.name.length)[0]
+  )
 }
 
 // How wide one character of a name is on the augment card, in pixels of the 1440 px tall layout:

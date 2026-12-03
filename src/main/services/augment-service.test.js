@@ -243,6 +243,36 @@ describe('reading the offer', () => {
     expect(t.service.get().offer?.map((card) => card.augmentId)).toEqual([1001, 1002, 1003])
   })
 
+  it('does not blink when a reroll flips the cards: a blank picture, or one or two cards, change nothing', async () => {
+    let cards = 3
+    const t = setup({ screen: () => frame({ cards, seed: 1 }) })
+    await t.status('watching')
+    await t.service.tick()
+    const offer = t.service.get().offer
+    expect(offer).not.toBeNull()
+    for (const [n, text] of [
+      [0, 'blank'],
+      [2, 'two cards'],
+      [1, 'one card'],
+    ]) {
+      cards = n
+      await t.service.tick()
+      expect(t.service.get().offer, text).toBe(offer)
+    }
+    cards = 3
+    await t.service.tick() // back: still the same cards, nothing to read again
+    expect(t.service.get().seq).toBe(1)
+    expect(t.reader.read).toHaveBeenCalledTimes(1)
+  })
+
+  it('shows no offer for one or two cards that appear on their own', async () => {
+    const t = setup({ screen: () => frame({ cards: 1, seed: 1 }) })
+    await t.status('watching')
+    for (let i = 0; i < 3; i++) await t.service.tick()
+    expect(t.service.get().offer).toBeNull()
+    expect(t.reader.read).not.toHaveBeenCalled()
+  })
+
   it('clears the offer when the cards are gone, and reads the next offer as new', async () => {
     let cards = 3
     const t = setup({ screen: () => frame({ cards, seed: 1 }) })
@@ -251,7 +281,9 @@ describe('reading the offer', () => {
     expect(t.service.get().offer).not.toBeNull()
 
     cards = 0
-    await t.service.tick() // one picture without cards is enough: the overlay should go quickly
+    await t.service.tick() // the cards flip when rerolled: one empty picture is not "gone"
+    expect(t.service.get().offer).not.toBeNull()
+    await t.service.tick()
     expect(t.service.get().offer).toBeNull()
 
     cards = 3

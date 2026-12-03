@@ -37,6 +37,22 @@ describe('matchAugment', () => {
     ).toBe(2)
   })
 
+  it('ignores digits and letters the reader made up for the marks after a name', () => {
+    const bees = [{ id: 3086, name: '小蜜蜂！！！' }, ...AUGMENTS]
+    expect(matchAugment('小 蜜 蜂 1 1 !', bees)?.id).toBe(3086)
+    expect(matchAugment('小蜜蜂', bees)?.id).toBe(3086)
+  })
+
+  it('tells two augments with the same letters apart by the marks that were read', () => {
+    const twins = [
+      { id: 3004, name: '罪恶快感！' },
+      { id: 1322, name: '罪恶快感' },
+    ]
+    expect(matchAugment('罪 恶 快 感', twins)?.id).toBe(1322)
+    expect(matchAugment('罪恶快感!', twins)?.id).toBe(3004)
+    expect(matchAugment('罪恶快感', [...twins].reverse())?.id).toBe(1322)
+  })
+
   it('needs an exact reading for a one-character name, so garbled text is not taken for it', () => {
     const short = [{ id: 9, name: '邦！' }, ...AUGMENTS]
     expect(matchAugment('邦', short)?.id).toBe(9)

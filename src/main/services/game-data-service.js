@@ -14,10 +14,12 @@
  *   rarity?: AugmentRarity | null,
  *   nameId?: string,
  *   alias?: string,
+ *   gameModes?: string[],
  * }} GameDataEntry
  *   rarity: augments only; null for others such as event augments.
  *   nameId: augments only, the internal name (`ARAM_Quest_SteelYourHeart`).
  *   alias: champions only, Riot's champion key (`TahmKench`).
+ *   gameModes: summoner spells only, the modes the spell can be picked in (`KIWI` is Mayhem).
  */
 
 const ASSET_PREFIX = '/lol-game-data/assets/'
@@ -106,6 +108,9 @@ export function parseList(kind, json) {
       })
     } else if (kind === 'champion') {
       map.set(id, { name, iconPath, alias: typeof raw.alias === 'string' ? raw.alias : '' })
+    } else if (kind === 'summoner-spell') {
+      const modes = Array.isArray(raw.gameModes) ? raw.gameModes : []
+      map.set(id, { name, iconPath, gameModes: modes.filter((m) => typeof m === 'string') })
     } else {
       map.set(id, { name, iconPath })
     }
@@ -218,6 +223,23 @@ export function createGameDataService({ lcu }) {
         return [...(await list('champion'))]
           .filter(([, entry]) => entry.alias)
           .map(([id, entry]) => ({ id, alias: /** @type {string} */ (entry.alias) }))
+      } catch {
+        return []
+      }
+    },
+
+    /**
+     * Ids of the summoner spells that can be picked in a game mode (`KIWI` is ARAM: Mayhem).
+     * Empty when the list is unavailable, which callers must read as "unknown", not "none".
+     *
+     * @param {string} gameMode
+     * @returns {Promise<number[]>}
+     */
+    async spellsForMode(gameMode) {
+      try {
+        return [...(await list('summoner-spell'))]
+          .filter(([, entry]) => entry.gameModes?.includes(gameMode))
+          .map(([id]) => id)
       } catch {
         return []
       }

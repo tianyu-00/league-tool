@@ -111,6 +111,17 @@ const api = {
    */
   getMayhemTiers: () => ipcRenderer.invoke(IPC.MAYHEM_TIERS),
 
+  /**
+   * Set the player's summoner spells during an ARAM: Mayhem champion select. Flash stays on the
+   * key it is on; spells that Mayhem does not allow are refused.
+   *
+   * @param {number} spell1Id
+   * @param {number} spell2Id
+   * @returns {Promise<{ ok: true, changed: boolean } | { ok: false, error: { code: string, message: string } }>}
+   */
+  applySummonerSpells: (spell1Id, spell2Id) =>
+    ipcRenderer.invoke(IPC.MAYHEM_APPLY_SPELLS, { spell1Id, spell2Id }),
+
   // Replays through the League client. Calls resolve to { ok: true, ... } or { ok: false, error }.
 
   /**

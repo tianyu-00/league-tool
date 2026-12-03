@@ -11,6 +11,8 @@ import { DEFAULT_UI_SCALE, UI_SCALE_VALUES } from '@shared/ui-scale.js'
  *   client's region.
  * @property {boolean} sidebarCollapsed
  * @property {number} uiScale  Interface size, one of `UI_SCALE_VALUES` in `@shared/ui-scale.js`.
+ * @property {boolean} mayhemAutoSpells  In an ARAM: Mayhem champion select, set the most played
+ *   summoner spells for the player's champion by itself (again after a swap). Off by default.
  */
 
 /** @type {Readonly<Settings>} */
@@ -19,6 +21,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   regionOverride: null,
   sidebarCollapsed: false,
   uiScale: DEFAULT_UI_SCALE,
+  mayhemAutoSpells: false,
 })
 
 const fields = {
@@ -33,6 +36,7 @@ const fields = {
   uiScale: z.number().refine((value) => UI_SCALE_VALUES.includes(value), {
     message: 'Unknown interface size',
   }),
+  mayhemAutoSpells: z.boolean(),
 }
 
 /** Patch from the renderer: known keys only, each validated. */

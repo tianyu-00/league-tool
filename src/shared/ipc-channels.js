@@ -46,6 +46,11 @@ export const IPC = Object.freeze({
   /** invoke() -> { ok: true, tiers: [{ championId, tier, rank }] } | { ok: false, error } */
   MAYHEM_TIERS: 'mayhem:tiers',
   /**
+   * invoke({ spell1Id, spell2Id }) -> { ok: true, changed } | { ok: false, error }. Sets the
+   * player's summoner spells during an ARAM: Mayhem champion select.
+   */
+  MAYHEM_APPLY_SPELLS: 'mayhem:apply-spells',
+  /**
    * invoke({ gameId, gameVersion, gameType, queueId, endedAt }) ->
    * { ok: true, replay: { gameId, state, progress }, block } | { ok: false, error }
    */

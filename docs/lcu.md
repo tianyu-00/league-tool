@@ -98,6 +98,17 @@ How the local League client API (LCU) behaves, as verified against a live Window
 gameData }`. `gameData.gameMode` is `"KIWI"` in Mayhem. It has no augment data at all (no fields
   or events); `activePlayer.fullRunes` is `{}` and `allPlayers[].runes` is null. Players have
   `rawChampionName` (`game_character_displayname_Zilean`), items, summoner spells and level.
+- Summoner spells per mode (`/lol-game-data/assets/v1/summoner-spells.json`, each has
+  `gameModes`): ARAM: Mayhem (`KIWI`) allows Cleanse (1), Flash (4), Ghost (6), Heal (7), Clarity
+  (13), Ignite (14), Barrier (21) and Mark (32). **Exhaust (3) is normal ARAM only.** OP.GG's
+  build data is normal ARAM, so its spell recommendations can include Exhaust: filter by
+  `KIWI`. Each spell also has a `summonerLevel` to unlock it (Barrier 4, Clarity 6, Flash 7,
+  Mark 6, Cleanse 9, Ignite 9), so a low-level account can be refused a spell.
+- Spell slots: `spell1Id` is the first key (D), `spell2Id` the second (F). OP.GG lists a pair in
+  id order (`[4, 6]`), with no key order, so the app keeps Flash on the key the player already
+  has it on, F by default (the recorded session had Mark on D, Flash on F). `GET
+/lol-champ-select/v1/session/my-selection` gives the current pair. The `PATCH` to the same URL
+  was not yet seen to succeed on a real client (the app's import service uses it).
 - Item sets: `GET /lol-item-sets/v1/item-sets/{summonerId}/sets` →
   `{ accountId, timestamp, itemSets: [{ uid, title, mode, map, type, sortrank, startedFrom,
 associatedChampions, associatedMaps, blocks: [{ type, items: [{ id, count }],

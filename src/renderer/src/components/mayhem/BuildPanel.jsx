@@ -24,9 +24,10 @@ import { percent } from '@/lib/mayhem.js'
  * own, so this is normal ARAM at Emerald+ (OP.GG); the win rates here are the build's, not an
  * augment's.
  *
- * @param {{ build: Build }} props
+ * @param {{ build: Build, canApplySpells: boolean }} props  canApplySpells: in a Mayhem champion
+ *   select, so each spell pair gets a button that sets it.
  */
-export default function BuildPanel({ build }) {
+export default function BuildPanel({ build, canApplySpells }) {
   const spells = useGameNames('summoner-spell')
   const items = useGameNames('item')
 
@@ -48,6 +49,7 @@ export default function BuildPanel({ build }) {
               kind="summoner-spell"
               options={build.summonerSpells.slice(0, count)}
               names={spells}
+              canApply={canApplySpells}
             />
           )}
         </Group>
@@ -197,9 +199,28 @@ const stats = (row) => `${percent(row.pickRate)} picked · ${percent(row.winRate
  *   options: Option[],
  *   names: Record<number, string>,
  *   size?: string,
- * }} props
+ *   canApply?: boolean,
+ * }} props  canApply: spell pairs only; each row gets a button that sets the pair in champion select.
  */
-function Options({ kind, options, names, size = 'size-8' }) {
+function Options({ kind, options, names, size = 'size-8', canApply = false }) {
+  // Which pair was last set (or refused), so the answer shows on its own row.
+  const [last, setLast] = useState(
+    /** @type {{ key: string, ok: boolean, text: string } | null} */ (null),
+  )
+  const [busy, setBusy] = useState(false)
+
+  /** @param {Option} option */
+  async function apply(option) {
+    setBusy(true)
+    const result = await window.api.applySummonerSpells(option.ids[0], option.ids[1])
+    setBusy(false)
+    setLast({
+      key: option.ids.join('-'),
+      ok: result.ok,
+      text: result.ok ? (result.changed ? 'Set' : 'Already set') : result.error.message,
+    })
+  }
+
   if (options.length === 0) return <p className="text-sm text-fg-subtle">No data.</p>
   return (
     <ul className="space-y-2">
@@ -214,6 +235,26 @@ function Options({ kind, options, names, size = 'size-8' }) {
             ))}
           </span>
           <span className="text-xs text-fg-muted tabular-nums">{stats(option)}</span>
+          {canApply && (
+            <span className="ml-auto flex items-center gap-2">
+              {last?.key === option.ids.join('-') && (
+                <span
+                  role={last.ok ? 'status' : 'alert'}
+                  className={`text-xs ${last.ok ? 'text-ok' : 'text-danger'}`}
+                >
+                  {last.text}
+                </span>
+              )}
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => apply(option)}
+                className="h-7 rounded-md border border-line-strong px-3 text-xs font-medium text-fg-soft hover:bg-raised hover:text-fg focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                Use
+              </button>
+            </span>
+          )}
         </li>
       ))}
     </ul>

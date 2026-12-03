@@ -34,6 +34,8 @@ import { StatsError, mapCombos } from '../stats/index.js'
 
 // The client's Mayhem augments have ids from 1000; the lower ids are Arena's.
 const MAYHEM_AUGMENT_MIN_ID = 1000
+/** The client's game mode for ARAM: Mayhem (the modes each summoner spell allows). */
+export const MAYHEM_GAME_MODE = 'KIWI'
 
 /** @param {unknown} championId */
 const isChampionId = (championId) =>
@@ -69,7 +71,7 @@ function toErrorResult(error) {
  *
  * @param {{
  *   stats: Pick<StatsClient, 'opgg' | 'arammayhem'>,
- *   gameData: Pick<GameDataService, 'augments' | 'champions' | 'augmentRarities'>,
+ *   gameData: Pick<GameDataService, 'augments' | 'champions' | 'augmentRarities' | 'spellsForMode'>,
  * }} deps
  */
 export function createMayhemService({ stats, gameData }) {
@@ -107,12 +109,13 @@ export function createMayhemService({ stats, gameData }) {
         return { ok: false, error: { code: 'INVALID_INPUT', message: 'Invalid champion.' } }
       }
       const id = /** @type {number} */ (championId)
-      const [build, augments, tiers, combos, rarities] = await Promise.allSettled([
+      const [build, augments, tiers, combos, rarities, spellIds] = await Promise.allSettled([
         attempt(() => stats.opgg.getBuild(id)),
         attempt(() => stats.opgg.getAugments(id)),
         attempt(() => stats.opgg.getChampionTiers()),
         attempt(() => combosFor(id)),
         gameData.augmentRarities(),
+        gameData.spellsForMode(MAYHEM_GAME_MODE),
       ])
 
       /** @type {MayhemPart[]} */
@@ -130,13 +133,27 @@ export function createMayhemService({ stats, gameData }) {
       }
 
       const rarityOf = rarities.status === 'fulfilled' ? rarities.value : {}
+      // The build is normal ARAM data, which can recommend a spell Mayhem does not have (Exhaust):
+      // leave those out. If the client's spell list is unavailable, keep everything.
+      const playable = new Set(spellIds.status === 'fulfilled' ? spellIds.value : [])
+      const mayhemBuild =
+        build.status !== 'fulfilled'
+          ? null
+          : playable.size === 0
+            ? build.value
+            : {
+                ...build.value,
+                summonerSpells: build.value.summonerSpells.filter((option) =>
+                  option.ids.every((id) => playable.has(id)),
+                ),
+              }
       const listed =
         tiers.status === 'fulfilled' ? tiers.value.find((t) => t.championId === id) : undefined
       return {
         ok: true,
         championId: id,
         tier: listed ? { tier: listed.tier, rank: listed.rank } : null,
-        build: build.status === 'fulfilled' ? build.value : null,
+        build: mayhemBuild,
         augments:
           augments.status === 'fulfilled'
             ? augments.value.map((a) => ({ ...a, rarity: rarityOf[a.id] ?? null }))

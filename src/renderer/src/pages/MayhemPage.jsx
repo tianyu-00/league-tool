@@ -118,7 +118,13 @@ export default function MayhemPage() {
             )}
           </div>
 
-          <Body selected={selected} loading={loading} data={data} reload={reload} />
+          <Body
+            selected={selected}
+            loading={loading}
+            data={data}
+            reload={reload}
+            inChampSelect={champSelect.active && champSelect.mayhem}
+          />
         </>
       )}
 
@@ -137,9 +143,10 @@ export default function MayhemPage() {
  *   loading: boolean,
  *   data: any,
  *   reload: () => void,
+ *   inChampSelect: boolean,
  * }} props
  */
-function Body({ selected, loading, data, reload }) {
+function Body({ selected, loading, data, reload, inChampSelect }) {
   if (!selected) return <Empty>Pick a champion to see its augments, combos and build.</Empty>
   if (loading) return <Skeleton />
   if (!data?.ok) {
@@ -164,7 +171,7 @@ function Body({ selected, loading, data, reload }) {
       )}
       {data.augments && <AugmentColumns augments={data.augments} />}
       {data.combos && <ComboList combos={data.combos} />}
-      {data.build && <BuildPanel build={data.build} />}
+      {data.build && <BuildPanel build={data.build} canApplySpells={inChampSelect} />}
     </div>
   )
 }

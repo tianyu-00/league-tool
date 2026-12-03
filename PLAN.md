@@ -77,7 +77,13 @@ per-champion augments or builds.
    pure function (`followChampion`); seen live in step 9. Each build group shows the top few and "Show all N" for everything OP.GG lists (the data layer
    keeps up to 50 per group). Not shown: event augments (no rarity), the combos' tier and
    description (not in the open dataset), and OP.GG's game-length and patch-trend win rates.
-5. Import summoner spells in champ select: a button, plus an opt-in setting to do it on lock-in.
+5. [done] Import summoner spells in champ select: a "Use" button on each spell pair of the Mayhem
+   page (shown only in a Mayhem champion select), plus an opt-in setting (off by default) that
+   sets the most played pair by itself, once per champion, again after a swap. Only spells the
+   client allows in Mayhem are offered or sent (Exhaust is not: normal ARAM data recommends it),
+   Flash stays on the key it is on, and nothing is sent after `GAME_STARTING`. Checked: unit
+   tests (mutation-checked), IPC refusals and the setting in the running app. Not yet seen: the
+   `PATCH` changing the spells in a real champion select; a watcher logs it.
 6. Import the build as an item set (named after the app, replaced on each import): a button, plus
    an opt-in setting.
 7. Augment recognition: capture the League window while an augment choice is on screen and match

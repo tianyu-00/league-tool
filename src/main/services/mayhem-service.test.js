@@ -13,7 +13,14 @@ const CHAMPIONS = [
   { id: 25, alias: 'Morgana' },
   { id: 26, alias: 'Zilean' },
 ]
-const BUILD = { championId: 25, games: 100, coreItems: [], summonerSpells: [] }
+const spellOption = (ids) => ({ ids, games: 10, pickRate: 0.5, winRate: 0.5 })
+// Normal ARAM data: its favourite pair has Exhaust (3), which Mayhem does not allow.
+const BUILD = {
+  championId: 25,
+  games: 100,
+  coreItems: [],
+  summonerSpells: [spellOption([3, 4]), spellOption([4, 6])],
+}
 const AUGMENT_STATS = [
   { id: 1105, tier: 0, score: 90, pickRate: 0.05 },
   { id: 1152, tier: 2, score: 70, pickRate: 0.03 },
@@ -55,6 +62,7 @@ function setup({ stats = {}, gameData = {} } = {}) {
       augments: vi.fn(async () => CLIENT_AUGMENTS),
       champions: vi.fn(async () => CHAMPIONS),
       augmentRarities: vi.fn(async () => ({ 1105: 'prismatic', 22: 'silver' })),
+      spellsForMode: vi.fn(async () => [1, 4, 6, 7, 13, 14, 21, 32]),
       ...gameData,
     },
   }
@@ -69,7 +77,7 @@ describe('Mayhem service', () => {
       ok: true,
       championId: 25,
       tier: { tier: 1, rank: 6 },
-      build: BUILD,
+      build: { ...BUILD, summonerSpells: [spellOption([4, 6])] },
       augments: [
         { id: 1105, tier: 0, score: 90, pickRate: 0.05, rarity: 'prismatic' },
         { id: 1152, tier: 2, score: 70, pickRate: 0.03, rarity: null },
@@ -87,6 +95,16 @@ describe('Mayhem service', () => {
       ],
       unavailable: [],
     })
+  })
+
+  it('leaves out spell pairs Mayhem cannot use, without changing the cached build', async () => {
+    const { service } = setup()
+    const result = await service.getMayhemChampion(25)
+    expect(result.build.summonerSpells.map((s) => s.ids)).toEqual([[4, 6]])
+    expect(BUILD.summonerSpells).toHaveLength(2) // the shared object was copied, not edited
+    // With the client's spell list unavailable nothing is dropped.
+    const { service: unknown } = setup({ gameData: { spellsForMode: vi.fn(async () => []) } })
+    expect((await unknown.getMayhemChampion(25)).build.summonerSpells).toHaveLength(2)
   })
 
   it('still shows what loaded when one part fails, and says which part is missing', async () => {

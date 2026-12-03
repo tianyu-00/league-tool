@@ -17,6 +17,7 @@ const CONTROL =
 export default function SettingsPage({ settings, onSave }) {
   const [installDir, setInstallDir] = useState(settings.installDir ?? '')
   const [uiScale, setUiScale] = useState(settings.uiScale)
+  const [autoSpells, setAutoSpells] = useState(settings.mayhemAutoSpells)
   const version = useAppVersion()
   const { status: sgp, check } = useSgpStatus()
   const [saving, setSaving] = useState(false)
@@ -24,13 +25,20 @@ export default function SettingsPage({ settings, onSave }) {
     /** @type {{ ok: boolean, issues?: string[] } | null} */ (null),
   )
 
-  const dirty = installDir.trim() !== (settings.installDir ?? '') || uiScale !== settings.uiScale
+  const dirty =
+    installDir.trim() !== (settings.installDir ?? '') ||
+    uiScale !== settings.uiScale ||
+    autoSpells !== settings.mayhemAutoSpells
 
   async function handleSubmit(event) {
     event.preventDefault()
     setSaving(true)
     setResult(null)
-    const next = await onSave({ installDir: installDir.trim() || null, uiScale })
+    const next = await onSave({
+      installDir: installDir.trim() || null,
+      uiScale,
+      mayhemAutoSpells: autoSpells,
+    })
     setSaving(false)
     setResult(next)
     if (next.ok) setInstallDir((value) => value.trim())
@@ -84,6 +92,25 @@ export default function SettingsPage({ settings, onSave }) {
             <p className="text-sm text-fg-muted sm:text-right">
               {sgp.region ?? 'Log in to the League client'}
             </p>
+          </SettingRow>
+        </SettingsGroup>
+
+        <SettingsGroup title="ARAM Mayhem">
+          <SettingRow
+            id="mayhem-auto-spells"
+            title="Set summoner spells automatically"
+            description="In an ARAM: Mayhem champion select, set the most played spells for your champion, and again if you swap. Without it, the Use buttons on the ARAM Mayhem page set them when you click."
+          >
+            <label className="flex items-center gap-3 text-sm text-fg-muted sm:justify-end">
+              <input
+                id="mayhem-auto-spells"
+                type="checkbox"
+                checked={autoSpells}
+                onChange={(e) => setAutoSpells(e.target.checked)}
+                className="size-4 accent-accent"
+              />
+              {autoSpells ? 'On' : 'Off'}
+            </label>
           </SettingRow>
         </SettingsGroup>
 

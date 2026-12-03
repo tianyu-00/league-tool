@@ -35,6 +35,12 @@ const CHAMPIONS = [
   { id: 224, name: 'No alias' },
 ]
 
+const SPELLS = [
+  { id: 4, name: '闪现', iconPath: null, gameModes: ['CLASSIC', 'ARAM', 'KIWI'] },
+  { id: 3, name: '虚弱', iconPath: null, gameModes: ['CLASSIC', 'ARAM'] },
+  { id: 54, name: '占位', iconPath: null },
+]
+
 describe('parseList', () => {
   it('maps ids to names and icon paths, dropping bad ids and paths outside game data', () => {
     const items = parseList('item', ITEMS)
@@ -90,6 +96,17 @@ describe('game data service', () => {
     })
     expect(await offline.augments()).toEqual([])
     expect(await offline.champions()).toEqual([])
+  })
+
+  it('lists the spells a game mode allows (Exhaust is not in Mayhem)', async () => {
+    const gameData = createGameDataService({ lcu: { get: vi.fn(async () => SPELLS) } })
+    expect(await gameData.spellsForMode('KIWI')).toEqual([4])
+    expect(await gameData.spellsForMode('ARAM')).toEqual([4, 3])
+    expect(await gameData.spellsForMode('NOPE')).toEqual([])
+    const offline = createGameDataService({
+      lcu: { get: vi.fn().mockRejectedValue(new Error('x')) },
+    })
+    expect(await offline.spellsForMode('KIWI')).toEqual([]) // unknown, not "none"
   })
 
   it('retries a list that failed to load, and reloads after reset()', async () => {

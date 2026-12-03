@@ -8,6 +8,7 @@ import { useCallback, useEffect, useState } from 'react'
  * @property {string | null} regionOverride
  * @property {boolean} sidebarCollapsed
  * @property {number} uiScale
+ * @property {boolean} mayhemAutoSpells
  */
 
 /**

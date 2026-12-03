@@ -83,6 +83,14 @@ How the local League client API (LCU) behaves, as verified against a live Window
   assigned and changed by bench swaps; `benchEnabled: true` and `benchChampions: [{ championId }]`
   fill up during the phase; `timer.phase` goes `BAN_PICK` → `FINALIZATION`. A dodge sends the
   phase back to `Matchmaking` and a new session starts. Spells PATCH not yet tried live.
+- Champ select events (seen live, custom Mayhem game): `/lol-champ-select/v1/session` sends
+  `Create` when the champ select starts (the gameflow phase `ChampSelect` follows in the same
+  second), `Update` as the session changes (`timer.phase` `BAN_PICK` → `FINALIZATION` →
+  `GAME_STARTING`; the champion appeared with the `FINALIZATION` update, about 6 s in), and
+  `Delete` at the end, after the gameflow phase has already moved to `GameStart` and
+  `InProgress`. The `Delete` payload is a blank session (`queueId: 0`, empty `timer.phase`), not
+  `null`, so treat the event type, not the payload, as the end. A custom Mayhem game's session has
+  `queueId: 3270`.
 - Live Client Data API (`https://127.0.0.1:2999/liveclientdata/allgamedata`, Riot's in-game API,
   self-signed TLS): 404 for the first seconds of loading, then `{ activePlayer, allPlayers, events,
 gameData }`. `gameData.gameMode` is `"KIWI"` in Mayhem. It has no augment data at all (no fields

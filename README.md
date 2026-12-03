@@ -14,9 +14,13 @@ A lightweight companion for the League of legends.
 
 ## Credits & Special Thanks
 
-| Names                                                                       | Description                                    |
-| --------------------------------------------------------------------------- | ---------------------------------------------- |
-| [LCU and Riot Client API](https://github.com/KebsCS/lcu-and-riotclient-api) | League of Legends LCU and Riot Client API Docs |
+| Names                                                                       | Description                               |
+| --------------------------------------------------------------------------- | ----------------------------------------- |
+| [LCU and Riot Client API](https://github.com/KebsCS/lcu-and-riotclient-api) | Community League client API documentation |
+| [Riot's Developer Portal](https://developer.riotgames.com/docs/lol)         | Official Riot documentation               |
+| [Community Dragon](<>)                                                      | Game assets                               |
+| [OP.GG](https://op.gg)                                                      | Champion statistics                       |
+| [Aram Mayhem](https://arammayhem.com/data/)                                 | ARAM: Mayhem data                         |
 
 ## Disclaimer
 

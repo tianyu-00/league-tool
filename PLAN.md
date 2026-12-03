@@ -114,12 +114,16 @@ per-champion augments or builds.
    augment was picked is not done; decided: the player ticks taken augments by hand (in the overlay
    or the main window), no pick detection. (d) Packaging: `asarUnpack` for the OCR
    worker is set but the packaged app was not run.
-8. Overlay: a transparent, click-through, always-on-top window over the League window showing, for
-   each offered augment, its tier and pick rate and any combo it belongs to for the player's
-   champion: the combo's tag, its other augments with the ones already taken ticked, a warning
-   for `trap` combos, "standout pick" for single-augment combos. The Live Client Data API does not
-   report augments (step 0), so augments already taken come from the choices recognised in
-   step 7 (the offered augment that was picked), reset each game. A setting to turn the overlay off.
+8. Overlay (decided with the owner): no side panel and no combo list. A transparent, click-through,
+   always-on-top window over the display the game fills, which never takes focus. While the augment
+   choice is on screen it puts a badge on each offered card that belongs to one of the player's
+   champion's combos: the combo's tag (coloured by quality: god/strong green, fun/black tech
+   yellow, trap red; the best tag when the augment is in several combos) and the partner augments'
+   names. Cards that are in no combo stay plain. No ticking of taken augments and no pick
+   detection (the combos' other augments are named, the player knows what they took). Card
+   positions come from `src/main/vision/geometry.js`. The player's champion comes from champion
+   select (a fallback for starting mid-game comes later). A setting turns the overlay off. Only
+   exact when the game covers the display (borderless fullscreen); a smaller window is later work.
 9. Live check in real Mayhem games: champ select view, both imports, recognition and overlay.
 
 ## Decision: names in the client's language

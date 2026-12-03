@@ -17,7 +17,7 @@ export default function GameStatsTable({ game, puuid, champions }) {
   const players = statColumns(game)
   const groups = statTable(game, players)
   const teamOf = (p) => p.subteamId ?? p.teamId
-  // A gap before each player who starts a new team.
+  // Where a new team's columns start.
   const startsTeam = players.map((p, i) => i > 0 && teamOf(p) !== teamOf(players[i - 1]))
   // One header cell per team over its players: side (or Arena team) and result.
   const teams = []
@@ -34,14 +34,6 @@ export default function GameStatsTable({ game, puuid, champions }) {
           ? 'Red side'
           : `Team ${p.teamId}`
   const columnClass = (i) => (players[i].puuid === puuid ? 'bg-raised/60' : '')
-  // An empty column before each team (after the labels and between teams). A divider line would
-  // sit on the tinted column's edge when the player is first on their team, and read as a
-  // one-sided border.
-  /** @param {'th' | 'td'} Cell */
-  const gap = (Cell, key) => <Cell key={key} aria-hidden="true" className="w-3 min-w-3 p-0" />
-  /** Each player's cell, with the gap before each team. */
-  const withGaps = (cells, Cell) =>
-    cells.flatMap((cell, i) => (i === 0 || startsTeam[i] ? [gap(Cell, `gap-${i}`), cell] : [cell]))
 
   return (
     <div className="overflow-x-auto">
@@ -49,8 +41,7 @@ export default function GameStatsTable({ game, puuid, champions }) {
         <thead>
           <tr>
             <th className="w-40" />
-            {teams.flatMap(({ first, size }, t) => [
-              gap('th', `gap-${t}`),
+            {teams.map(({ first, size }, t) => (
               <th
                 key={t}
                 scope="colgroup"
@@ -61,34 +52,31 @@ export default function GameStatsTable({ game, puuid, champions }) {
                   {first.win ? 'Victory' : 'Defeat'}
                 </span>
                 <span className="text-fg-subtle"> · {teamLabel(first)}</span>
-              </th>,
-            ])}
+              </th>
+            ))}
           </tr>
           <tr>
             <th />
-            {withGaps(
-              players.map((p, i) => {
-                const name = p.gameName || champions[p.championId] || 'Unknown'
-                return (
-                  <th
-                    key={p.puuid || i}
-                    scope="col"
-                    className={`px-1 pb-2 font-normal ${columnClass(i)}`}
-                    title={p.gameName ? `${p.gameName}#${p.tagLine}` : name}
-                  >
-                    <GameIcon
-                      kind="champion"
-                      id={p.championId}
-                      title={champions[p.championId]}
-                      className="mx-auto size-7"
-                      rounded="rounded-full"
-                    />
-                    <span className="sr-only">{name}</span>
-                  </th>
-                )
-              }),
-              'th',
-            )}
+            {players.map((p, i) => {
+              const name = p.gameName || champions[p.championId] || 'Unknown'
+              return (
+                <th
+                  key={p.puuid || i}
+                  scope="col"
+                  className={`px-1 pb-2 font-normal ${columnClass(i)}`}
+                  title={p.gameName ? `${p.gameName}#${p.tagLine}` : name}
+                >
+                  <GameIcon
+                    kind="champion"
+                    id={p.championId}
+                    title={champions[p.championId]}
+                    className="mx-auto size-7"
+                    rounded="rounded-full"
+                  />
+                  <span className="sr-only">{name}</span>
+                </th>
+              )
+            })}
           </tr>
         </thead>
         {groups.map((group) => (
@@ -96,33 +84,27 @@ export default function GameStatsTable({ game, puuid, champions }) {
             <tr>
               <th
                 scope="rowgroup"
-                colSpan={players.length + teams.length + 1}
+                colSpan={players.length + 1}
                 className="pt-3 pb-1 text-left text-[0.6875rem] font-semibold tracking-wide text-fg-subtle uppercase"
               >
                 {group.title}
               </th>
             </tr>
             {group.rows.map((row) => (
-              <tr key={row.label} className="hover:bg-raised/40">
-                <th
-                  scope="row"
-                  className="border-t border-line/60 py-1 pr-3 text-left font-normal text-fg-muted"
-                >
+              <tr key={row.label} className="border-t border-line/60 hover:bg-raised/40">
+                <th scope="row" className="py-1 pr-3 text-left font-normal text-fg-muted">
                   {row.label}
                 </th>
-                {withGaps(
-                  row.cells.map((cell, i) => (
-                    <td
-                      key={i}
-                      className={`border-t border-line/60 px-1 py-1 text-center ${columnClass(i)} ${
-                        cell.best ? 'font-semibold text-accent' : 'text-fg-soft'
-                      }`}
-                    >
-                      {cell.text}
-                    </td>
-                  )),
-                  'td',
-                )}
+                {row.cells.map((cell, i) => (
+                  <td
+                    key={i}
+                    className={`px-1 py-1 text-center ${columnClass(i)} ${
+                      cell.best ? 'font-semibold text-accent' : 'text-fg-soft'
+                    }`}
+                  >
+                    {cell.text}
+                  </td>
+                ))}
               </tr>
             ))}
           </tbody>

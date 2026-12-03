@@ -66,6 +66,15 @@ export function PlayIcon(props) {
   )
 }
 
+export function ArrowUpIcon(props) {
+  return (
+    <Icon {...props}>
+      <path d="M12 19V5" />
+      <path d="M6 11l6-6 6 6" />
+    </Icon>
+  )
+}
+
 export function SidebarIcon({ collapsed, ...props }) {
   return (
     <Icon {...props}>

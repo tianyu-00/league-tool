@@ -8,6 +8,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- A "scroll to top" button appears at the bottom right once a page is scrolled about a screen
+  down.
 - Interface size setting (Settings > General): 90%, 100%, 115% or 130%, default 115%. The whole
   UI scales with it, and the native window buttons resize to match the title bar. The default
   window is now 1280×800.

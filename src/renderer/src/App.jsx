@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState }
 import { DEFAULT_UI_SCALE } from '@shared/ui-scale.js'
 import Sidebar from '@/components/Sidebar.jsx'
 import TitleBar from '@/components/TitleBar.jsx'
+import { ArrowUpIcon } from '@/components/icons.jsx'
 import { useClientState, useSettings } from '@/lib/hooks.js'
 import { SELF, initialTabs, tabsReducer } from '@/lib/tabs.js'
 import MatchHistoryPage from '@/pages/MatchHistoryPage.jsx'
@@ -38,9 +39,19 @@ export default function App() {
   const main = useRef(/** @type {HTMLElement | null} */ (null))
   const scrolls = useRef(new Map())
   const view = page === 'history' ? tabState.active : page
+  // "Back to top" shows once the view is scrolled about a screen down.
+  const [scrolledDown, setScrolledDown] = useState(false)
+  /** @param {HTMLElement} el */
+  const checkScrolled = (el) => setScrolledDown(el.scrollTop > el.clientHeight * 0.8)
   useLayoutEffect(() => {
-    if (main.current) main.current.scrollTop = scrolls.current.get(view) ?? 0
+    if (!main.current) return
+    main.current.scrollTop = scrolls.current.get(view) ?? 0
+    checkScrolled(main.current)
   }, [view])
+  function scrollToTop() {
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    main.current?.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' })
+  }
 
   // Interface size: everything is sized in rem, so scaling the root font size scales the whole UI.
   const uiScale = settings?.uiScale ?? DEFAULT_UI_SCALE
@@ -81,32 +92,48 @@ export default function App() {
       />
       <div className="flex min-h-0 flex-1">
         <Sidebar page={page} onNavigate={navigate} collapsed={collapsed} status={status} />
-        <main
-          ref={main}
-          onScroll={(e) => scrolls.current.set(view, e.currentTarget.scrollTop)}
-          className="min-w-0 flex-1 overflow-y-auto"
-        >
-          {/* Every tab stays mounted (hidden when not shown) so it keeps its games and state. */}
-          {tabState.tabs.map((tab) => (
-            <div key={tab.id === SELF ? `self-${ownPuuid}` : tab.id} hidden={view !== tab.id}>
-              <MatchHistoryPage
-                status={status}
-                loggedIn={!!summoner}
-                initialPuuid={tab.puuid}
-                ownPuuid={ownPuuid}
-                ownRanked={ranked}
-                phase={phase}
-                onOpenPlayer={openPlayer}
-                onPlayerLoaded={
-                  tab.puuid
-                    ? (player) => dispatch({ type: 'loaded', id: tab.id, player })
-                    : undefined
-                }
-              />
-            </div>
-          ))}
-          {page === 'settings' && <SettingsPage settings={settings} onSave={update} />}
-        </main>
+        <div className="relative min-w-0 flex-1">
+          <main
+            ref={main}
+            onScroll={(e) => {
+              scrolls.current.set(view, e.currentTarget.scrollTop)
+              checkScrolled(e.currentTarget)
+            }}
+            className="h-full overflow-y-auto"
+          >
+            {/* Every tab stays mounted (hidden when not shown) so it keeps its games and state. */}
+            {tabState.tabs.map((tab) => (
+              <div key={tab.id === SELF ? `self-${ownPuuid}` : tab.id} hidden={view !== tab.id}>
+                <MatchHistoryPage
+                  status={status}
+                  loggedIn={!!summoner}
+                  initialPuuid={tab.puuid}
+                  ownPuuid={ownPuuid}
+                  ownRanked={ranked}
+                  phase={phase}
+                  onOpenPlayer={openPlayer}
+                  onPlayerLoaded={
+                    tab.puuid
+                      ? (player) => dispatch({ type: 'loaded', id: tab.id, player })
+                      : undefined
+                  }
+                />
+              </div>
+            ))}
+            {page === 'settings' && <SettingsPage settings={settings} onSave={update} />}
+          </main>
+          {scrolledDown && (
+            <button
+              type="button"
+              onClick={scrollToTop}
+              aria-label="Scroll to top"
+              title="Scroll to top"
+              className="absolute right-6 bottom-6 flex size-10 items-center justify-center rounded-full border border-line-strong bg-raised text-fg-soft shadow-lg hover:bg-surface hover:text-fg focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+            >
+              <ArrowUpIcon className="size-5" />
+            </button>
+          )}
+        </div>
       </div>
     </div>
   )

@@ -48,6 +48,15 @@ export function MayhemIcon(props) {
   )
 }
 
+export function PostGameIcon(props) {
+  return (
+    <Icon {...props}>
+      <path d="M5 21V4" />
+      <path d="M5 4h12l-2 4 2 4H5" />
+    </Icon>
+  )
+}
+
 export function FolderIcon(props) {
   return (
     <Icon {...props}>

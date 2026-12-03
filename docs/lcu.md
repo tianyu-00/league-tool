@@ -130,7 +130,27 @@ showIfSummonerSpell, hideIfSummonerSpell }], preferredItemSlots }] }`. `PUT` the
   import. Whether a `celebration` line is seen only by the sender is still to be checked with a
   second player in the lobby.
 
-## Replays (verified 2026-12-02, client 16.23)
+## End of game (verified 2026-12-03, custom ARAM: Mayhem game, client 16.23)
+
+- `GET /lol-end-of-game/v1/eog-stats-block` answers 404 until the gameflow phase is `EndOfGame`
+  (seen at the `InProgress` -> `EndOfGame` change; `PreEndOfGame` and `WaitingForStats` were not
+  seen in a custom game), then 200 with about 17 kB: `gameId`, `gameLength` (seconds),
+  `gameMode` (`KIWI`), `queueType`, `gameType` (`CUSTOM_GAME`), `endOfGameTimestamp` (ms),
+  `teams: [{ teamId, isWinningTeam, isPlayerTeam, players: [...], stats }]`, `localPlayer` (the
+  same shape as a team player, plus `isLocalPlayer: true` on the copy inside the team) and
+  progression fields (`experienceEarned`, `ipEarned` are 0 in a custom game).
+- A player: `puuid`, `riotIdGameName`, `riotIdTagLine`, `championId`, `championName`, `level`,
+  `items` (7 slots, 0 = empty; the last is the role-bound item, 220013 on ARAM: Mayhem), `spell1Id`,
+  `spell2Id`, `teamId`, `leaver`, `wasAfk`, and `stats`.
+- `stats` has about 190 keys, every number twice: `UPPER_SNAKE` (older names) and `camelCase`
+  (`kills`, `deaths`, `assists`, `totalMinionsKilled`, `neutralMinionsKilled`, `goldEarned`,
+  `totalDamageDealtToChampions`, `totalDamageTaken`, `totalHeal`, `visionScore`, `champLevel`,
+  `largestMultiKill`, `playerAugment1` .. `playerAugment6` ...). Read the camelCase ones. The
+  augments are the client's Mayhem augment ids (0 = none); `PLAYER_AUGMENT_n` repeats them.
+- The raw JSON has duplicate keys that differ only in case (`ASSISTS` / `assists`), which breaks
+  PowerShell's `ConvertFrom-Json`; `JSON.parse` is fine.
+- Not seen: what a matchmade game adds (XP, IP, mastery), a remake, an early surrender.
+  , client 16.23)
 
 From the client's own API description (`POST /help`) and live calls:
 

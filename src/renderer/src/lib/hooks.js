@@ -274,6 +274,37 @@ export function useChampSelect() {
 }
 
 /**
+ * @typedef {Object} PostGameState
+ * @property {'none' | 'loading' | 'ready' | 'failed'} status
+ * @property {any} summary  The last finished game (see `post-game-service.js`), or null.
+ * @property {number} seq  Rises with every new game.
+ * @property {boolean} loaded  The first answer from main has arrived.
+ */
+
+/** The last finished game, kept current from main's pushes. */
+export function usePostGame() {
+  const [state, setState] = useState(
+    /** @type {PostGameState} */ ({ status: 'none', summary: null, seq: 0, loaded: false }),
+  )
+  useEffect(() => {
+    let active = true
+    let pushed = false
+    const unsubscribe = window.api.onPostGameChange((next) => {
+      pushed = true
+      setState({ ...next, loaded: true })
+    })
+    window.api.getPostGameState().then((current) => {
+      if (active && !pushed) setState({ ...current, loaded: true })
+    })
+    return () => {
+      active = false
+      unsubscribe()
+    }
+  }, [])
+  return state
+}
+
+/**
  * One champion's ARAM: Mayhem data (main caches it for hours). `loading` is true until the answer
  * for this champion arrives; `data` is the IPC result (`{ ok: true, ... }` or `{ ok: false,
  * error }`), null while loading or without a champion. `reload` asks again.

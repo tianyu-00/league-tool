@@ -1,0 +1,269 @@
+import { EventEmitter } from 'node:events'
+import { z } from 'zod'
+import { MAYHEM_GAME_MODE } from './mayhem-service.js'
+
+/** @typedef {import('./client-state-service.js').ClientStateService} ClientStateService */
+/** @typedef {import('../lcu/client.js').LcuClient} LcuClient */
+
+/**
+ * One player's line of the summary.
+ *
+ * @typedef {Object} PostGamePlayer
+ * @property {number} championId
+ * @property {number} level
+ * @property {number} kills
+ * @property {number} deaths
+ * @property {number} assists
+ * @property {number} cs  Minions plus neutral monsters.
+ * @property {number} gold
+ * @property {number} damage  Damage dealt to champions.
+ * @property {number} damageTaken
+ * @property {number} healing
+ * @property {number} vision
+ * @property {number} turrets  Turrets taken down.
+ * @property {number} multiKill  Largest multi-kill (1 = none).
+ * @property {number[]} items  Item ids in the slots, without empty ones.
+ * @property {number[]} spells
+ * @property {number[]} augments  ARAM: Mayhem augment ids, without empty ones.
+ *
+ * @typedef {Object} PostGameSummary
+ * @property {number} gameId
+ * @property {string} mode  The client's game mode, e.g. `KIWI` (ARAM: Mayhem), `ARAM`.
+ * @property {string} queueType
+ * @property {string} gameType
+ * @property {boolean} mayhem
+ * @property {number} durationSec
+ * @property {number} endedAt  Epoch milliseconds, 0 when unknown.
+ * @property {boolean} win
+ * @property {boolean} remake  Ended by an early surrender.
+ * @property {PostGamePlayer} me
+ * @property {{ kills: number, damage: number, gold: number }} team  The player's team in total.
+ *
+ * @typedef {Object} PostGameState
+ * @property {'none' | 'loading' | 'ready' | 'failed'} status
+ *   none: no game finished since the app started. loading: the game ended, the client has not
+ *   given its numbers yet. ready: `summary` is the last game. failed: the numbers never came.
+ * @property {PostGameSummary | null} summary  The last finished game (kept until the next one).
+ * @property {number} seq  Counts every new summary, so the UI can tell a new game from the same.
+ */
+
+const EOG_URI = '/lol-end-of-game/v1/eog-stats-block'
+// The numbers show up once the phase is EndOfGame; before it the client answers 404.
+const AFTER_GAME_PHASES = new Set(['PreEndOfGame', 'WaitingForStats', 'EndOfGame'])
+const ATTEMPTS = 20
+const RETRY_MS = 1500
+
+const num = z.number().catch(0)
+const STATS_FIELDS = /** @type {const} */ ([
+  'kills',
+  'deaths',
+  'assists',
+  'champLevel',
+  'totalMinionsKilled',
+  'neutralMinionsKilled',
+  'goldEarned',
+  'totalDamageDealtToChampions',
+  'totalDamageTaken',
+  'totalHeal',
+  'visionScore',
+  'turretTakedowns',
+  'largestMultiKill',
+  'playerAugment1',
+  'playerAugment2',
+  'playerAugment3',
+  'playerAugment4',
+  'playerAugment5',
+  'playerAugment6',
+])
+const statsSchema = z.object(Object.fromEntries(STATS_FIELDS.map((key) => [key, num])))
+
+const playerSchema = z.object({
+  puuid: z.string().catch(''),
+  championId: num,
+  level: num,
+  items: z.array(z.number()).catch([]),
+  spell1Id: num,
+  spell2Id: num,
+  isLocalPlayer: z.boolean().catch(false),
+  stats: z.unknown(),
+})
+
+const blockSchema = z.object({
+  gameId: z.number(),
+  gameMode: z.string().catch(''),
+  queueType: z.string().catch(''),
+  gameType: z.string().catch(''),
+  gameLength: num,
+  endOfGameTimestamp: num,
+  gameEndedInEarlySurrender: z.boolean().catch(false),
+  localPlayer: playerSchema,
+  teams: z
+    .array(
+      z.object({
+        isWinningTeam: z.boolean().catch(false),
+        teamId: z.number().catch(0),
+        players: z.array(playerSchema).catch([]),
+      }),
+    )
+    .catch([]),
+})
+
+/** @param {z.infer<typeof playerSchema>} player @returns {PostGamePlayer} */
+function toPlayer(player) {
+  // A player whose stats are missing or odd counts as zeros rather than failing the summary.
+  const parsed = statsSchema.safeParse(player.stats ?? {})
+  const s = parsed.success
+    ? parsed.data
+    : /** @type {Record<(typeof STATS_FIELDS)[number], number>} */ (
+        Object.fromEntries(STATS_FIELDS.map((key) => [key, 0]))
+      )
+  return {
+    championId: player.championId,
+    level: s.champLevel || player.level,
+    kills: s.kills,
+    deaths: s.deaths,
+    assists: s.assists,
+    cs: s.totalMinionsKilled + s.neutralMinionsKilled,
+    gold: s.goldEarned,
+    damage: s.totalDamageDealtToChampions,
+    damageTaken: s.totalDamageTaken,
+    healing: s.totalHeal,
+    vision: s.visionScore,
+    turrets: s.turretTakedowns,
+    multiKill: s.largestMultiKill,
+    items: player.items.filter((id) => id > 0),
+    spells: [player.spell1Id, player.spell2Id].filter((id) => id > 0),
+    augments: [
+      s.playerAugment1,
+      s.playerAugment2,
+      s.playerAugment3,
+      s.playerAugment4,
+      s.playerAugment5,
+      s.playerAugment6,
+    ].filter((id) => id > 0),
+  }
+}
+
+/**
+ * The summary for the client's end-of-game block. Null when it is not a finished game of this
+ * player's (missing game id or local player).
+ *
+ * @param {unknown} raw
+ * @returns {PostGameSummary | null}
+ */
+export function parsePostGame(raw) {
+  const parsed = blockSchema.safeParse(raw)
+  if (!parsed.success) return null
+  const block = parsed.data
+  const me = toPlayer(block.localPlayer)
+  // The player's team: the one holding them (the local flag is on the copy inside the team).
+  const team =
+    block.teams.find((t) =>
+      t.players.some((p) => p.isLocalPlayer || (p.puuid && p.puuid === block.localPlayer.puuid)),
+    ) ?? null
+  const mates = (team?.players ?? []).map(toPlayer)
+  const sum = (/** @type {(p: PostGamePlayer) => number} */ pick) =>
+    mates.reduce((total, p) => total + pick(p), 0)
+  return {
+    gameId: block.gameId,
+    mode: block.gameMode,
+    queueType: block.queueType,
+    gameType: block.gameType,
+    mayhem: block.gameMode === MAYHEM_GAME_MODE,
+    durationSec: block.gameLength,
+    endedAt: block.endOfGameTimestamp,
+    win: team?.isWinningTeam ?? false,
+    remake: block.gameEndedInEarlySurrender,
+    me,
+    team: mates.length
+      ? { kills: sum((p) => p.kills), damage: sum((p) => p.damage), gold: sum((p) => p.gold) }
+      : { kills: me.kills, damage: me.damage, gold: me.gold },
+  }
+}
+
+/**
+ * Takes the finished game's numbers from the client when the game ends and keeps them for the
+ * "Post-game" page. Read-only: the client's own end-of-game data, nothing is sent anywhere.
+ *
+ * @param {{
+ *   lcu: Pick<LcuClient, 'get'>,
+ *   clientState: Pick<ClientStateService, 'get' | 'onChange'>,
+ *   wait?: (ms: number) => Promise<void>,
+ *   log?: (message: string) => void,
+ * }} deps
+ */
+export function createPostGameService({
+  lcu,
+  clientState,
+  wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+  log = (message) => console.warn(message),
+}) {
+  const emitter = new EventEmitter()
+  /** @type {PostGameState} */
+  let state = { status: 'none', summary: null, seq: 0 }
+  /** @param {Partial<PostGameState>} patch */
+  function set(patch) {
+    const next = { ...state, ...patch }
+    if (next.status === state.status && next.summary === state.summary && next.seq === state.seq) {
+      return
+    }
+    state = next
+    emitter.emit('change', state)
+  }
+
+  // One fetch per time the client is in the after-game phases (they follow each other).
+  let fetching = false
+  let handled = false
+
+  async function fetchLoop() {
+    fetching = true
+    handled = true
+    set({ status: 'loading' })
+    try {
+      for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
+        if (!AFTER_GAME_PHASES.has(clientState.get().phase ?? '')) break
+        const summary = await lcu
+          .get(EOG_URI)
+          .then(parsePostGame)
+          .catch(() => null)
+        if (summary) {
+          // The same game again (the app was restarted on the post-game screen): no news.
+          if (state.summary?.gameId === summary.gameId) set({ status: 'ready' })
+          else set({ status: 'ready', summary, seq: state.seq + 1 })
+          return
+        }
+        await wait(RETRY_MS)
+      }
+      set({ status: state.summary ? 'ready' : 'failed' })
+      if (!state.summary) log('The client gave no end-of-game numbers.')
+    } finally {
+      fetching = false
+    }
+  }
+
+  function evaluate() {
+    const phase = clientState.get().phase
+    if (!phase || !AFTER_GAME_PHASES.has(phase)) {
+      handled = false
+      return
+    }
+    if (!fetching && !handled) void fetchLoop()
+  }
+  clientState.onChange(evaluate)
+  evaluate()
+
+  return {
+    /** @returns {PostGameState} */
+    get: () => state,
+    /**
+     * @param {(state: PostGameState) => void} listener
+     * @returns {() => void} unsubscribe
+     */
+    onChange(listener) {
+      emitter.on('change', listener)
+      return () => emitter.off('change', listener)
+    },
+  }
+}
+
+/** @typedef {ReturnType<typeof createPostGameService>} PostGameService */

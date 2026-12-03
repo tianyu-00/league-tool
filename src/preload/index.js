@@ -42,6 +42,25 @@ const api = {
   },
 
   /**
+   * The last game that finished while the app ran (from the client's end-of-game numbers).
+   * `status` is `none` before the first one, `loading` while the numbers arrive, `ready` with a
+   * `summary`, or `failed`. `seq` rises with every new game.
+   *
+   * @returns {Promise<{ status: 'none' | 'loading' | 'ready' | 'failed', summary: any, seq: number }>}
+   */
+  getPostGameState: () => ipcRenderer.invoke(IPC.POST_GAME_STATE),
+
+  /**
+   * @param {(state: { status: 'none' | 'loading' | 'ready' | 'failed', summary: any, seq: number }) => void} callback
+   * @returns {() => void} unsubscribe
+   */
+  onPostGameChange(callback) {
+    const listener = (_event, state) => callback(state)
+    ipcRenderer.on(IPC.POST_GAME_CHANGED, listener)
+    return () => ipcRenderer.removeListener(IPC.POST_GAME_CHANGED, listener)
+  },
+
+  /**
    * Which augments the player is offered in an ARAM: Mayhem game, read off the screen when
    * the setting is on. `offer` is null when no choice is showing; a card that could not be told
    * has a null `augmentId`.

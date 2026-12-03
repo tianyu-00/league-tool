@@ -38,6 +38,10 @@ export const IPC = Object.freeze({
   CHAMP_SELECT_STATE: 'champ-select:state',
   /** main -> renderer push, same payload as CHAMP_SELECT_STATE */
   CHAMP_SELECT_CHANGED: 'champ-select:changed',
+  /** invoke -> { status, summary, seq } (PostGameState): the last finished game */
+  POST_GAME_STATE: 'post-game:state',
+  /** main -> renderer push, same payload as POST_GAME_STATE */
+  POST_GAME_CHANGED: 'post-game:changed',
   /**
    * invoke(championId) -> { ok: true, championId, tier, build, augments, combos, unavailable }
    * | { ok: false, error }. ARAM: Mayhem data for one champion; a part that failed to load is

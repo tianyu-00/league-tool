@@ -27,6 +27,13 @@ export function registerIpc(services) {
     }
   })
 
+  ipcMain.handle(IPC.POST_GAME_STATE, () => services.postGame.get())
+  services.postGame.onChange((state) => {
+    for (const win of BrowserWindow.getAllWindows()) {
+      win.webContents.send(IPC.POST_GAME_CHANGED, state)
+    }
+  })
+
   ipcMain.handle(IPC.OVERLAY_STATE, () => services.overlay.get())
 
   ipcMain.handle(IPC.AUGMENT_STATE, () => services.augments.get())

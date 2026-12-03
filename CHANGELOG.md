@@ -6,6 +6,17 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-03
+
+### Added
+
+- Post-game page (sidebar: Post-game): when a game ends while the app is running, it opens by
+  itself with your result (victory, defeat or remake), champion, KDA and kill participation, CS
+  per minute, gold, damage to champions and your share of the team's, damage taken, healing,
+  items and summoner spells, and, in ARAM: Mayhem, the augments you took with OP.GG's tier and
+  pick rate for your champion. The numbers are the League client's own end-of-game data; the last
+  game stays on the page until the next one (not kept when the app restarts).
+
 ## [0.7.0] - 2026-12-03
 
 ### Added

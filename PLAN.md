@@ -3,6 +3,26 @@
 No active plan. The ARAM Mayhem milestone shipped in 0.6.0 (see CHANGELOG.md); its data sources
 and findings are in `docs/stats-sources.md` and `docs/augment-recognition.md`.
 
+## M5: Post-game summary (started 2026-12-03)
+
+Decided with the owner: a "Post-game" sidebar page that opens by itself when a game ends and can be
+reopened later (last game of this run). Shows the result and the player's own stats, plus, for
+ARAM: Mayhem, the augments taken with their OP.GG tier and pick rate for the champion. Data comes
+from the client's end-of-game block (`docs/lcu.md`, "End of game"), not from match history.
+
+Steps:
+
+1. [done] Look at the real data: one custom Mayhem game saved to `local/eog/` (gitignored).
+2. [done] `post-game-service`: on phase EndOfGame fetch the block (retry), normalise with zod, keep
+   the last summary; IPC + preload. Tested, mutation-checked (team lookup).
+3. [done] `PostGamePage`: result, stats, items and spells, augments with OP.GG tier and pick rate;
+   opens by itself when a new game ends (not for one already there at load). Checked in the running
+   app with the saved real block (renders, no overflow, tiers load); no dot in the sidebar, since it
+   opens by itself.
+4. Live check: the auto-open and the `loading` state were not seen on a real game end with the app
+   running (only the data was). Later: a matchmade game (XP, IP, remake, early surrender), both
+   teams' table, a history of past games.
+
 Open items carried over:
 
 - Packaging: `asarUnpack` for the text recogniser is set, but check the packaged app reads augments.

@@ -20,6 +20,7 @@ import { createMayhemService } from './mayhem-service.js'
 import { createOverlayService } from './overlay-service.js'
 import { createPlayerService } from './player-service.js'
 import { createReplayService } from './replay-service.js'
+import { createPostGameService } from './post-game-service.js'
 import { createSettingsService } from './settings-service.js'
 import { createSgpService } from './sgp-service.js'
 
@@ -71,6 +72,7 @@ export async function createServices({ userDataDir, openPath, capture }) {
   })
 
   const mayhem = createMayhemService({ stats, gameData })
+  const postGame = createPostGameService({ lcu, clientState })
   const overlay = createOverlayService({ augments, champSelect, mayhem, gameData })
 
   return {
@@ -85,6 +87,7 @@ export async function createServices({ userDataDir, openPath, capture }) {
     matchHistory: createMatchHistoryService({ players, sgp, gameData }),
     mayhem,
     overlay,
+    postGame,
     itemSets,
     augments,
     mayhemImport: createMayhemImportService({

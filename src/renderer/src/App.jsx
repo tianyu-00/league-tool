@@ -3,10 +3,11 @@ import { DEFAULT_UI_SCALE } from '@shared/ui-scale.js'
 import Sidebar from '@/components/Sidebar.jsx'
 import TitleBar from '@/components/TitleBar.jsx'
 import { ArrowUpIcon } from '@/components/icons.jsx'
-import { useChampSelect, useClientState, useSettings } from '@/lib/hooks.js'
+import { useChampSelect, useClientState, usePostGame, useSettings } from '@/lib/hooks.js'
 import { SELF, initialTabs, tabsReducer } from '@/lib/tabs.js'
 import MatchHistoryPage from '@/pages/MatchHistoryPage.jsx'
 import MayhemPage from '@/pages/MayhemPage.jsx'
+import PostGamePage from '@/pages/PostGamePage.jsx'
 import SettingsPage from '@/pages/SettingsPage.jsx'
 
 export default function App() {
@@ -14,6 +15,7 @@ export default function App() {
   const [tabState, dispatch] = useReducer(tabsReducer, undefined, initialTabs)
   const { status, summoner, phase, ranked } = useClientState()
   const champSelect = useChampSelect()
+  const postGame = usePostGame()
   const { settings, update } = useSettings()
   const ownPuuid = summoner?.puuid ?? null
 
@@ -40,6 +42,15 @@ export default function App() {
     if (lastAccount.current && lastAccount.current !== ownPuuid) dispatch({ type: 'reset' })
     lastAccount.current = ownPuuid
   }, [ownPuuid])
+
+  // A game that ends while the app runs opens its summary. What was already there when the window
+  // loaded does not (the first value only sets the mark).
+  const seenGames = useRef(/** @type {number | null} */ (null))
+  useEffect(() => {
+    if (!postGame.loaded) return
+    if (seenGames.current !== null && postGame.seq > seenGames.current) setPage('postgame')
+    seenGames.current = postGame.seq
+  }, [postGame.loaded, postGame.seq])
 
   // Each tab (and Settings) keeps its own scroll position in the shared scroll container.
   const main = useRef(/** @type {HTMLElement | null} */ (null))
@@ -133,6 +144,7 @@ export default function App() {
               </div>
             ))}
             {page === 'mayhem' && <MayhemPage />}
+            {page === 'postgame' && <PostGamePage />}
             {page === 'settings' && <SettingsPage settings={settings} onSave={update} />}
           </main>
           {scrolledDown && (

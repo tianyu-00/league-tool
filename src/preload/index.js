@@ -22,6 +22,25 @@ const api = {
     return () => ipcRenderer.removeListener(IPC.CLIENT_STATE_CHANGED, listener)
   },
 
+  /**
+   * The champion select the player is in: `mayhem` is true in ARAM: Mayhem, `championId` is the
+   * player's champion right now (null before one is assigned).
+   *
+   * @returns {Promise<{ active: boolean, queueId: number | null, mayhem: boolean, championId: number | null, phase: string | null }>}
+   */
+  getChampSelectState: () => ipcRenderer.invoke(IPC.CHAMP_SELECT_STATE),
+
+  /**
+   * @param {(state: { active: boolean, queueId: number | null, mayhem: boolean, championId: number | null, phase: string | null }) => void} callback
+   * @returns {() => void} unsubscribe
+   */
+  onChampSelectChange(callback) {
+    // Pass only the payload; the IPC event object must not reach the renderer.
+    const listener = (_event, state) => callback(state)
+    ipcRenderer.on(IPC.CHAMP_SELECT_CHANGED, listener)
+    return () => ipcRenderer.removeListener(IPC.CHAMP_SELECT_CHANGED, listener)
+  },
+
   /** @returns {Promise<{ installDir: string | null, regionOverride: string | null, sidebarCollapsed: boolean }>} */
   getSettings: () => ipcRenderer.invoke(IPC.SETTINGS_GET),
 

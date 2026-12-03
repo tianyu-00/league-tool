@@ -6,6 +6,7 @@ import { LcuConnection } from '../lcu/connection.js'
 import { findCredentials } from '../lcu/lockfile.js'
 import { createSettingsStore } from '../settings/store.js'
 import { createAssetService } from './asset-service.js'
+import { createChampSelectService } from './champ-select-service.js'
 import { createClientStateService } from './client-state-service.js'
 import { createConnectionService } from './connection-service.js'
 import { createGameDataService } from './game-data-service.js'
@@ -39,6 +40,7 @@ export async function createServices({ userDataDir, openPath }) {
   const connectionService = createConnectionService({ connection })
   // Created before the connection starts, so it sees the first `connected`.
   const clientState = createClientStateService({ connection: connectionService, lcu })
+  const champSelect = createChampSelectService({ connection: connectionService, lcu })
   const gameData = createGameDataService({ lcu })
   // A client restart can bring a new patch or language: reload the lists on the next use.
   connectionService.onStatusChange((status) => {
@@ -52,6 +54,7 @@ export async function createServices({ userDataDir, openPath }) {
     settings,
     connection: connectionService,
     clientState,
+    champSelect,
     sgp,
     gameData,
     assets: createAssetService({ lcu, gameData }),

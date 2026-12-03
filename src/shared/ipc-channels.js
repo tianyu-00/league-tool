@@ -31,6 +31,13 @@ export const IPC = Object.freeze({
   /** invoke() -> { [augmentId]: 'silver' | 'gold' | 'prismatic' } */
   GAME_DATA_AUGMENT_RARITIES: 'game-data:augment-rarities',
   /**
+   * invoke -> { active, queueId, mayhem, championId, phase } (ChampSelectState): the champion
+   * select the player is in, and whether it is an ARAM: Mayhem one.
+   */
+  CHAMP_SELECT_STATE: 'champ-select:state',
+  /** main -> renderer push, same payload as CHAMP_SELECT_STATE */
+  CHAMP_SELECT_CHANGED: 'champ-select:changed',
+  /**
    * invoke(championId) -> { ok: true, championId, tier, build, augments, combos, unavailable }
    * | { ok: false, error }. ARAM: Mayhem data for one champion; a part that failed to load is
    * null and named in `unavailable`.

@@ -14,6 +14,9 @@ All notable changes to this project are documented here. The format follows
   with zod; no augment win rates. The renderer reaches it through `window.api.getMayhemChampion`
   (tier, build, augments with rarity, the champion's combos; a part that fails to load does not
   hide the others) and `getMayhemTiers`.
+- The app follows your champion select: whether you are in one, whether it is ARAM: Mayhem, and
+  your champion as it changes (bench swaps, trades), via `window.api.getChampSelectState` and
+  `onChampSelectChange`. It also copes with starting the app mid-champ-select and with dodges.
 
 ### Fixed
 

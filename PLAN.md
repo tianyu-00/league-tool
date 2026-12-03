@@ -60,8 +60,11 @@ per-champion augments or builds.
    client's augment list for their rarity (names and icons already reach the renderer by id: the
    game-data names and `lcu-asset://augment/<id>`). A part that fails to load comes back null and
    named in `unavailable`; the others still show.
-3. Champ select: detect a Mayhem champ select and the player's current champion from LCU events;
-   push it to the renderer.
+3. [done] Champ select: detect a Mayhem champ select and the player's current champion from LCU
+   events; push it to the renderer (`window.api.getChampSelectState` / `onChampSelectChange`).
+   Checked: all six champ selects recorded in step 0 parse to the client's own answer, and idle
+   works in the app. Not yet seen live: the websocket events themselves, and `queueId` in a
+   custom game; a watcher logs them in the next champ select.
 4. UI: a Mayhem page with a champion picker, showing the augment tier list (by rarity, icons with
    rarity borders, tier and pick rate), the champion's combos (augments, tag, link to the combo on
    arammayhem.com), build, spells and skill order; follows the champion during champ select.

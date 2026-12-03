@@ -20,6 +20,13 @@ export function registerIpc(services) {
     }
   })
 
+  ipcMain.handle(IPC.CHAMP_SELECT_STATE, () => services.champSelect.get())
+  services.champSelect.onChange((state) => {
+    for (const win of BrowserWindow.getAllWindows()) {
+      win.webContents.send(IPC.CHAMP_SELECT_CHANGED, state)
+    }
+  })
+
   ipcMain.handle(IPC.SETTINGS_GET, () => services.settings.get())
   // Errors thrown across IPC reach the renderer as a flattened string, so validation problems
   // are returned as data instead.

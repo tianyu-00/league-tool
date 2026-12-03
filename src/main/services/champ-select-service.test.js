@@ -1,0 +1,170 @@
+import { EventEmitter } from 'node:events'
+import { describe, expect, it, vi } from 'vitest'
+import { LcuError } from '../lcu/client.js'
+import { createChampSelectService, INACTIVE, parseChampSelect } from './champ-select-service.js'
+
+// A champ select session as the client serves it (docs/lcu.md), trimmed to the fields the app
+// reads; ids invented. Cell 3 is the player's.
+const session = ({ queueId = 2400, championId = 26, phase = 'BAN_PICK', cell = 3 } = {}) => ({
+  queueId,
+  localPlayerCellId: cell,
+  myTeam: [
+    { cellId: 0, championId: 99, spell1Id: 4, spell2Id: 6 },
+    { cellId: 3, championId, spell1Id: 32, spell2Id: 4 },
+  ],
+  timer: { phase, totalTimeInPhase: 25000 },
+  benchEnabled: true,
+})
+const MAYHEM = { active: true, queueId: 2400, mayhem: true, championId: 26, phase: 'BAN_PICK' }
+const notFound = () => new LcuError('404', { code: 'HTTP', path: '/lol-champ-select', status: 404 })
+const flush = () => new Promise((resolve) => setTimeout(resolve, 0))
+
+function setup(initial = notFound()) {
+  const emitter = new EventEmitter()
+  let status = 'disconnected'
+  const connection = {
+    getStatus: () => status,
+    onStatusChange: (fn) => (emitter.on('status', fn), () => emitter.off('status', fn)),
+    onEvent: (fn) => (emitter.on('event', fn), () => emitter.off('event', fn)),
+  }
+  let reply = initial
+  const lcu = {
+    get: vi.fn(async () => {
+      if (reply instanceof Error) throw reply
+      return reply
+    }),
+  }
+  const service = createChampSelectService({ connection, lcu })
+  const changes = []
+  service.onChange((state) => changes.push(state))
+  return {
+    service,
+    lcu,
+    changes,
+    reply: (next) => (reply = next),
+    setStatus(next) {
+      status = next
+      emitter.emit('status', next)
+    },
+    event: (uri, eventType, data) => emitter.emit('event', { uri, eventType, data }),
+  }
+}
+
+describe('parseChampSelect', () => {
+  it('finds the player’s champion, and whether the queue is ARAM: Mayhem', () => {
+    expect(parseChampSelect(session())).toEqual(MAYHEM)
+    expect(parseChampSelect(session({ queueId: 3270 }))?.mayhem).toBe(true)
+    // Another mode: active, but not Mayhem. The Classic variant has its own data.
+    expect(parseChampSelect(session({ queueId: 450 }))).toMatchObject({
+      active: true,
+      mayhem: false,
+    })
+    expect(parseChampSelect(session({ queueId: 2450 }))?.mayhem).toBe(false)
+  })
+
+  it('has no champion before one is assigned, or for a spectator, and rejects non-sessions', () => {
+    expect(parseChampSelect(session({ championId: 0 }))?.championId).toBeNull()
+    expect(parseChampSelect(session({ cell: -1 }))).toMatchObject({
+      active: true,
+      championId: null,
+    })
+    expect(parseChampSelect(session({ queueId: 0 }))?.queueId).toBeNull()
+    for (const bad of [null, undefined, 'ChampSelect', {}, { myTeam: 'x' }, []]) {
+      expect(parseChampSelect(bad)).toBeNull()
+    }
+  })
+})
+
+describe('champ select service', () => {
+  it('reads a champ select that is already running when the client connects', async () => {
+    const { service, setStatus, reply, changes } = setup()
+    reply(session())
+    setStatus('connected')
+    await flush()
+    expect(service.get()).toEqual(MAYHEM)
+    expect(changes).toEqual([MAYHEM])
+  })
+
+  it('is inactive when there is no champ select (404), and says nothing', async () => {
+    const { service, setStatus, changes } = setup(notFound())
+    setStatus('connected')
+    await flush()
+    expect(service.get()).toEqual(INACTIVE)
+    expect(changes).toEqual([])
+  })
+
+  it('follows the session: a bench swap changes the champion, repeats are not reported', () => {
+    const { service, setStatus, event, changes } = setup()
+    setStatus('connected')
+    const uri = '/lol-champ-select/v1/session'
+    event(uri, 'Create', session({ championId: 26 }))
+    event(uri, 'Update', session({ championId: 26 }))
+    event(uri, 'Update', session({ championId: 99, phase: 'FINALIZATION' }))
+    expect(changes.map((s) => [s.championId, s.phase])).toEqual([
+      [26, 'BAN_PICK'],
+      [99, 'FINALIZATION'],
+    ])
+    // A dodge deletes the session; the next one starts afresh.
+    event(uri, 'Delete', null)
+    expect(service.get()).toEqual(INACTIVE)
+    event(uri, 'Create', session({ championId: 51 }))
+    expect(service.get()).toMatchObject({ active: true, championId: 51 })
+  })
+
+  it('ignores a payload that is not a session, and events while disconnected', () => {
+    const { service, setStatus, event } = setup()
+    event('/lol-champ-select/v1/session', 'Create', session())
+    expect(service.get()).toEqual(INACTIVE) // not connected yet
+    setStatus('connected')
+    event('/lol-champ-select/v1/session', 'Update', session())
+    event('/lol-champ-select/v1/session', 'Update', { oops: true })
+    event('/lol-chat/v1/me', 'Update', session({ championId: 5 }))
+    expect(service.get()).toEqual(MAYHEM)
+  })
+
+  it('uses the gameflow phase as a safety net: entering reads the session, leaving ends it', async () => {
+    const { service, setStatus, event, reply, lcu } = setup()
+    setStatus('connected')
+    await flush()
+    reply(session({ championId: 77 }))
+    event('/lol-gameflow/v1/gameflow-phase', 'Update', 'ChampSelect')
+    await flush()
+    expect(service.get()).toMatchObject({ active: true, championId: 77 })
+    expect(lcu.get).toHaveBeenCalledTimes(2)
+    event('/lol-gameflow/v1/gameflow-phase', 'Update', 'GameStart')
+    expect(service.get()).toEqual(INACTIVE)
+    event('/lol-gameflow/v1/gameflow-phase', 'Update', 'ChampSelect')
+    await flush()
+    event('/lol-gameflow/v1/gameflow-phase', 'Delete', null)
+    expect(service.get()).toEqual(INACTIVE)
+  })
+
+  it('clears on disconnect and drops a read that finishes after it', async () => {
+    const { service, setStatus, lcu } = setup()
+    let finish
+    lcu.get.mockImplementationOnce(() => new Promise((resolve) => (finish = resolve)))
+    setStatus('connected') // starts a read that has not finished
+    setStatus('disconnected')
+    finish(session())
+    await flush()
+    expect(service.get()).toEqual(INACTIVE)
+
+    setStatus('connected')
+    lcu.get.mockResolvedValueOnce(session())
+    setStatus('connected')
+    await flush()
+    expect(service.get()).toEqual(MAYHEM)
+    setStatus('disconnected')
+    expect(service.get()).toEqual(INACTIVE)
+  })
+
+  it('keeps its state when a read fails for another reason than 404', async () => {
+    const { service, setStatus, event, reply } = setup()
+    setStatus('connected')
+    event('/lol-champ-select/v1/session', 'Create', session())
+    reply(new LcuError('boom', { code: 'NETWORK', path: '/x' }))
+    event('/lol-gameflow/v1/gameflow-phase', 'Update', 'ChampSelect')
+    await flush()
+    expect(service.get()).toEqual(MAYHEM)
+  })
+})

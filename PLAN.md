@@ -29,9 +29,13 @@ OP.GG's backend, `https://lol-api-champion.op.gg` (no key, no published terms or
 - Not used: `/champions/aram_mayhem/{id}/augments` (Arena ids mixed in, win rates) and
   `aram_mayhem_classic` (a variant queue).
 
-arammayhem.com (backup / later): open dataset under CC BY 4.0 at `/data/v1/` (champion and augment
-pick rates, curated combos; no per-champion augments or builds) and a read-only MCP endpoint with
-builds and skill orders (no data licence; meant for AI assistants).
+arammayhem.com: open dataset under CC BY 4.0 at `/data/v1/` (index at `/data/v1/index.json`,
+per patch plus `latest/`). Used for curated combos: `combos.json`, 645 combos for 157 champions,
+each with `championId` (Riot key), `augmentIds` (site slugs, 1–15 per combo), names in 7 locales
+and editorial `types` (`strong`, `god`, `trap`, `blackTech`, `entertainment`, `bug`). The
+editorial combo tier and description are only in their MCP endpoint (no data licence; ask them).
+Credit: "Data: arammayhem.com" with a link. Also has champion and augment pick rates; no
+per-champion augments or builds.
 
 ## Steps
 
@@ -44,21 +48,30 @@ builds and skill orders (no data licence; meant for AI assistants).
    cache per champion for a few hours, rate limiter. Normalised: build (spells, starting, core,
    boots, last items, skill order, each with pick rate and games), augments (client id, tier,
    score, pick rate), champion tiers. Tests with trimmed real fixtures.
-2. Service and IPC: `getMayhemChampion(championId)` and `getMayhemTiers()`, validated in main,
-   typed errors as data. Augments are joined with the client's augment list (names, rarity, icons).
+   Also the arammayhem.com combos: fetch `combos.json` (cached per data release), map slugs to the
+   client's augment ids by name (English from Community Dragon, or the dataset's names in the
+   client's locale), Riot champion keys to champion ids. Test that every combo augment maps.
+2. Service and IPC: `getMayhemChampion(championId)` (build, augments, combos) and
+   `getMayhemTiers()`, validated in main, typed errors as data. Augments are joined with the
+   client's augment list (names, rarity, icons).
 3. Champ select: detect a Mayhem champ select and the player's current champion from LCU events;
    push it to the renderer.
 4. UI: a Mayhem page with a champion picker, showing the augment tier list (by rarity, icons with
-   rarity borders, tier and pick rate), build, spells and skill order; follows the champion during
-   champ select. Credit line "Data: OP.GG".
+   rarity borders, tier and pick rate), the champion's combos (augments, tag, link to the combo on
+   arammayhem.com), build, spells and skill order; follows the champion during champ select.
+   Credit lines "Data: OP.GG" and "Data: arammayhem.com".
 5. Import summoner spells in champ select: a button, plus an opt-in setting to do it on lock-in.
 6. Import the build as an item set (named after the app, replaced on each import): a button, plus
    an opt-in setting.
 7. Augment recognition: capture the League window while an augment choice is on screen and match
    the three offered augments (OCR on names in the client language, or icon matching; decide after
    a prototype on real screenshots). Runs only during Mayhem games.
-8. Overlay: a transparent, click-through, always-on-top window over the League window showing each
-   offered augment's tier and pick rate; a setting to turn it off.
+8. Overlay: a transparent, click-through, always-on-top window over the League window showing, for
+   each offered augment, its tier and pick rate and any combo it belongs to for the player's
+   champion: the combo's tag, its other augments with the ones already taken ticked, a warning
+   for `trap` combos, "standout pick" for single-augment combos. Augments already taken come from
+   the Live Client Data API if it reports them (step 0), else from the choices recognised in
+   step 7. A setting to turn the overlay off.
 9. Live check in real Mayhem games: champ select view, both imports, recognition and overlay.
 
 ## Decision: names in the client's language

@@ -21,7 +21,6 @@ export default function SettingsPage({ settings, onSave }) {
   const [autoItems, setAutoItems] = useState(settings.mayhemAutoItems)
   const [diversify, setDiversify] = useState(settings.itemSetDiversify)
   const [recognise, setRecognise] = useState(settings.augmentRecognition)
-  const [overlayOn, setOverlayOn] = useState(settings.augmentOverlay)
   const [flashKey, setFlashKey] = useState(settings.flashKey)
   const version = useAppVersion()
   const { status: sgp, check } = useSgpStatus()
@@ -37,7 +36,6 @@ export default function SettingsPage({ settings, onSave }) {
     autoItems !== settings.mayhemAutoItems ||
     diversify !== settings.itemSetDiversify ||
     recognise !== settings.augmentRecognition ||
-    overlayOn !== settings.augmentOverlay ||
     flashKey !== settings.flashKey
 
   async function handleSubmit(event) {
@@ -51,7 +49,6 @@ export default function SettingsPage({ settings, onSave }) {
       mayhemAutoItems: autoItems,
       itemSetDiversify: diversify,
       augmentRecognition: recognise,
-      augmentOverlay: overlayOn,
       flashKey,
     })
     setSaving(false)
@@ -164,8 +161,8 @@ export default function SettingsPage({ settings, onSave }) {
 
           <SettingRow
             id="augment-recognition"
-            title="Recognise augment choices"
-            description="In an ARAM: Mayhem game, keep looking at your main screen to read which augments you are offered. It only reads the area of the cards and nothing is stored or sent anywhere; the game is not touched. The first time it downloads the text recogniser's language data (about 20 MB). The game must be visible on your main screen (borderless or windowed)."
+            title="Augment overlay"
+            description="In an ARAM: Mayhem game, keep looking at your main screen to read which augments you are offered, and show each one\'s tier and pick rate for your champion over the cards, with the combos they are part of. Click-through; it only reads the area of the cards and nothing is stored or sent anywhere; the game is not touched. The first time it downloads the text recogniser\'s language data (about 20 MB). The game must be visible on your main screen (borderless or windowed)."
           >
             <label className="flex items-center gap-3 text-sm text-fg-muted sm:justify-end">
               <input
@@ -176,23 +173,6 @@ export default function SettingsPage({ settings, onSave }) {
                 className="size-4 accent-accent"
               />
               {recognise ? 'On' : 'Off'}
-            </label>
-          </SettingRow>
-
-          <SettingRow
-            id="augment-overlay"
-            title="Show the augment overlay"
-            description="Over the augment cards in an ARAM: Mayhem game: each offered augment's tier and pick rate for your champion, and the combos they are part of. Click-through, and it needs the game in borderless or windowed mode. Works only with augment recognition on."
-          >
-            <label className="flex items-center gap-3 text-sm text-fg-muted sm:justify-end">
-              <input
-                id="augment-overlay"
-                type="checkbox"
-                checked={overlayOn}
-                onChange={(e) => setOverlayOn(e.target.checked)}
-                className="size-4 accent-accent"
-              />
-              {overlayOn ? 'On' : 'Off'}
             </label>
           </SettingRow>
 

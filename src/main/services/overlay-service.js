@@ -6,7 +6,6 @@ import { bestTag, sortCombos } from '@shared/combos.js'
 /** @typedef {import('./champ-select-service.js').ChampSelectService} ChampSelectService */
 /** @typedef {import('./game-data-service.js').GameDataService} GameDataService */
 /** @typedef {import('./mayhem-service.js').MayhemService} MayhemService */
-/** @typedef {import('./settings-service.js').SettingsService} SettingsService */
 
 /**
  * What the in-game overlay shows while an augment choice is on screen.
@@ -100,7 +99,6 @@ export function buildOverlay({ offer, championName, stats, combos, names }) {
  *   champSelect: Pick<ChampSelectService, 'get' | 'onChange'>,
  *   mayhem: Pick<MayhemService, 'getMayhemChampion'>,
  *   gameData: Pick<GameDataService, 'names'>,
- *   settings: Pick<SettingsService, 'get' | 'onChange'>,
  *   log?: (message: string) => void,
  * }} deps
  */
@@ -109,7 +107,6 @@ export function createOverlayService({
   champSelect,
   mayhem,
   gameData,
-  settings,
   log = (message) => console.warn(message),
 }) {
   const emitter = new EventEmitter()
@@ -130,7 +127,7 @@ export function createOverlayService({
   async function update() {
     const mine = ++version
     const { status, offer } = augments.get()
-    if (!settings.get().augmentOverlay || status !== 'watching' || !offer || championId === null) {
+    if (status !== 'watching' || !offer || championId === null) {
       return set({ visible: false })
     }
     const id = championId
@@ -168,7 +165,6 @@ export function createOverlayService({
     championId = next.championId
   })
   augments.onChange(() => void update())
-  settings.onChange(() => void update())
 
   return {
     /** @returns {OverlayState} */

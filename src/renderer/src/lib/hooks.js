@@ -12,7 +12,6 @@ import { useCallback, useEffect, useState } from 'react'
  * @property {boolean} mayhemAutoItems
  * @property {boolean} itemSetDiversify
  * @property {boolean} augmentRecognition
- * @property {boolean} augmentOverlay
  * @property {'keep' | 'D' | 'F'} flashKey
  */
 

@@ -84,13 +84,11 @@ describe('buildOverlay', () => {
 })
 
 describe('the overlay service', () => {
-  function setup({ overlay = true, championId = 26, status = 'watching' } = {}) {
+  function setup({ championId = 26, status = 'watching' } = {}) {
     let aug = { status, offer: null }
     let cs = { active: true, mayhem: true, championId }
-    let on = overlay
     const augListeners = []
     const csListeners = []
-    const settingsListeners = []
     const mayhem = {
       getMayhemChampion: vi.fn(async () => ({
         ok: true,
@@ -105,10 +103,6 @@ describe('the overlay service', () => {
       gameData: {
         names: async (kind) => (kind === 'champion' ? { 26: '时光守护者', 89: '蕾欧娜' } : NAMES),
       },
-      settings: {
-        get: () => ({ augmentOverlay: on }),
-        onChange: (fn) => (settingsListeners.push(fn), () => {}),
-      },
       log: vi.fn(),
     })
     return {
@@ -121,10 +115,6 @@ describe('the overlay service', () => {
       champion(next) {
         cs = { ...cs, ...next }
         for (const fn of csListeners) fn(cs)
-      },
-      setting(next) {
-        on = next
-        for (const fn of settingsListeners) fn({})
       },
       shown: () => vi.waitFor(() => expect(service.get().visible).toBe(true)),
     }
@@ -152,12 +142,7 @@ describe('the overlay service', () => {
     await vi.waitFor(() => expect(t.service.get().visible).toBe(false))
   })
 
-  it('shows nothing when the overlay is off, outside a watched game, or without a champion', async () => {
-    const off = setup({ overlay: false })
-    off.offer([card(1)])
-    await new Promise((r) => setTimeout(r, 10))
-    expect(off.service.get().visible).toBe(false)
-
+  it('shows nothing outside a watched game, or without a champion', async () => {
     const waiting = setup({ status: 'waiting' })
     waiting.offer([card(1)])
     await new Promise((r) => setTimeout(r, 10))
@@ -175,14 +160,6 @@ describe('the overlay service', () => {
     t.offer([card(1)])
     await t.shown()
     expect(t.mayhem.getMayhemChampion).toHaveBeenLastCalledWith(26)
-  })
-
-  it('turning the overlay off hides it at once', async () => {
-    const t = setup()
-    t.offer([card(1)])
-    await t.shown()
-    t.setting(false)
-    await vi.waitFor(() => expect(t.service.get().visible).toBe(false))
   })
 
   it('drops an answer that arrives after the cards went away', async () => {

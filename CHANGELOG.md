@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-03
+
+### Changed
+
+- Augment recognition and the augment overlay are one setting (Settings > ARAM Mayhem > Augment
+  overlay, off by default): recognition without the overlay did nothing visible.
+
 ## [0.6.0] - 2026-12-03
 
 ### Added

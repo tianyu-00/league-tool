@@ -67,7 +67,6 @@ describe('settings store', () => {
       mayhemAutoItems: false,
       itemSetDiversify: false,
       augmentRecognition: false,
-      augmentOverlay: true,
       flashKey: 'D',
     })
     // Changing the spells by themselves is an opt-in: off until the player turns it on.

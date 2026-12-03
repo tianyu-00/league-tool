@@ -71,7 +71,7 @@ export async function createServices({ userDataDir, openPath, capture }) {
   })
 
   const mayhem = createMayhemService({ stats, gameData })
-  const overlay = createOverlayService({ augments, champSelect, mayhem, gameData, settings })
+  const overlay = createOverlayService({ augments, champSelect, mayhem, gameData })
 
   return {
     settings,

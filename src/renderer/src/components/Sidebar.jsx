@@ -2,7 +2,7 @@ import { HistoryIcon, MayhemIcon, SettingsIcon } from './icons.jsx'
 
 export const PAGES = [
   { id: 'history', label: 'Match history', Icon: HistoryIcon },
-  { id: 'mayhem', label: 'ARAM Mayhem', Icon: MayhemIcon },
+  { id: 'mayhem', label: 'Champion info', Icon: MayhemIcon },
   { id: 'settings', label: 'Settings', Icon: SettingsIcon },
 ]
 

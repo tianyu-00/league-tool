@@ -108,7 +108,7 @@ export default function SettingsPage({ settings, onSave }) {
           <SettingRow
             id="mayhem-auto-spells"
             title="Set summoner spells automatically"
-            description="In an ARAM: Mayhem champion select, set the most played spells for your champion, and again if you swap. Without it, the Use buttons on the ARAM Mayhem page set them when you click."
+            description="In an ARAM: Mayhem champion select, set the most played spells for your champion, and again if you swap. Without it, the Use buttons on the Champion info page set them when you click."
           >
             <label className="flex items-center gap-3 text-sm text-fg-muted sm:justify-end">
               <input

@@ -57,7 +57,7 @@ export default function MayhemPage() {
 
   return (
     <section className="@container mx-auto w-full max-w-[82rem] space-y-6 p-8">
-      <h1 className="text-2xl font-semibold">ARAM Mayhem</h1>
+      <h1 className="text-2xl font-semibold">Champion info</h1>
 
       {!ready ? (
         <Empty>Start the League client and log in to browse champions.</Empty>

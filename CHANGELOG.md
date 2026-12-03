@@ -14,7 +14,7 @@ All notable changes to this project are documented here. The format follows
   with zod; no augment win rates. The renderer reaches it through `window.api.getMayhemChampion`
   (tier, build, augments with rarity, the champion's combos; a part that fails to load does not
   hide the others) and `getMayhemTiers`.
-- Summoner spells in an ARAM: Mayhem champion select: each spell pair on the ARAM Mayhem page has
+- Summoner spells in an ARAM: Mayhem champion select: each spell pair on the Champion info page has
   a "Use" button, and a setting (Settings > ARAM Mayhem, off by default) sets the most played
   pair by itself for your champion, again after a swap. Only spells Mayhem allows are offered or
   sent (the build data is normal ARAM and can recommend Exhaust, which Mayhem does not have), and
@@ -29,7 +29,7 @@ All notable changes to this project are documented here. The format follows
   a block above it in another order, so 1-2-3 is followed by 1-2-4 rather than 3-2-1.
 - The ARAM Mayhem champion picker is a search box: type part of a name in the client's language
   or the English name ("zil", "miss fort"), use the arrow keys and Enter or click to pick.
-- ARAM Mayhem page (sidebar): pick a champion to see its augments by rarity (silver, gold,
+- Champion info page (sidebar, first built for ARAM: Mayhem): pick a champion to see its augments by rarity (silver, gold,
   prismatic, with rarity borders, OP.GG's tier and pick rate; the top 8 of each, or all), its
   curated combos from arammayhem.com (with their tags and a link), and its build: summoner
   spells, starting, core, boots and last items, skill order; each group shows the top few with a

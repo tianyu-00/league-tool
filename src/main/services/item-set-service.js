@@ -21,7 +21,6 @@ import { APP_NAME } from '@shared/app-info.js'
 
 const SUMMONER_URI = '/lol-summoner/v1/current-summoner'
 const HOWLING_ABYSS = 12
-const LAST_ITEMS_SHOWN = 5
 /** The sets this app wrote start with this; every other set belongs to the player. */
 export const SET_PREFIX = `${APP_NAME} - `
 
@@ -30,27 +29,63 @@ const fail = (/** @type {string} */ code, /** @type {string} */ message) => ({
   error: { code, message },
 })
 
+/** How many starting and core options get a block of their own. */
+const OPTION_BLOCKS = 3
+
 /**
- * The client's item set for a build: starting items, core items, boots and the most picked last
- * items, each the most played option.
+ * The options to show: the most played first. With `diversify`, an option made of the same items
+ * as one already taken (in another order) is skipped, so the blocks differ in what they buy.
+ *
+ * @param {import('../stats/types.js').BuildOption[]} options  Most played first.
+ * @param {boolean} diversify
+ * @returns {import('../stats/types.js').BuildOption[]}
+ */
+export function distinctOptions(options, diversify) {
+  if (!diversify) return options
+  const seen = new Set()
+  return options.filter((option) => {
+    const key = [...option.ids].sort((a, b) => a - b).join('-')
+    if (seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
+}
+
+/**
+ * The client's item set for a build: the most played starting and core options (a block each,
+ * labelled with their pick rate), then every boot and every last item by pick rate.
  *
  * @param {ChampionBuild} build
- * @param {{ championId: number, championName: string }} champion
+ * @param {{ championId: number, championName: string, diversify?: boolean }} champion
  * @returns {ItemSet}
  */
-export function buildItemSet(build, { championId, championName }) {
-  const block = (/** @type {string} */ type, /** @type {number[]} */ ids) => ({
-    type,
-    items: ids.map((id) => ({ id: String(id), count: 1 })),
-  })
+export function buildItemSet(build, { championId, championName, diversify = true }) {
+  const items = (/** @type {number[]} */ ids) => ids.map((id) => ({ id: String(id), count: 1 }))
+  const percent = (/** @type {number} */ rate) => `${Math.round(rate * 100)}%`
+  /** One block per option, numbered when there are several. */
+  const perOption = (
+    /** @type {string} */ type,
+    /** @type {import('../stats/types.js').BuildOption[]} */ options,
+  ) => {
+    const top = distinctOptions(options, diversify).slice(0, OPTION_BLOCKS)
+    return top.map((option, i) => ({
+      type: `${type}${top.length > 1 ? ` ${i + 1}` : ''} · ${percent(option.pickRate)}`,
+      items: items(option.ids),
+    }))
+  }
+  /** Every single item, once each, most picked first. */
+  const singles = (
+    /** @type {string} */ type,
+    /** @type {import('../stats/types.js').BuildOption[]} */ options,
+  ) => {
+    const ids = [...new Set(options.flatMap((option) => option.ids.slice(0, 1)))]
+    return { type, items: items(ids) }
+  }
   const blocks = [
-    block('Starting items', build.starterItems[0]?.ids ?? []),
-    block('Core items', build.coreItems[0]?.ids ?? []),
-    block('Boots', build.boots[0]?.ids ?? []),
-    block(
-      'Last items',
-      build.lastItems.slice(0, LAST_ITEMS_SHOWN).flatMap((option) => option.ids.slice(0, 1)),
-    ),
+    ...perOption('Starting items', build.starterItems),
+    ...perOption('Core items', build.coreItems),
+    singles('Boots', build.boots),
+    singles('Last items', build.lastItems),
   ].filter((b) => b.items.length > 0)
   return {
     uid: randomUUID(),
@@ -89,9 +124,10 @@ export function replaceOwnSet(existing, set) {
  *   lcu: Pick<LcuClient, 'get' | 'put'>,
  *   gameData: Pick<GameDataService, 'names'>,
  *   stats: Pick<StatsClient, 'opgg'>,
+ *   settings: Pick<import('./settings-service.js').SettingsService, 'get'>,
  * }} deps
  */
-export function createItemSetService({ lcu, gameData, stats }) {
+export function createItemSetService({ lcu, gameData, stats, settings }) {
   // The client replaces the whole list, so two imports must not read and write at the same time.
   /** @type {Promise<unknown>} */
   let queue = Promise.resolve()
@@ -120,6 +156,7 @@ export function createItemSetService({ lcu, gameData, stats }) {
       const set = buildItemSet(build, {
         championId,
         championName: names[championId] ?? String(championId),
+        diversify: settings.get().itemSetDiversify,
       })
       if (set.blocks.length === 0) return fail('UNAVAILABLE', 'The build has no items.')
       await lcu.put(uri, { ...current, itemSets: replaceOwnSet(current.itemSets, set) })

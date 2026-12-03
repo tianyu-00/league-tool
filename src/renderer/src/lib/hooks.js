@@ -10,6 +10,7 @@ import { useCallback, useEffect, useState } from 'react'
  * @property {number} uiScale
  * @property {boolean} mayhemAutoSpells
  * @property {boolean} mayhemAutoItems
+ * @property {boolean} itemSetDiversify
  * @property {'keep' | 'D' | 'F'} flashKey
  */
 

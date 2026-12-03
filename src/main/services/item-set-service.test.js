@@ -16,28 +16,55 @@ const BUILD = {
 const theirs = (title) => ({ uid: title, title, blocks: [], associatedChampions: [] })
 
 describe('buildItemSet', () => {
-  it('has a block per group with the most played option, items as strings, for Howling Abyss', () => {
-    const set = buildItemSet(BUILD, { championId: 26, championName: 'Zilean' })
+  const CORE = [
+    option([1, 2, 3]),
+    option([1, 3, 2]), // same items, another order
+    option([3, 2, 1]),
+    option([1, 2, 4]),
+    option([5, 6, 7]),
+    option([8, 9, 10]),
+  ]
+  const build = {
+    ...BUILD,
+    coreItems: CORE,
+    boots: [option([3020]), option([3009]), option([3020])],
+  }
+  const types = (set) => set.blocks.map((b) => b.type)
+
+  it('has blocks for the top options, every boot and every last item, for Howling Abyss', () => {
+    const set = buildItemSet(build, { championId: 26, championName: 'Zilean' })
     expect(set.title).toBe(`${SET_PREFIX}Zilean`)
     expect(set.associatedChampions).toEqual([26])
     expect(set.associatedMaps).toEqual([12])
-    expect(set.blocks.map((b) => b.type)).toEqual([
-      'Starting items',
-      'Core items',
+    expect(types(set)).toEqual([
+      'Starting items 1 · 50%',
+      'Starting items 2 · 50%',
+      'Core items 1 · 50%',
+      'Core items 2 · 50%',
+      'Core items 3 · 50%',
       'Boots',
       'Last items',
     ])
-    expect(set.blocks[1].items).toEqual([
-      { id: '3157', count: 1 },
-      { id: '3020', count: 1 },
-      { id: '3102', count: 1 },
-    ])
-    expect(set.blocks[3].items).toHaveLength(5)
+    expect(set.blocks[2].items.map((i) => i.id)).toEqual(['1', '2', '3'])
+    // Boots: each once, in pick order. Last items: all seven.
+    expect(set.blocks[5].items.map((i) => i.id)).toEqual(['3020', '3009'])
+    expect(set.blocks[6].items).toHaveLength(7)
+  })
+
+  it('skips the same items in another order when diversifying, and keeps them when not', () => {
+    const idsOf = (set) =>
+      set.blocks
+        .filter((b) => b.type.startsWith('Core'))
+        .map((b) => b.items.map((i) => i.id).join())
+    const on = buildItemSet(build, { championId: 1, championName: 'A', diversify: true })
+    expect(idsOf(on)).toEqual(['1,2,3', '1,2,4', '5,6,7'])
+    const off = buildItemSet(build, { championId: 1, championName: 'A', diversify: false })
+    expect(idsOf(off)).toEqual(['1,2,3', '1,3,2', '3,2,1'])
   })
 
   it('leaves out a group without data', () => {
     const set = buildItemSet({ ...BUILD, boots: [] }, { championId: 1, championName: 'Annie' })
-    expect(set.blocks.map((b) => b.type)).not.toContain('Boots')
+    expect(types(set)).not.toContain('Boots')
   })
 })
 
@@ -62,7 +89,16 @@ describe('importItemSet', () => {
     }
     const stats = { opgg: { getBuild: vi.fn(async () => BUILD) } }
     const gameData = { names: vi.fn(async () => ({ 26: 'Zilean' })) }
-    return { lcu, stats, service: createItemSetService({ lcu, gameData, stats }) }
+    return {
+      lcu,
+      stats,
+      service: createItemSetService({
+        lcu,
+        gameData,
+        stats,
+        settings: { get: () => ({ itemSetDiversify: true }) },
+      }),
+    }
   }
 
   it('writes the list back with the player’s sets and the new one', async () => {

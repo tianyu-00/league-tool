@@ -19,6 +19,7 @@ export default function SettingsPage({ settings, onSave }) {
   const [uiScale, setUiScale] = useState(settings.uiScale)
   const [autoSpells, setAutoSpells] = useState(settings.mayhemAutoSpells)
   const [autoItems, setAutoItems] = useState(settings.mayhemAutoItems)
+  const [diversify, setDiversify] = useState(settings.itemSetDiversify)
   const [flashKey, setFlashKey] = useState(settings.flashKey)
   const version = useAppVersion()
   const { status: sgp, check } = useSgpStatus()
@@ -32,6 +33,7 @@ export default function SettingsPage({ settings, onSave }) {
     uiScale !== settings.uiScale ||
     autoSpells !== settings.mayhemAutoSpells ||
     autoItems !== settings.mayhemAutoItems ||
+    diversify !== settings.itemSetDiversify ||
     flashKey !== settings.flashKey
 
   async function handleSubmit(event) {
@@ -43,6 +45,7 @@ export default function SettingsPage({ settings, onSave }) {
       uiScale,
       mayhemAutoSpells: autoSpells,
       mayhemAutoItems: autoItems,
+      itemSetDiversify: diversify,
       flashKey,
     })
     setSaving(false)
@@ -133,6 +136,23 @@ export default function SettingsPage({ settings, onSave }) {
                 className="size-4 accent-accent"
               />
               {autoItems ? 'On' : 'Off'}
+            </label>
+          </SettingRow>
+
+          <SettingRow
+            id="item-set-diversify"
+            title="Varied item set blocks"
+            description="Starting and core items are listed as their top 3 options. When on, an option with the same items as one above it in another order (1-2-3 and 3-2-1) is skipped, so each block buys something different."
+          >
+            <label className="flex items-center gap-3 text-sm text-fg-muted sm:justify-end">
+              <input
+                id="item-set-diversify"
+                type="checkbox"
+                checked={diversify}
+                onChange={(e) => setDiversify(e.target.checked)}
+                className="size-4 accent-accent"
+              />
+              {diversify ? 'On' : 'Off'}
             </label>
           </SettingRow>
 

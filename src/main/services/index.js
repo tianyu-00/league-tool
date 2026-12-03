@@ -52,7 +52,7 @@ export async function createServices({ userDataDir, openPath }) {
   const sgp = createSgpService({ lcu, clientState })
   const players = createPlayerService({ lcu })
   const stats = createStatsClient()
-  const itemSets = createItemSetService({ lcu, gameData, stats })
+  const itemSets = createItemSetService({ lcu, gameData, stats, settings })
 
   return {
     settings,

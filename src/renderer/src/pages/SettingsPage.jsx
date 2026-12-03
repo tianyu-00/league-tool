@@ -22,6 +22,7 @@ export default function SettingsPage({ settings, onSave }) {
   const [diversify, setDiversify] = useState(settings.itemSetDiversify)
   const [chatNote, setChatNote] = useState(settings.mayhemChatNote)
   const [autoOpen, setAutoOpen] = useState(settings.postGameAutoOpen)
+  const [csOpen, setCsOpen] = useState(settings.champSelectAutoOpen)
   const [recognise, setRecognise] = useState(settings.augmentRecognition)
   const [flashKey, setFlashKey] = useState(settings.flashKey)
   const version = useAppVersion()
@@ -39,6 +40,7 @@ export default function SettingsPage({ settings, onSave }) {
     diversify !== settings.itemSetDiversify ||
     chatNote !== settings.mayhemChatNote ||
     autoOpen !== settings.postGameAutoOpen ||
+    csOpen !== settings.champSelectAutoOpen ||
     recognise !== settings.augmentRecognition ||
     flashKey !== settings.flashKey
 
@@ -54,6 +56,7 @@ export default function SettingsPage({ settings, onSave }) {
       itemSetDiversify: diversify,
       mayhemChatNote: chatNote,
       postGameAutoOpen: autoOpen,
+      champSelectAutoOpen: csOpen,
       augmentRecognition: recognise,
       flashKey,
     })
@@ -117,6 +120,23 @@ export default function SettingsPage({ settings, onSave }) {
                 className="size-4 accent-accent"
               />
               {autoOpen ? 'On' : 'Off'}
+            </label>
+          </SettingRow>
+
+          <SettingRow
+            id="champ-select-auto-open"
+            title="Open the champ select page by itself"
+            description="When a champion select starts, switch to the Champ select page. When off, it is still in the sidebar (with a dot while a champion select is running)."
+          >
+            <label className="flex items-center gap-3 text-sm text-fg-muted sm:justify-end">
+              <input
+                id="champ-select-auto-open"
+                type="checkbox"
+                checked={csOpen}
+                onChange={(e) => setCsOpen(e.target.checked)}
+                className="size-4 accent-accent"
+              />
+              {csOpen ? 'On' : 'Off'}
             </label>
           </SettingRow>
 

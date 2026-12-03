@@ -34,6 +34,25 @@ Steps:
    running (only the data was). Later: a matchmade game (XP, IP, remake, early surrender), both
    teams' table, a history of past games.
 
+## M5: Champ select information view (started 2026-12-03)
+
+Decided with the owner: a "Champ select" page that opens by itself (setting, on by default), both
+teams where the client shows the players, each with rank, record in this mode (last 20 games), the
+last 3 games, "often together" highlighting and a link to their history. Players the client hides
+(`nameVisibilityType` not `VISIBLE`) and bots are only marked; nothing is looked up for them.
+
+1. [done] Look at the real data (`docs/lcu.md`, "Champ select players"): custom Summoner's Rift
+   with bots; the other team is HIDDEN with no ids.
+2. [done] `champ-select-service` carries `players` (kind player / bot / hidden); a hidden player's
+   ids are dropped. Mutation-checked.
+3. [done] `ChampSelectPage`, `usePlayerProfiles` (rank + last 20 games via the existing calls,
+   kept 5 minutes), `lib/champ-select.js` (mode record, last games, "often together" groups),
+   sidebar item with a dot, auto-open with a setting. Checked in the running app with a fake
+   roster built from real recent teammates (rows, ranks, records, hidden team, no overflow).
+4. Live check: human teammates in a real champion select (names, ranks, the "often together"
+   note, auto-open). Not seen yet. The match history of players who keep it private shows as "not
+   available".
+
 Open items carried over:
 
 - Packaging: `asarUnpack` for the text recogniser is set, but check the packaged app reads augments.

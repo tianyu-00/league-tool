@@ -6,6 +6,19 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-03
+
+### Added
+
+- Champ select page (sidebar: Champ select, with a dot during a champion select): both teams as
+  the client lists them. Each player the client shows by name has their rank (solo, else flex),
+  their record in this mode over their last 20 games, their last 3 games, and a note when players
+  were on the same team in several of their recent games ("Often together"; the client does not say
+  who queued together, so this is a guess from match history). Click a name to open their match
+  history. Players the client hides (the other team) and bots are only marked as such; nothing is
+  looked up for them. Opens by itself when a champion select starts; Settings > General turns that
+  off.
+
 ## [0.9.0] - 2026-12-03
 
 ### Added

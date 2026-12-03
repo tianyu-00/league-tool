@@ -9,13 +9,98 @@ const session = ({ queueId = 2400, championId = 26, phase = 'BAN_PICK', cell = 3
   queueId,
   localPlayerCellId: cell,
   myTeam: [
-    { cellId: 0, championId: 99, spell1Id: 4, spell2Id: 6 },
-    { cellId: 3, championId, spell1Id: 32, spell2Id: 4 },
+    {
+      cellId: 0,
+      championId: 99,
+      spell1Id: 4,
+      spell2Id: 6,
+      nameVisibilityType: 'VISIBLE',
+      puuid: 'p-ally',
+      gameName: 'Ally',
+      tagLine: 'EUW',
+      assignedPosition: 'top',
+    },
+    {
+      cellId: 3,
+      championId,
+      spell1Id: 32,
+      spell2Id: 4,
+      nameVisibilityType: 'VISIBLE',
+      puuid: 'p-me',
+      gameName: 'Me',
+      tagLine: 'EUW',
+    },
+    // a bot: shown, but with no name
+    { cellId: 4, championId: 17, nameVisibilityType: 'VISIBLE', puuid: 'bot-guid', gameName: '' },
+  ],
+  // the other team: the client hides who they are (and leaks nothing else we would use)
+  theirTeam: [
+    {
+      cellId: 5,
+      championId: 0,
+      nameVisibilityType: 'HIDDEN',
+      puuid: 'leaked',
+      gameName: 'Foe',
+      tagLine: 'EUW',
+    },
   ],
   timer: { phase, totalTimeInPhase: 25000 },
   benchEnabled: true,
 })
-const MAYHEM = { active: true, queueId: 2400, mayhem: true, championId: 26, phase: 'BAN_PICK' }
+const playersFor = (championId = 26) => [
+  {
+    cellId: 0,
+    team: 'mine',
+    kind: 'player',
+    isMe: false,
+    championId: 99,
+    position: 'top',
+    puuid: 'p-ally',
+    gameName: 'Ally',
+    tagLine: 'EUW',
+  },
+  {
+    cellId: 3,
+    team: 'mine',
+    kind: 'player',
+    isMe: true,
+    championId: championId || null,
+    position: null,
+    puuid: 'p-me',
+    gameName: 'Me',
+    tagLine: 'EUW',
+  },
+  {
+    cellId: 4,
+    team: 'mine',
+    kind: 'bot',
+    isMe: false,
+    championId: 17,
+    position: null,
+    puuid: null,
+    gameName: null,
+    tagLine: null,
+  },
+  {
+    cellId: 5,
+    team: 'theirs',
+    kind: 'hidden',
+    isMe: false,
+    championId: null,
+    position: null,
+    puuid: null,
+    gameName: null,
+    tagLine: null,
+  },
+]
+const MAYHEM = {
+  active: true,
+  queueId: 2400,
+  mayhem: true,
+  championId: 26,
+  phase: 'BAN_PICK',
+  players: playersFor(),
+}
 const notFound = () => new LcuError('404', { code: 'HTTP', path: '/lol-champ-select', status: 404 })
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0))
 

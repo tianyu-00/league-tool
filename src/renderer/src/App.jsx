@@ -5,6 +5,7 @@ import TitleBar from '@/components/TitleBar.jsx'
 import { ArrowUpIcon } from '@/components/icons.jsx'
 import { useChampSelect, useClientState, usePostGame, useSettings } from '@/lib/hooks.js'
 import { SELF, initialTabs, tabsReducer } from '@/lib/tabs.js'
+import ChampSelectPage from '@/pages/ChampSelectPage.jsx'
 import MatchHistoryPage from '@/pages/MatchHistoryPage.jsx'
 import MayhemPage from '@/pages/MayhemPage.jsx'
 import PostGamePage from '@/pages/PostGamePage.jsx'
@@ -42,6 +43,20 @@ export default function App() {
     if (lastAccount.current && lastAccount.current !== ownPuuid) dispatch({ type: 'reset' })
     lastAccount.current = ownPuuid
   }, [ownPuuid])
+
+  // A champion select that starts while the app runs opens its page. One already running when the
+  // window loaded does not (the first value only sets the mark).
+  const wasInChampSelect = useRef(/** @type {boolean | null} */ (null))
+  useEffect(() => {
+    if (
+      wasInChampSelect.current === false &&
+      champSelect.active &&
+      settings?.champSelectAutoOpen !== false
+    ) {
+      setPage('champselect')
+    }
+    wasInChampSelect.current = champSelect.active
+  }, [champSelect.active, settings?.champSelectAutoOpen])
 
   // A game that ends while the app runs opens its summary. What was already there when the window
   // loaded does not (the first value only sets the mark).
@@ -119,7 +134,10 @@ export default function App() {
           onNavigate={navigate}
           collapsed={collapsed}
           status={status}
-          attention={{ mayhem: champSelect.active && champSelect.mayhem }}
+          attention={{
+            mayhem: champSelect.active && champSelect.mayhem,
+            champselect: champSelect.active,
+          }}
         />
         <div className="relative min-w-0 flex-1">
           <main
@@ -150,6 +168,7 @@ export default function App() {
               </div>
             ))}
             {page === 'mayhem' && <MayhemPage />}
+            {page === 'champselect' && <ChampSelectPage onOpenPlayer={openPlayer} />}
             {page === 'postgame' && <PostGamePage />}
             {page === 'settings' && <SettingsPage settings={settings} onSave={update} />}
           </main>

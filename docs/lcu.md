@@ -130,6 +130,19 @@ showIfSummonerSpell, hideIfSummonerSpell }], preferredItemSlots }] }`. `PUT` the
   import. Whether a `celebration` line is seen only by the sender is still to be checked with a
   second player in the lobby.
 
+## Champ select players (verified 2026-12-03, custom Summoner's Rift with bots, queue 3100)
+
+- `myTeam[]` and `theirTeam[]` entries have `cellId`, `team` (1 or 2), `championId` (0 = none yet),
+  `assignedPosition`, `puuid`, `gameName`, `tagLine`, `summonerId`, `obfuscatedPuuid`,
+  `obfuscatedSummonerId`, `isHumanoid` and `nameVisibilityType`.
+- The local player: `nameVisibilityType: "VISIBLE"` with `puuid`, `gameName`, `tagLine` and
+  `summonerId` set. Bots on the player's team: `VISIBLE` with a `puuid` (a GUID) but no `gameName`,
+  `tagLine` or `summonerId`. The other team: `"HIDDEN"`, empty `puuid` and names, `championId: 0`
+  until the game starts. (`isHumanoid` was false for the player and true for the bots.)
+- The app looks up only entries that are `VISIBLE` with a `puuid`, `gameName` and `tagLine`; the
+  obfuscated ids are never used. Human teammates in a matchmade game were not seen yet (expected to
+  look like the local player).
+
 ## End of game (verified 2026-12-03, custom ARAM: Mayhem game, client 16.23)
 
 - `GET /lol-end-of-game/v1/eog-stats-block` answers 404 until the gameflow phase is `EndOfGame`

@@ -13,6 +13,7 @@ import { useCallback, useEffect, useState } from 'react'
  * @property {boolean} itemSetDiversify
  * @property {boolean} mayhemChatNote
  * @property {boolean} postGameAutoOpen
+ * @property {boolean} champSelectAutoOpen
  * @property {boolean} augmentRecognition
  * @property {'keep' | 'D' | 'F'} flashKey
  */
@@ -242,6 +243,7 @@ export function useAugmentRarities() {
  * @property {number | null} championId  The player's champion right now; null before one is
  *   assigned.
  * @property {string | null} phase
+ * @property {import('../../../main/services/champ-select-service.js').ChampSelectPlayer[]} players
  */
 
 /** The champion select the player is in, kept current from main's pushes. */
@@ -253,6 +255,7 @@ export function useChampSelect() {
       mayhem: false,
       championId: null,
       phase: null,
+      players: [],
     }),
   )
   useEffect(() => {
@@ -272,6 +275,62 @@ export function useChampSelect() {
     }
   }, [])
   return state
+}
+
+/** @typedef {{ ok: boolean, ranked: any, games: import('@/components/GameRow.types.js').Game[] | null }} PlayerProfile */
+
+const PROFILE_TTL_MS = 5 * 60_000
+/** @type {Map<string, { at: number, promise: Promise<PlayerProfile> }>} */
+const profileCache = new Map()
+
+/**
+ * A player's rank and last 20 games, one request each through main (which caches and rate limits
+ * them). Kept for a few minutes, so reopening the page or a swap does not ask again; a failure is
+ * not kept.
+ *
+ * @param {string} puuid
+ * @returns {Promise<PlayerProfile>}
+ */
+function loadProfile(puuid) {
+  const cached = profileCache.get(puuid)
+  if (cached && Date.now() - cached.at < PROFILE_TTL_MS) return cached.promise
+  const promise = Promise.all([
+    window.api.getPlayerRanked(puuid),
+    window.api.getMatchHistory({ puuid, start: 0, count: 20 }),
+  ]).then(([ranked, history]) => ({
+    ok: ranked.ok || history.ok,
+    ranked: ranked.ok ? ranked.ranked : null,
+    games: history.ok ? history.games : null,
+  }))
+  profileCache.set(puuid, { at: Date.now(), promise })
+  promise.then((profile) => {
+    if (!profile.ok && profileCache.get(puuid)?.promise === promise) profileCache.delete(puuid)
+  })
+  return promise
+}
+
+/**
+ * Ranks and recent games of the given players, by puuid, as they arrive (a player not in the
+ * result is still loading).
+ *
+ * @param {string[]} puuids
+ * @returns {Record<string, PlayerProfile>}
+ */
+export function usePlayerProfiles(puuids) {
+  const key = puuids.join(',')
+  const [profiles, setProfiles] = useState(/** @type {Record<string, PlayerProfile>} */ ({}))
+  useEffect(() => {
+    let active = true
+    for (const puuid of key ? key.split(',') : []) {
+      loadProfile(puuid).then((profile) => {
+        if (active) setProfiles((previous) => ({ ...previous, [puuid]: profile }))
+      })
+    }
+    return () => {
+      active = false
+    }
+  }, [key])
+  return profiles
 }
 
 /**

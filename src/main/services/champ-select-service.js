@@ -15,6 +15,21 @@ import { LcuError } from '../lcu/client.js'
  * @property {number | null} championId  The player's champion right now (assigned, and changed
  *   by bench swaps and trades); null before one is assigned or for a spectator.
  * @property {string | null} phase  `timer.phase`, e.g. `BAN_PICK`, `FINALIZATION`.
+ * @property {ChampSelectPlayer[]} players  Everyone the client lists, both teams (see below).
+ *
+ * @typedef {Object} ChampSelectPlayer
+ * @property {number} cellId
+ * @property {'mine' | 'theirs'} team
+ * @property {'player' | 'bot' | 'hidden'} kind  `player`: a person the client shows by name (so
+ *   `puuid`, `gameName` and `tagLine` are set). `bot`: shown, but has no name. `hidden`: the
+ *   client does not show who it is (`nameVisibilityType` is not `VISIBLE`); nothing about them is
+ *   kept, and nothing is ever looked up for them.
+ * @property {boolean} isMe
+ * @property {number | null} championId  Picked or hovered; null before one is chosen.
+ * @property {string | null} position  Assigned position, e.g. `utility`; null if none.
+ * @property {string | null} puuid
+ * @property {string | null} gameName
+ * @property {string | null} tagLine
  */
 
 const SESSION_URI = '/lol-champ-select/v1/session'
@@ -34,14 +49,50 @@ export const INACTIVE = Object.freeze({
   mayhem: false,
   championId: null,
   phase: null,
+  players: [],
+})
+
+const playerSchema = z.object({
+  cellId: z.number(),
+  championId: z.number().catch(0),
+  assignedPosition: z.string().catch(''),
+  puuid: z.string().catch(''),
+  gameName: z.string().catch(''),
+  tagLine: z.string().catch(''),
+  // Missing means unknown, which counts as hidden.
+  nameVisibilityType: z.string().catch(''),
 })
 
 const sessionSchema = z.object({
   queueId: z.number().catch(0),
   localPlayerCellId: z.number().catch(-1),
-  myTeam: z.array(z.object({ cellId: z.number(), championId: z.number().catch(0) })),
+  myTeam: z.array(playerSchema),
+  theirTeam: z.array(playerSchema).catch([]),
   timer: z.object({ phase: z.string().catch('') }).catch({ phase: '' }),
 })
+
+/**
+ * @param {z.infer<typeof playerSchema>} p
+ * @param {'mine' | 'theirs'} team
+ * @param {number} localCell
+ * @returns {ChampSelectPlayer}
+ */
+function toPlayer(p, team, localCell) {
+  const visible = p.nameVisibilityType === 'VISIBLE'
+  const person = visible && p.puuid !== '' && p.gameName !== '' && p.tagLine !== ''
+  return {
+    cellId: p.cellId,
+    team,
+    kind: person ? 'player' : visible && p.gameName === '' ? 'bot' : 'hidden',
+    isMe: team === 'mine' && p.cellId === localCell,
+    championId: p.championId > 0 ? p.championId : null,
+    position: p.assignedPosition || null,
+    // Only a player the client names is carried further.
+    puuid: person ? p.puuid : null,
+    gameName: person ? p.gameName : null,
+    tagLine: person ? p.tagLine : null,
+  }
+}
 
 /**
  * The state for a champ select session from the client (REST or event payload). Null when the
@@ -53,7 +104,7 @@ const sessionSchema = z.object({
 export function parseChampSelect(raw) {
   const parsed = sessionSchema.safeParse(raw)
   if (!parsed.success) return null
-  const { queueId, localPlayerCellId, myTeam, timer } = parsed.data
+  const { queueId, localPlayerCellId, myTeam, theirTeam, timer } = parsed.data
   const me = myTeam.find((player) => player.cellId === localPlayerCellId)
   return {
     active: true,
@@ -61,6 +112,10 @@ export function parseChampSelect(raw) {
     mayhem: MAYHEM_QUEUE_IDS.has(queueId),
     championId: me && me.championId > 0 ? me.championId : null,
     phase: timer.phase || null,
+    players: [
+      ...myTeam.map((p) => toPlayer(p, 'mine', localPlayerCellId)),
+      ...theirTeam.map((p) => toPlayer(p, 'theirs', localPlayerCellId)),
+    ],
   }
 }
 

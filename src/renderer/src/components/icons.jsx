@@ -48,6 +48,17 @@ export function MayhemIcon(props) {
   )
 }
 
+export function ChampSelectIcon(props) {
+  return (
+    <Icon {...props}>
+      <circle cx="9" cy="8" r="3" />
+      <path d="M3.5 19c0-3 2.5-5 5.5-5s5.5 2 5.5 5" />
+      <circle cx="17" cy="9" r="2.25" />
+      <path d="M16.5 14.2c2.4.1 4 1.7 4 4.3" />
+    </Icon>
+  )
+}
+
 export function PostGameIcon(props) {
   return (
     <Icon {...props}>

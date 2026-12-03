@@ -20,7 +20,7 @@ body,
 }
 .card-box {
   position: absolute;
-  bottom: 1190px; /* the cards start at 258 px; the box ends just above */
+  bottom: 1204px; /* the box ends at y = 236; the cards start at 258 */
   width: 425px;
   height: 80px;
   box-sizing: border-box;

@@ -63,11 +63,11 @@ export default function GameStatsTable({ game, puuid, champions }) {
                   {first.win ? 'Victory' : 'Defeat'}
                 </span>
                 <span className="text-fg-subtle"> · {teamLabel(first)}</span>
-                {/* A bar in the result colour over the team's columns; the side margins leave a
-                    break between neighbouring teams. */}
+                {/* A bar in the result colour over the team's columns; neighbouring teams' bars
+                    meet, so the colour change marks where the next team starts. */}
                 <span
                   aria-hidden="true"
-                  className={`mx-4 mt-1 block h-0.5 rounded-full ${first.win ? 'bg-ok/70' : 'bg-danger/70'}`}
+                  className={`mt-1 block h-0.5 ${first.win ? 'bg-ok/70' : 'bg-danger/70'}`}
                 />
               </th>
             ))}

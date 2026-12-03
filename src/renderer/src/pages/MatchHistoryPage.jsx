@@ -236,7 +236,8 @@ export default function MatchHistoryPage({
           />
 
           <div className="grid items-start gap-6 lg:grid-cols-[19rem_minmax(0,1fr)]">
-            {/* Sticky; when taller than the window it scrolls with the games until its end shows. */}
+            {/* Sticky; when taller than the window it moves with the games until its end in the
+                scroll direction shows (bottom scrolling down, top scrolling up). */}
             <div ref={setSidebar} className="lg:sticky lg:top-0">
               {player && (
                 <HistorySidebar

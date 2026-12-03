@@ -105,11 +105,12 @@ export default function GameRow({ game, puuid, onOpenPlayer }) {
             ))}
           </div>
           {me.augments.length > 0 ? (
-            // Two rows, as tall as the summoner spells; a third column when there are 5–6.
+            // Always six slots (the most a game gives), two rows as tall as the summoner spells;
+            // augments not picked show as empty slots.
             <div className="grid grid-flow-col grid-rows-2 gap-1">
-              {me.augments.slice(0, 6).map((id) => (
+              {Array.from({ length: 6 }, (_, i) => me.augments[i] ?? 0).map((id, i) => (
                 <GameIcon
-                  key={id}
+                  key={i}
                   kind="augment"
                   id={id}
                   title={augments[id]}

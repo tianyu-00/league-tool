@@ -90,7 +90,8 @@ All notable changes to this project are documented here. The format follows
   app restart recovered from them.
 - A replay whose file was deleted from the replay folder shows "Download replay" again and can be
   downloaded; before, it kept showing "Watch replay" because the League client still listed it.
-- Game rows show all of a player's augments (up to six); before, only the first four.
+- Game rows show all of a player's augments in six slots (empty slots for augments not picked);
+  before, only the first four.
 
 ## [0.4.0] - 2026-12-02
 

@@ -37,6 +37,13 @@ describe('matchAugment', () => {
     ).toBe(2)
   })
 
+  it('needs an exact reading for a one-character name, so garbled text is not taken for it', () => {
+    const short = [{ id: 9, name: '邦！' }, ...AUGMENTS]
+    expect(matchAugment('邦', short)?.id).toBe(9)
+    expect(matchAugment('那', short)).toBeNull()
+    expect(matchAugment('邦那', short)).toBeNull()
+  })
+
   it('refuses text that is nothing like any augment, or empty', () => {
     expect(matchAugment('甘拓大师', AUGMENTS)).toBeNull()
     expect(matchAugment('|  ', AUGMENTS)).toBeNull()

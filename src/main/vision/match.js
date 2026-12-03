@@ -67,9 +67,11 @@ export function matchAugment(text, augments) {
     }
   }
   if (!best) return null
-  // An exact reading is always right; otherwise allow about a quarter of the name to be wrong,
-  // and only when the runner-up is further away.
+  // An exact reading is always right. Otherwise allow about a quarter of the name to be wrong,
+  // and only when the runner-up is further away. A one-character name (邦！) must be exact: a
+  // garbled one- or two-character reading is "one edit away" from it and would match.
   if (bestDistance === 0) return best
-  const allowed = 1 + Math.floor([...normaliseName(best.name)].length / 4)
+  const length = [...normaliseName(best.name)].length
+  const allowed = length < 2 ? 0 : 1 + Math.floor(length / 4)
   return bestDistance <= allowed && secondDistance > bestDistance ? best : null
 }

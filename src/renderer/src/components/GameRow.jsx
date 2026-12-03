@@ -4,7 +4,7 @@ import GameStatsTable from '@/components/GameStatsTable.jsx'
 import ReplayControls from '@/components/ReplayControls.jsx'
 import { ObjectiveIcon } from '@/components/icons.jsx'
 import { compact, duration, kdaRatio, timeAgo } from '@/lib/format.js'
-import { useGameNames } from '@/lib/hooks.js'
+import { useAugmentRarities, useGameNames } from '@/lib/hooks.js'
 import { isRemake, shares, teamOf } from '@/lib/stats.js'
 
 /**
@@ -34,6 +34,13 @@ function outcome(game, me) {
       }
 }
 
+/** Border around an augment icon, in its rarity's colour. */
+const RARITY_RING = {
+  silver: 'ring-1 ring-rarity-silver',
+  gold: 'ring-1 ring-rarity-gold',
+  prismatic: 'ring-1 ring-rarity-prismatic',
+}
+
 const percent = (value) => (value === null ? '–' : `${Math.round(value * 100)}%`)
 
 /**
@@ -50,6 +57,7 @@ export default function GameRow({ game, puuid, onOpenPlayer }) {
   const spells = useGameNames('summoner-spell')
   const items = useGameNames('item')
   const augments = useGameNames('augment')
+  const rarities = useAugmentRarities()
   const runes = useGameNames('rune')
 
   const me = game.participants.find((p) => p.puuid === puuid)
@@ -114,7 +122,7 @@ export default function GameRow({ game, puuid, onOpenPlayer }) {
                   kind="augment"
                   id={id}
                   title={augments[id]}
-                  className="size-5"
+                  className={`size-5 ${RARITY_RING[rarities[id]] ?? ''}`}
                   rounded="rounded-full"
                 />
               ))}

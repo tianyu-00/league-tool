@@ -28,6 +28,8 @@ export const IPC = Object.freeze({
   MATCH_HISTORY: 'match-history:get',
   /** invoke(kind) -> { [id]: name } in the client's language */
   GAME_DATA_NAMES: 'game-data:names',
+  /** invoke() -> { [augmentId]: 'silver' | 'gold' | 'prismatic' } */
+  GAME_DATA_AUGMENT_RARITIES: 'game-data:augment-rarities',
   /**
    * invoke({ gameId, gameVersion, gameType, queueId, endedAt }) ->
    * { ok: true, replay: { gameId, state, progress }, block } | { ok: false, error }

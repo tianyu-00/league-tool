@@ -66,6 +66,13 @@ const api = {
    */
   getGameNames: (kind) => ipcRenderer.invoke(IPC.GAME_DATA_NAMES, kind),
 
+  /**
+   * Each augment's rarity, for the border around its icon.
+   *
+   * @returns {Promise<Record<number, 'silver' | 'gold' | 'prismatic'>>}
+   */
+  getAugmentRarities: () => ipcRenderer.invoke(IPC.GAME_DATA_AUGMENT_RARITIES),
+
   // Replays through the League client. Calls resolve to { ok: true, ... } or { ok: false, error }.
 
   /**

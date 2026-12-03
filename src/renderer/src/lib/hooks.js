@@ -131,6 +131,33 @@ export function useGameNames(kind) {
   return names
 }
 
+/** @type {Promise<Record<number, 'silver' | 'gold' | 'prismatic'>> | null} */
+let raritiesCache = null
+
+/**
+ * Each augment's rarity (silver, gold, prismatic). Fetched once per app session like the names;
+ * an empty result is fetched again next time.
+ *
+ * @returns {Record<number, 'silver' | 'gold' | 'prismatic'>}
+ */
+export function useAugmentRarities() {
+  const [rarities, setRarities] = useState(
+    /** @type {Record<number, 'silver' | 'gold' | 'prismatic'>} */ ({}),
+  )
+  useEffect(() => {
+    let active = true
+    raritiesCache ??= window.api.getAugmentRarities()
+    raritiesCache.then((result) => {
+      if (Object.keys(result).length === 0) raritiesCache = null
+      if (active) setRarities(result)
+    })
+    return () => {
+      active = false
+    }
+  }, [])
+  return rarities
+}
+
 /** App version from package.json (via main); null until loaded. */
 export function useAppVersion() {
   const [version, setVersion] = useState(/** @type {string | null} */ (null))

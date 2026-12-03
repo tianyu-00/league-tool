@@ -126,6 +126,15 @@ export function createMatchHistoryService({ players, sgp, gameData }) {
       if (typeof kind !== 'string' || !NAME_KINDS.has(kind)) return {}
       return gameData.names(/** @type {any} */ (kind))
     },
+
+    /**
+     * Each augment's rarity (silver, gold, prismatic), for the border around its icon.
+     *
+     * @returns {Promise<Record<number, 'silver' | 'gold' | 'prismatic'>>}
+     */
+    getAugmentRarities() {
+      return gameData.augmentRarities()
+    },
   }
 }
 

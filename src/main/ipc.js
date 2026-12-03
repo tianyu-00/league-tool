@@ -39,6 +39,7 @@ export function registerIpc(services) {
   ipcMain.handle(IPC.PLAYER_RANKED, (_event, puuid) => history.getPlayerRanked(puuid))
   ipcMain.handle(IPC.MATCH_HISTORY, (_event, request) => history.getMatchHistory(request))
   ipcMain.handle(IPC.GAME_DATA_NAMES, (_event, kind) => history.getNames(kind))
+  ipcMain.handle(IPC.GAME_DATA_AUGMENT_RARITIES, () => history.getAugmentRarities())
 
   // Replays through the League client; inputs are validated in the service.
   const replays = services.replays

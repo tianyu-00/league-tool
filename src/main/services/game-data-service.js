@@ -7,10 +7,19 @@
  *
  * @typedef {'item' | 'summoner-spell' | 'rune' | 'rune-style' | 'augment' | 'champion' | 'queue'}
  *   GameDataKind
- * @typedef {{ name: string, iconPath: string | null }} GameDataEntry
+ * @typedef {'silver' | 'gold' | 'prismatic'} AugmentRarity
+ * @typedef {{ name: string, iconPath: string | null, rarity?: AugmentRarity | null }} GameDataEntry
+ *   rarity: augments only; null for others such as event augments.
  */
 
 const ASSET_PREFIX = '/lol-game-data/assets/'
+
+/** The client's augment rarities (`rarity` in cherry-augments.json). */
+const RARITIES = /** @type {Record<string, AugmentRarity>} */ ({
+  kSilver: 'silver',
+  kGold: 'gold',
+  kPrismatic: 'prismatic',
+})
 
 /**
  * `name`: the field holding the display name, or several to try in order (first non-empty wins).
@@ -80,7 +89,16 @@ export function parseList(kind, json) {
       typeof icon === 'string' && icon.startsWith(ASSET_PREFIX) && !icon.includes('..')
         ? icon
         : null
-    map.set(id, { name, iconPath })
+    map.set(
+      id,
+      kind === 'augment'
+        ? {
+            name,
+            iconPath,
+            rarity: Object.hasOwn(RARITIES, raw.rarity) ? RARITIES[raw.rarity] : null,
+          }
+        : { name, iconPath },
+    )
   }
   return map
 }
@@ -140,6 +158,22 @@ export function createGameDataService({ lcu }) {
       try {
         const map = await list(kind)
         return Object.fromEntries([...map].map(([id, entry]) => [id, entry.name]))
+      } catch {
+        return {}
+      }
+    },
+
+    /**
+     * Each augment's rarity, for augments that have one. Empty when the list is unavailable.
+     *
+     * @returns {Promise<Record<number, AugmentRarity>>}
+     */
+    async augmentRarities() {
+      try {
+        const map = await list('augment')
+        return Object.fromEntries(
+          [...map].filter(([, entry]) => entry.rarity).map(([id, entry]) => [id, entry.rarity]),
+        )
       } catch {
         return {}
       }

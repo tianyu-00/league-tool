@@ -44,6 +44,11 @@
   --color-tier-master: #c77dff;
   --color-tier-grandmaster: #f0706a;
   --color-tier-challenger: #f5d47a;
+
+  /* Augment rarities (borders around augment icons) */
+  --color-rarity-silver: #b8c2d0;
+  --color-rarity-gold: #e6c35c;
+  --color-rarity-prismatic: #d79bff;
 }
 
 /* Custom title bar: regions that drag the window, and controls inside them that must not. */

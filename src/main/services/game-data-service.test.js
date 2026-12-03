@@ -23,7 +23,9 @@ const AUGMENTS = [
     id: 1019,
     nameTRA: ' Eureka ',
     augmentSmallIconPath: '/lol-game-data/assets/ASSETS/UX/Cherry/Augments/Icons/Eureka_small.png',
+    rarity: 'kPrismatic',
   },
+  { id: 9001, nameTRA: 'Event', rarity: 'kEventChoice' },
 ]
 
 describe('parseList', () => {
@@ -43,7 +45,9 @@ describe('parseList', () => {
     expect(parseList('augment', AUGMENTS).get(1019)).toEqual({
       name: 'Eureka',
       iconPath: '/lol-game-data/assets/ASSETS/UX/Cherry/Augments/Icons/Eureka_small.png',
+      rarity: 'prismatic',
     })
+    expect(parseList('augment', AUGMENTS).get(9001)?.rarity).toBeNull()
     expect(parseList('item', { not: 'an array' }).size).toBe(0)
   })
 })

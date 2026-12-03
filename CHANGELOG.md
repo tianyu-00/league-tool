@@ -4,6 +4,15 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/) (fix = patch, feature = minor, breaking = major).
 
+## [Unreleased]
+
+### Fixed
+
+- The history sidebar could lose part of a scroll when the page resized at the same moment, and
+  jump when switching player tabs; it now ignores resizes for scroll tracking and keeps its place
+  across tab switches.
+- The sidebar scroll code failed `npm run lint` (a React hooks rule), unnoticed since 0.5.0.
+
 ## [0.5.0] - 2026-12-03
 
 ### Changed

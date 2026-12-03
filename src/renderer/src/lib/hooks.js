@@ -138,54 +138,66 @@ export function useGameNames(kind) {
  * is in view, scrolling up until its top is. This works by moving the sticky `top` between those
  * two limits by however far the page scrolled.
  *
- * @param {HTMLElement | null} panel  the sticky panel (from a callback ref, so a panel that
- *   mounts later is picked up)
+ * Returns a callback ref for the panel (so a panel that mounts later is picked up).
+ *
  * @param {number} bottomRem  space to keep below the panel when its bottom is pinned
  */
-export function useStickyTop(panel, bottomRem) {
-  useEffect(() => {
-    // The nearest scrolling ancestor (the app's main area).
-    let container = panel?.parentElement
-    while (container && !/(auto|scroll)/.test(getComputedStyle(container).overflowY)) {
-      container = container.parentElement
-    }
-    if (!panel || !container) return
-    const scroller = container
-    let top = 0
-    let lastScroll = scroller.scrollTop
+export function useStickyTop(bottomRem) {
+  return useCallback(
+    (/** @type {HTMLElement | null} */ panel) => {
+      // The nearest scrolling ancestor (the app's main area).
+      let container = panel?.parentElement
+      while (container && !/(auto|scroll)/.test(getComputedStyle(container).overflowY)) {
+        container = container.parentElement
+      }
+      if (!panel || !container) return
+      const scroller = container
+      let top = 0
+      let lastScroll = scroller.scrollTop
 
-    /** Most negative `top`: the panel's bottom (plus the space) at the container's bottom. */
-    const lowest = () => {
-      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize)
-      return Math.min(0, scroller.clientHeight - panel.offsetHeight - bottomRem * rem)
-    }
-    const apply = (next) => {
-      top = Math.max(lowest(), Math.min(0, next))
-      panel.style.top = `${top}px`
-    }
-    const onScroll = () => {
-      const delta = scroller.scrollTop - lastScroll
-      lastScroll = scroller.scrollTop
-      // Hidden (another tab is shown, sharing the container): leave it as it is.
-      if (panel.offsetParent === null) return
-      apply(top - delta)
-    }
-    // Size changes (window, contents, the tab being shown again): keep within the new limits.
-    const onResize = () => {
-      lastScroll = scroller.scrollTop
-      apply(top)
-    }
+      /** Most negative `top`: the panel's bottom (plus the space) at the container's bottom. */
+      const lowest = () => {
+        const rem = parseFloat(getComputedStyle(document.documentElement).fontSize)
+        return Math.min(0, scroller.clientHeight - panel.offsetHeight - bottomRem * rem)
+      }
+      const apply = (/** @type {number} */ next) => {
+        top = Math.max(lowest(), Math.min(0, next))
+        panel.style.top = `${top}px`
+      }
+      // Every tab shares one scroll container, so this panel can be hidden while it scrolls.
+      let visible = panel.offsetParent !== null
+      const onScroll = () => {
+        const delta = scroller.scrollTop - lastScroll
+        lastScroll = scroller.scrollTop
+        const shown = panel.offsetParent !== null
+        // The first scroll after the tab shows again is the container restoring this tab's
+        // position, not the reader scrolling: the panel stays where it was.
+        const resumed = shown && !visible
+        visible = shown
+        if (shown && !resumed) apply(top - delta)
+      }
+      // Size changes (window, contents) only re-clamp. The scroll baseline is not touched, or a
+      // resize between a scroll and its event would swallow that scroll.
+      const onResize = () => {
+        const shown = panel.offsetParent !== null
+        if (shown && !visible) lastScroll = scroller.scrollTop
+        visible = shown
+        if (shown) apply(top)
+      }
 
-    apply(lowest())
-    scroller.addEventListener('scroll', onScroll, { passive: true })
-    const observer = new ResizeObserver(onResize)
-    observer.observe(panel)
-    observer.observe(scroller)
-    return () => {
-      scroller.removeEventListener('scroll', onScroll)
-      observer.disconnect()
-    }
-  }, [panel, bottomRem])
+      apply(lowest())
+      scroller.addEventListener('scroll', onScroll, { passive: true })
+      const observer = new ResizeObserver(onResize)
+      observer.observe(panel)
+      observer.observe(scroller)
+      // React 19 runs this when the panel unmounts or the ref changes.
+      return () => {
+        scroller.removeEventListener('scroll', onScroll)
+        observer.disconnect()
+      }
+    },
+    [bottomRem],
+  )
 }
 
 /** @type {Promise<Record<number, 'silver' | 'gold' | 'prismatic'>> | null} */

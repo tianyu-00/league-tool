@@ -38,9 +38,8 @@ export default function MatchHistoryPage({
   onPlayerLoaded,
 }) {
   const { status: sgp } = useSgpStatus()
-  const [sidebar, setSidebar] = useState(/** @type {HTMLElement | null} */ (null))
   // 2rem: the page's bottom padding.
-  useStickyTop(sidebar, 2)
+  const sidebarRef = useStickyTop(2)
   const [query, setQuery] = useState('')
   const [searchError, setSearchError] = useState(/** @type {string | null} */ (null))
   const [searching, setSearching] = useState(false)
@@ -238,7 +237,7 @@ export default function MatchHistoryPage({
           <div className="grid items-start gap-6 lg:grid-cols-[19rem_minmax(0,1fr)]">
             {/* Sticky; when taller than the window it moves with the games until its end in the
                 scroll direction shows (bottom scrolling down, top scrolling up). */}
-            <div ref={setSidebar} className="lg:sticky lg:top-0">
+            <div ref={sidebarRef} className="lg:sticky lg:top-0">
               {player && (
                 <HistorySidebar
                   games={games}

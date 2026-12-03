@@ -19,9 +19,12 @@ data and the app never reads the game's memory, so it looks at the screen instea
 
 ## Reading the names
 
-- tesseract.js, one line at a time, with the language's standard model (`best_int`: 1.7 MB for
-  Chinese, downloaded once into `userData/tessdata` the first time the setting is used; nothing
-  about the player is sent). About 50 to 90 ms per card. The client locale comes from
+- tesseract.js, one line at a time, with the full `4.0.0` model (about 20 MB for Chinese, from the
+  jsdelivr CDN, downloaded once into `userData/tessdata-4.0.0` the first time the setting is used;
+  nothing about the player is sent). The small default (`best_int`, 1.7 MB, `userData/tessdata`)
+  reads the sample cards as well with the current strip but less confidently (邦！: 80 to 86
+  against 91 to 94), and was the less robust one on every earlier variant, so the owner chose the
+  larger model. About 50 to 90 ms per card. The client locale comes from
   `/riotclient/region-locale`; supported: zh_CN, zh_TW, en_*, ja_JP, ko_KR (the rest report "not
   supported").
 - **The strip matters more than the model or any setting.** The strip is 340 x 55 px starting at

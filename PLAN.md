@@ -112,8 +112,8 @@ per-champion augments or builds.
    first version polls slowly; decide after a live game (FPS, how late the offer appears).
    (b) Live, third round: the scoreboard (Tab) was detected as cards, and 邦！ was read as 坚韧;
    fixed with a width check and a "no card is an augment" rule; then the owner's tighter strip
-   (340 x 55 from y = 565) and free reading read every sample card, 邦！ included, with the small
-   model again (docs/augment-recognition.md).
+   (340 x 55 from y = 565) and free reading read every sample card, 邦！ included; the owner chose
+   the full 20 MB model for its margin (docs/augment-recognition.md).
    Live: two custom Mayhem games, offers read correctly (names matched, rerolls re-read, the
    offer cleared on picking); an unknown card is now read again a few times. (c) Noticing which
    augment was picked is not done; decided: the player ticks taken augments by hand (in the overlay

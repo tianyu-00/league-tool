@@ -24,11 +24,12 @@ const LANGUAGES = /** @type {Record<string, string>} */ ({
 export const ocrLanguage = (locale) => LANGUAGES[locale] ?? null
 
 /**
- * Reads the augment names off the cards: one line of text per strip, with the language's standard
- * model (tesseract.js loads `best_int`, 1.7 MB for Chinese, downloaded once, the first time it is
- * needed, and kept in `cachePath`). The reading is free: limiting it to the characters of augment
- * names made it answer with real characters for glyphs it could not read, and the strip's framing
- * matters much more than the model (see docs/augment-recognition.md).
+ * Reads the augment names off the cards: one line of text per strip, with the full `4.0.0` model
+ * (about 20 MB for Chinese, downloaded once, the first time it is needed, and kept in
+ * `cachePath`). The small default (`best_int`, 1.7 MB) reads the sample cards as well with the
+ * current strip but less confidently, and was the less robust of the two on every earlier variant.
+ * The reading is free: limiting it to the characters of augment names made it answer with real
+ * characters for glyphs it could not read (see docs/augment-recognition.md).
  *
  * @param {{ cachePath: string }} options
  */
@@ -48,7 +49,11 @@ export function createNameReader({ cachePath }) {
       await this.close()
       preparedFor = key
       worker = (async () => {
-        const created = await createWorker(language, 1, { cachePath, logger: () => {} })
+        const created = await createWorker(language, 1, {
+          cachePath,
+          langPath: `https://cdn.jsdelivr.net/npm/@tesseract.js-data/${language}/4.0.0`,
+          logger: () => {},
+        })
         await created.setParameters({
           tessedit_pageseg_mode: /** @type {any} */ ('7'), // one line of text
         })

@@ -33,9 +33,9 @@ All notable changes to this project are documented here. The format follows
   looks at your main screen and reads which augments you are offered (the name
   line of each card, by text recognition, matched to the client's augment list, with rarity). Only
   during a Mayhem game; only the area of the cards is read, and nothing is stored or sent. The first use downloads the recogniser's
-  language data (about 2 MB).
+  language data (about 20 MB).
 - Augment names are read from a tighter strip of the card, which reads every sample card including
-  the ones that failed (急急小子, 闪现向前, 邦！) with the small language model (about 2 MB).
+  the ones that failed (急急小子, 闪现向前, 邦！) with the full language model.
 - Augment recognition no longer shows the overlay when you press Tab (the scoreboard looks like
   augment cards), and no longer shows another augment's stats on a card it misread: a reading must
   also fit the width of the name on the card, else the card says it could not be read.

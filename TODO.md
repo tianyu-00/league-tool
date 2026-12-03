@@ -33,12 +33,12 @@ Work top to bottom. Details for the active item live in PLAN.md.
 
 ## Additional - Mayhem Aram Specific (Before M5)
 
-- [ ] Fetch Data from third party website for augment + build + summoner + ability leveling priority etc
-- [ ] Show data for the chosen champ, recommended augment tier list + recommended builds + recommended summoners + recommended ability priority
-- [ ] Auto import summoner
-- [ ] Auto import build
-- [ ] OCR Augment
-- [ ] Overlay Augment tier, win rates, pick rates for the champion
+- [x] Fetch Data from third party website for augment + build + summoner + ability leveling priority etc
+- [x] Show data for the chosen champ, recommended augment tier list + recommended builds + recommended summoners + recommended ability priority
+- [x] Auto import summoner
+- [x] Auto import build
+- [x] OCR Augment
+- [x] Overlay Augment tier, pick rates and performance for the champion
 
 ## M5 — Features (one at a time, no gameplay automation)
 

@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-03
+
 ### Added
 
 - ARAM Mayhem data layer (`src/main/stats`, no UI yet): OP.GG builds (normal ARAM at Emerald+),
@@ -57,7 +59,7 @@ All notable changes to this project are documented here. The format follows
   spells, starting, core, boots and last items, skill order; each group shows the top few with a
   "Show all" for every option OP.GG lists. The build is normal ARAM at Emerald+, because Mayhem
   has no build data. In a Mayhem champion select the page follows your champion,
-  bench swaps included, and the sidebar item shows a dot. Credits OP.GG and arammayhem.com.
+  bench swaps included, and the sidebar item shows a dot.
 - The app follows your champion select: whether you are in one, whether it is ARAM: Mayhem, and
   your champion as it changes (bench swaps, trades), via `window.api.getChampSelectState` and
   `onChampSelectChange`. It also copes with starting the app mid-champ-select and with dodges.

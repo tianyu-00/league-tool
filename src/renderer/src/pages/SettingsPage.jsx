@@ -268,7 +268,7 @@ export default function SettingsPage({ settings, onSave }) {
           <SettingRow
             id="mayhem-chat-note"
             title="Chat note"
-            description="Adds one line to the champion select chat listing what was set up, for example “[League Tool] Ashe - Summoner Spells ✔, Runes ✔, Item Set ✔”. Only you can see it; other players do not."
+            description="Adds one line to the champion select chat listing what was set up, for example “[League Tool] Ashe - Summoner Spells ✔, Runes ✔, Item Set ✔”."
           >
             <label className="flex items-center gap-3 text-sm text-fg-muted sm:justify-end">
               <input

@@ -19,8 +19,6 @@ All notable changes to this project are documented here. The format follows
 - The descriptions of the settings and of the Automations panel are rewritten: short, plain and the
   same in both places, without development notes. The switches are named after what they do ("Accept
   the match", "Set summoner spells", "Import the item set", "Set the runes").
-- The chat note's description says that only you can see the line (confirmed: other players do
-  not).
 
 ## [0.16.0] - 2026-12-04
 

@@ -141,9 +141,9 @@ showIfSummonerSpell, hideIfSummonerSpell }], preferredItemSlots }] }`. `PUT` the
   `fromId` (no sender, so not a message of the player's), next to the room's own `joined_room`
   system message. It was not seen in the client's chat window, as `celebration` or as `system`:
   the owner saw "Connecting..." in that chat, so the room had probably not connected (the chat
-  session itself was `loaded`, availability `chat`). To be tried again in a real queue's champion
-  select. The owner wants the type to be `celebration`. Whether anyone but the player can see such
-  a line is still to be checked with a second player in the lobby.
+  session itself was `loaded`, availability `chat`). In a real queue's champion select, where the
+  room connects, the `celebration` line showed in the chat (the owner's check, 2026-12-04), and it
+  is seen only by the player, not by other players.
 
 ## Champ select players (verified 2026-12-03, custom Summoner's Rift with bots, queue 3100)
 

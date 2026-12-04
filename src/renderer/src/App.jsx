@@ -4,6 +4,7 @@ import Sidebar from '@/components/Sidebar.jsx'
 import TitleBar from '@/components/TitleBar.jsx'
 import { ArrowUpIcon } from '@/components/icons.jsx'
 import { useChampSelect, useClientState, usePostGame, useSettings } from '@/lib/hooks.js'
+import { gameStarted } from '@/lib/gameflow.js'
 import { SELF, initialTabs, tabsReducer } from '@/lib/tabs.js'
 import CurrentMatchPage from '@/pages/CurrentMatchPage.jsx'
 import MatchHistoryPage from '@/pages/MatchHistoryPage.jsx'
@@ -44,7 +45,8 @@ export default function App() {
     lastAccount.current = ownPuuid
   }, [ownPuuid])
 
-  // A champion select that starts while the app runs opens its page. One already running when the
+  // A champion select that starts while the app runs opens the Current match page, without taking
+  // the window from the League client (you are picking a champion). One already running when the
   // window loaded does not (the first value only sets the mark).
   const wasInChampSelect = useRef(/** @type {boolean | null} */ (null))
   useEffect(() => {
@@ -54,10 +56,20 @@ export default function App() {
       settings?.champSelectAutoOpen !== false
     ) {
       setPage('match')
-      void window.api.bringToFront()
     }
     wasInChampSelect.current = champSelect.active
   }, [champSelect.active, settings?.champSelectAutoOpen])
+
+  // When the match itself starts, the page comes up and the window is brought in front of the
+  // League client and the game.
+  const lastPhase = useRef(/** @type {string | null} */ (null))
+  useEffect(() => {
+    if (gameStarted(lastPhase.current, phase) && settings?.champSelectAutoOpen !== false) {
+      setPage('match')
+      void window.api.bringToFront()
+    }
+    lastPhase.current = phase
+  }, [phase, settings?.champSelectAutoOpen])
 
   // A game that ends while the app runs opens its summary. What was already there when the window
   // loaded does not (the first value only sets the mark).

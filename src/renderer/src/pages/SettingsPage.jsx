@@ -126,7 +126,7 @@ export default function SettingsPage({ settings, onSave }) {
           <SettingRow
             id="champ-select-auto-open"
             title="Open the current match page by itself"
-            description="When a champion select starts, switch to the Current match page and bring the app window in front of the League client. When off, it is still in the sidebar (with a dot while a champion select is running)."
+            description="When a champion select starts, switch to the Current match page. When the match starts (the game loads), bring the app window in front of the League client and the game. When off, the page is still in the sidebar (with a dot while a champion select is running)."
           >
             <label className="flex items-center gap-3 text-sm text-fg-muted sm:justify-end">
               <input

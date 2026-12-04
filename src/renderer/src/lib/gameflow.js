@@ -47,3 +47,16 @@ export function phaseLabel(phase) {
 export function phaseTone(phase) {
   return (phase && PHASE_TONES[phase]) || 'idle'
 }
+
+const IN_GAME = new Set(['InProgress', 'Reconnect'])
+
+/**
+ * Whether the match just started: the client went into the game from something that is not a game
+ * (the champion select, the loading screen). Not a reconnect into a running game, and not the
+ * first value after the app opened (null), which may be a game that was already running.
+ *
+ * @param {string | null} previous  The phase before.
+ * @param {string | null} next  The phase now.
+ */
+export const gameStarted = (previous, next) =>
+  previous !== null && !IN_GAME.has(previous) && next === 'InProgress'

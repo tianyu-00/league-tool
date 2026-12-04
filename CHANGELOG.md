@@ -6,6 +6,15 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.12.9] - 2026-12-03
+
+### Changed
+
+- "Open the current match page by itself": the page still opens when a champion select starts, but
+  the app window is now brought in front only when the match itself starts (the game loads), not
+  while you are picking a champion. A reconnect into a running game, or opening the app during one,
+  does not pull it forward.
+
 ## [0.12.8] - 2026-12-03
 
 ### Changed

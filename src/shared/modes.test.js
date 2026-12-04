@@ -1,0 +1,64 @@
+import { describe, expect, it } from 'vitest'
+import { buildModeFor, opggPosition } from './modes.js'
+
+describe('buildModeFor', () => {
+  it('knows the queues the automations work in, and their data', () => {
+    expect(buildModeFor(2400)).toMatchObject({
+      key: 'mayhem',
+      opgg: 'aram',
+      gameMode: 'KIWI',
+      runes: false,
+    })
+    expect(buildModeFor(3270)?.key).toBe('mayhem') // a custom Mayhem game too
+    expect(buildModeFor(450)).toMatchObject({
+      key: 'aram',
+      gameMode: 'ARAM',
+      mapId: 12,
+      runes: true,
+    })
+    expect(buildModeFor(420)).toMatchObject({
+      key: 'rift',
+      opgg: 'ranked',
+      mapId: 11,
+      positional: true,
+    })
+    for (const queue of [400, 430, 440, 490, 700, 3100])
+      expect(buildModeFor(queue)?.key).toBe('rift')
+    expect(buildModeFor(900)).toMatchObject({
+      key: 'urf',
+      opgg: 'urf',
+      mapId: 11,
+      positional: false,
+    })
+  })
+
+  it('gives nothing for a queue it does not know, or no queue', () => {
+    expect(buildModeFor(1700)).toBeNull() // Arena
+    expect(buildModeFor(1090)).toBeNull() // TFT
+    expect(buildModeFor(0)).toBeNull()
+    expect(buildModeFor(null)).toBeNull()
+    expect(buildModeFor(undefined)).toBeNull()
+  })
+
+  it('only Summoner’s Rift depends on the role, and only Mayhem has no runes', () => {
+    expect(buildModeFor(420)?.positional).toBe(true)
+    expect(buildModeFor(450)?.positional).toBe(false)
+    expect(buildModeFor(2400)?.runes).toBe(false)
+    expect(buildModeFor(450)?.runes).toBe(true)
+  })
+})
+
+describe('opggPosition', () => {
+  it('maps the client’s roles to OP.GG’s', () => {
+    expect(opggPosition('utility')).toBe('support')
+    expect(opggPosition('bottom')).toBe('adc')
+    expect(opggPosition('middle')).toBe('mid')
+    expect(opggPosition('TOP')).toBe('top')
+    expect(opggPosition('jungle')).toBe('jungle')
+  })
+  it('is null when there is no role', () => {
+    expect(opggPosition('')).toBeNull()
+    expect(opggPosition(null)).toBeNull()
+    expect(opggPosition('NONE')).toBeNull()
+  })
+})

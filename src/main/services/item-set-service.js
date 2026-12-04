@@ -21,6 +21,12 @@ import { APP_NAME } from '@shared/app-info.js'
 
 const SUMMONER_URI = '/lol-summoner/v1/current-summoner'
 const HOWLING_ABYSS = 12
+/** What an import uses when it is not told: normal ARAM's build, on Howling Abyss. */
+export const DEFAULT_TARGET = Object.freeze({
+  opgg: /** @type {const} */ ('aram'),
+  position: null,
+  mapId: HOWLING_ABYSS,
+})
 /** The sets this app wrote start with this; every other set belongs to the player. */
 const CHAT_URI = '/lol-chat/v1/conversations'
 export const SET_PREFIX = `${APP_NAME} - `
@@ -57,10 +63,13 @@ export function distinctOptions(options, diversify) {
  * labelled with their pick rate), then every boot and every last item by pick rate.
  *
  * @param {ChampionBuild} build
- * @param {{ championId: number, championName: string, diversify?: boolean }} champion
+ * @param {{ championId: number, championName: string, diversify?: boolean, mapId?: number }} champion
  * @returns {ItemSet}
  */
-export function buildItemSet(build, { championId, championName, diversify = false }) {
+export function buildItemSet(
+  build,
+  { championId, championName, diversify = false, mapId = HOWLING_ABYSS },
+) {
   const items = (/** @type {number[]} */ ids) => ids.map((id) => ({ id: String(id), count: 1 }))
   const percent = (/** @type {number} */ rate) => `${Math.round(rate * 100)}%`
   /** One block per option, numbered when there are several. */
@@ -97,7 +106,7 @@ export function buildItemSet(build, { championId, championName, diversify = fals
     sortrank: 0,
     startedFrom: 'blank',
     associatedChampions: [championId],
-    associatedMaps: [HOWLING_ABYSS],
+    associatedMaps: [mapId],
     blocks,
     preferredItemSlots: [],
   }
@@ -155,11 +164,18 @@ export function createItemSetService({ lcu, gameData, stats, settings }) {
   /** @type {Promise<unknown>} */
   let queue = Promise.resolve()
 
-  /** @param {number} championId @returns {Promise<Result<{ title: string }>>} */
-  async function run(championId) {
+  /**
+   * @param {number} championId
+   * @param {ImportTarget} target
+   * @returns {Promise<Result<{ title: string }>>}
+   */
+  async function run(championId, target) {
     let build
     try {
-      build = await stats.opgg.getBuild(championId)
+      build = await stats.opgg.getBuild(championId, {
+        mode: target.opgg,
+        position: target.position,
+      })
     } catch {
       return fail('UNAVAILABLE', 'Could not load the build from the stats site.')
     }
@@ -180,6 +196,7 @@ export function createItemSetService({ lcu, gameData, stats, settings }) {
         championId,
         championName: names[championId] ?? String(championId),
         diversify: settings.get().itemSetDiversify,
+        mapId: target.mapId,
       })
       if (set.blocks.length === 0) return fail('UNAVAILABLE', 'The build has no items.')
       await lcu.put(uri, { ...current, itemSets: replaceOwnSet(current.itemSets, set) })
@@ -193,17 +210,24 @@ export function createItemSetService({ lcu, gameData, stats, settings }) {
   return {
     /**
      * @param {unknown} championId
+     * @param {ImportTarget} [target]  The build data and the map; normal ARAM's by default.
      * @returns {Promise<Result<{ title: string }>>}
      */
-    importItemSet(championId) {
+    importItemSet(championId, target = DEFAULT_TARGET) {
       if (!Number.isInteger(championId) || /** @type {number} */ (championId) < 1) {
         return Promise.resolve(fail('INVALID_INPUT', 'Invalid champion.'))
       }
-      const result = queue.then(() => run(/** @type {number} */ (championId)))
+      const result = queue.then(() => run(/** @type {number} */ (championId), target))
       queue = result.catch(() => {})
       return result
     },
   }
 }
+
+/**
+ * Where a build comes from and where its item set shows.
+ *
+ * @typedef {{ opgg: 'aram' | 'ranked' | 'urf', position: string | null, mapId: number }} ImportTarget
+ */
 
 /** @typedef {ReturnType<typeof createItemSetService>} ItemSetService */

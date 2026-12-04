@@ -84,7 +84,7 @@ export function registerIpc(services) {
   ipcMain.handle(IPC.MAYHEM_CHAMPION, (_event, championId) => mayhem.getMayhemChampion(championId))
   ipcMain.handle(IPC.MAYHEM_TIERS, () => mayhem.getMayhemTiers())
   ipcMain.handle(IPC.MAYHEM_APPLY_SPELLS, (_event, request) =>
-    services.mayhemImport.applySpells(request?.spell1Id, request?.spell2Id),
+    services.buildImport.applySpells(request?.spell1Id, request?.spell2Id),
   )
   ipcMain.handle(IPC.MAYHEM_IMPORT_ITEM_SET, (_event, championId) =>
     services.itemSets.importItemSet(championId),

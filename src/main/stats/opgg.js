@@ -7,6 +7,8 @@ const TTL_MS = 6 * 60 * 60_000
 
 const REGION = /^[A-Za-z0-9]{2,8}$/
 const TIER = /^[a-z_]{2,20}$/
+const MODES = ['aram', 'ranked', 'urf']
+const RIFT_POSITION = /^(top|jungle|mid|adc|support)$/
 
 /** @param {unknown} championId */
 function checkChampion(championId) {
@@ -29,21 +31,34 @@ function checkChampion(championId) {
 export function createOpggClient({ http }) {
   return {
     /**
-     * A champion's build. Mayhem has no build data, so this is normal ARAM; at Emerald+ by default
-     * to keep the sample to better players. Runes are not returned.
+     * A champion's build in a mode: items, summoner spells, skill order and runes. ARAM is the
+     * default (Mayhem has no build data of its own, so it uses this); `ranked` is Summoner's Rift
+     * and needs a role. At Emerald+ by default to keep the sample to better players.
      *
      * @param {number} championId
-     * @param {{ region?: string, tier?: string }} [options]  region: `global`, `EUW`, `KR`, …;
-     *   tier: `all`, `platinum_plus`, `emerald_plus`, …
+     * @param {{ region?: string, tier?: string, mode?: 'aram' | 'ranked' | 'urf', position?: string | null }} [options]
+     *   region: `global`, `EUW`, `KR`, …; tier: `all`, `platinum_plus`, `emerald_plus`, …;
+     *   position: `top`, `jungle`, `mid`, `adc` or `support`, for `ranked` only.
      * @returns {Promise<import('./types.js').ChampionBuild>}
      */
-    getBuild(championId, { region = 'global', tier = 'emerald_plus' } = {}) {
+    getBuild(
+      championId,
+      { region = 'global', tier = 'emerald_plus', mode = 'aram', position = null } = {},
+    ) {
       const id = checkChampion(championId)
       if (!REGION.test(region) || !TIER.test(tier)) {
         throw new StatsError('Invalid build filter', { code: 'INVALID_INPUT' })
       }
+      if (
+        !MODES.includes(mode) ||
+        (mode === 'ranked' ? !RIFT_POSITION.test(position ?? '') : false)
+      ) {
+        throw new StatsError('Invalid build mode or position', { code: 'INVALID_INPUT' })
+      }
+      // The route always has a role part: none for the modes without roles.
+      const role = mode === 'ranked' ? position : 'none'
       return http.getJson(
-        `${BASE}/api/${region}/champions/aram/${id}/none?tier=${tier}`,
+        `${BASE}/api/${region}/champions/${mode}/${id}/${role}?tier=${tier}`,
         buildResponseSchema,
         TTL_MS,
       )

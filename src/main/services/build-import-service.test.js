@@ -1,9 +1,12 @@
 import { describe, expect, it, vi } from 'vitest'
-import { createMayhemImportService, placeSpells } from './mayhem-import-service.js'
+import { createBuildImportService, placeSpells } from './build-import-service.js'
 
 // Spells the client allows in Mayhem (KIWI) on the live client: Cleanse, Flash, Ghost, Heal,
 // Clarity, Ignite, Barrier, Mark. Exhaust (3) is normal ARAM only.
 const MAYHEM_SPELLS = [1, 4, 6, 7, 13, 14, 21, 32]
+// Summoner's Rift has Exhaust and Smite as well.
+const RIFT_SPELLS = [1, 3, 4, 6, 7, 11, 12, 14, 21]
+const spellsFor = (gameMode) => (gameMode === 'CLASSIC' ? RIFT_SPELLS : MAYHEM_SPELLS)
 const EXHAUST = 3
 const FLASH = 4
 const GHOST = 6
@@ -14,20 +17,43 @@ const option = (ids) => ({ ids, games: 100, pickRate: 0.1, winRate: 0.5 })
 const BUILD = {
   summonerSpells: [option([EXHAUST, FLASH]), option([FLASH, GHOST]), option([FLASH, HEAL])],
 }
+const me = (position) => ({
+  team: 'mine',
+  kind: 'player',
+  isMe: true,
+  championId: 22,
+  position,
+  puuid: 'me',
+  gameName: 'Me',
+  tagLine: 'EUW',
+})
 const IN_MAYHEM = {
   active: true,
   queueId: 2400,
   mayhem: true,
   championId: 26,
   phase: 'FINALIZATION',
+  players: [me(null)],
 }
-const OUTSIDE = { active: false, queueId: null, mayhem: false, championId: null, phase: null }
+// A ranked solo champion select on Summoner's Rift: the player is the support.
+const IN_RIFT = { ...IN_MAYHEM, queueId: 420, mayhem: false, players: [me('utility')] }
+// A queue the automations do not know (Arena).
+const IN_ARENA = { ...IN_MAYHEM, queueId: 1700, mayhem: false }
+const OUTSIDE = {
+  active: false,
+  queueId: null,
+  mayhem: false,
+  championId: null,
+  phase: null,
+  players: [],
+}
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0))
 
 function setup({
   state = OUTSIDE,
   auto = false,
   autoItems = false,
+  autoRunes = false,
   flashKey = 'keep',
   current = { spell1Id: 32, spell2Id: FLASH },
 } = {}) {
@@ -42,24 +68,27 @@ function setup({
   const stats = { opgg: { getBuild: vi.fn(async () => BUILD) } }
   const log = vi.fn()
   const itemSets = { importItemSet: vi.fn(async () => ({ ok: true, title: 'x' })) }
-  const service = createMayhemImportService({
+  const runes = { importRunes: vi.fn(async () => ({ ok: true, title: 'x', page: 1 })) }
+  const service = createBuildImportService({
     lcu,
     champSelect: {
       get: () => champState,
       onChange: (fn) => (champListeners.push(fn), () => {}),
     },
-    gameData: { spellsForMode: vi.fn(async () => MAYHEM_SPELLS) },
+    gameData: { spellsForMode: vi.fn(async (gameMode) => spellsFor(gameMode)) },
     stats,
     settings: {
-      get: () => ({ mayhemAutoSpells: enabled, mayhemAutoItems: autoItems, flashKey }),
+      get: () => ({ mayhemAutoSpells: enabled, mayhemAutoItems: autoItems, autoRunes, flashKey }),
       onChange: (fn) => (settingsListeners.push(fn), () => {}),
     },
     itemSets,
+    runes,
     log,
   })
   return {
     service,
     itemSets,
+    runes,
     lcu,
     stats,
     log,
@@ -148,7 +177,7 @@ describe('setting the spells with the button', () => {
 
   it.each([
     ['outside a champion select', OUTSIDE, FLASH, GHOST, 'NOT_IN_CHAMP_SELECT'],
-    ['in another mode', { ...IN_MAYHEM, mayhem: false }, FLASH, GHOST, 'NOT_IN_CHAMP_SELECT'],
+    ['in a queue without builds', IN_ARENA, FLASH, GHOST, 'NOT_IN_CHAMP_SELECT'],
     [
       'after the champion select ends',
       { ...IN_MAYHEM, phase: 'GAME_STARTING' },
@@ -194,7 +223,7 @@ describe('setting the spells by itself', () => {
     const { champSelect, lcu, stats } = setup({ auto: true })
     champSelect(IN_MAYHEM)
     await vi.waitFor(() => expect(lcu.patch).toHaveBeenCalledTimes(1))
-    expect(stats.opgg.getBuild).toHaveBeenCalledWith(26)
+    expect(stats.opgg.getBuild).toHaveBeenCalledWith(26, { mode: 'aram', position: null })
     expect(patched(lcu)).toEqual([{ spell1Id: GHOST, spell2Id: FLASH }])
   })
 
@@ -217,7 +246,7 @@ describe('setting the spells by itself', () => {
 
   it('stays out of other modes, before a champion is assigned and once the game is starting', async () => {
     const { champSelect, lcu, stats } = setup({ auto: true })
-    champSelect({ ...IN_MAYHEM, mayhem: false })
+    champSelect(IN_ARENA)
     champSelect({ ...IN_MAYHEM, championId: null })
     champSelect({ ...IN_MAYHEM, phase: 'GAME_STARTING' })
     await flush()
@@ -239,6 +268,7 @@ describe('setting the spells by itself', () => {
     let finish
     stats.opgg.getBuild.mockImplementationOnce(() => new Promise((resolve) => (finish = resolve)))
     champSelect(IN_MAYHEM) // starts loading Zilean's build
+    await flush()
     champSelect({ championId: 89 }) // swapped away before it arrived
     finish(BUILD)
     await vi.waitFor(() => expect(lcu.patch).toHaveBeenCalledTimes(1))
@@ -270,14 +300,117 @@ describe('importing the item set by itself', () => {
 
     const { champSelect, itemSets, lcu } = setup({ autoItems: true })
     champSelect(IN_MAYHEM)
+    await flush()
     champSelect({ phase: 'FINALIZATION' })
     champSelect({ championId: 89 })
     await flush()
     expect(itemSets.importItemSet.mock.calls.map(([id]) => id)).toEqual([26, 89])
     expect(lcu.patch).not.toHaveBeenCalled() // spells are a separate setting
-    champSelect({ ...IN_MAYHEM, mayhem: false })
+    champSelect(IN_ARENA)
     champSelect({ phase: 'GAME_STARTING' })
     await flush()
     expect(itemSets.importItemSet).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('the builds in every mode', () => {
+  const calls = (mock) => mock.mock.calls.map(([id, target]) => [id, target])
+
+  it('sets the spells for Summoner’s Rift in the player’s role, with the spells the mode has', async () => {
+    const { champSelect, lcu, stats } = setup({ auto: true })
+    stats.opgg.getBuild.mockResolvedValue({
+      summonerSpells: [option([EXHAUST, HEAL]), option([FLASH, GHOST])],
+    })
+    champSelect(IN_RIFT)
+    await vi.waitFor(() => expect(lcu.patch).toHaveBeenCalledTimes(1))
+    expect(stats.opgg.getBuild).toHaveBeenCalledWith(26, { mode: 'ranked', position: 'support' })
+    // Exhaust is a Summoner's Rift spell: the favourite pair is used as it is
+    expect(lcu.patch.mock.calls[0][1]).toEqual({ spell1Id: EXHAUST, spell2Id: HEAL })
+  })
+
+  it('imports the item set for the mode and the map', async () => {
+    const rift = setup({ autoItems: true })
+    rift.champSelect(IN_RIFT)
+    await flush()
+    expect(rift.itemSets.importItemSet).toHaveBeenCalledWith(26, {
+      opgg: 'ranked',
+      position: 'support',
+      mapId: 11,
+    })
+    const aram = setup({ autoItems: true })
+    aram.champSelect({ ...IN_MAYHEM, queueId: 450, mayhem: false })
+    await flush()
+    expect(aram.itemSets.importItemSet).toHaveBeenCalledWith(26, {
+      opgg: 'aram',
+      position: null,
+      mapId: 12,
+    })
+    const mayhem = setup({ autoItems: true })
+    mayhem.champSelect(IN_MAYHEM)
+    await flush()
+    expect(mayhem.itemSets.importItemSet).toHaveBeenCalledWith(
+      26,
+      expect.objectContaining({ mapId: 12 }),
+    )
+  })
+
+  it('sets the runes where the game has runes, only when turned on, and not in Mayhem', async () => {
+    const off = setup()
+    off.champSelect(IN_RIFT)
+    await flush()
+    expect(off.runes.importRunes).not.toHaveBeenCalled()
+
+    const rift = setup({ autoRunes: true })
+    rift.champSelect(IN_RIFT)
+    await vi.waitFor(() => expect(rift.runes.importRunes).toHaveBeenCalledTimes(1))
+    expect(rift.runes.importRunes).toHaveBeenCalledWith(26, { opgg: 'ranked', position: 'support' })
+
+    const aram = setup({ autoRunes: true })
+    aram.champSelect({ ...IN_MAYHEM, queueId: 450, mayhem: false })
+    await vi.waitFor(() => expect(aram.runes.importRunes).toHaveBeenCalledTimes(1))
+    expect(aram.runes.importRunes).toHaveBeenCalledWith(26, { opgg: 'aram', position: null })
+
+    const mayhem = setup({ autoRunes: true })
+    mayhem.champSelect(IN_MAYHEM) // Mayhem has no runes
+    await flush()
+    expect(mayhem.runes.importRunes).not.toHaveBeenCalled()
+  })
+
+  it('works out the role from the champion when the client gives none', async () => {
+    const { champSelect, itemSets, stats } = setup({ autoItems: true })
+    stats.opgg.getBuild.mockImplementation(async (id, { position }) => ({
+      summonerSpells: [],
+      positions: position === 'top' ? [{ position: 'ADC', roleRate: 0.85 }] : [],
+    }))
+    champSelect({ ...IN_RIFT, players: [me('')] })
+    await vi.waitFor(() => expect(itemSets.importItemSet).toHaveBeenCalledTimes(1))
+    expect(itemSets.importItemSet).toHaveBeenCalledWith(26, {
+      opgg: 'ranked',
+      position: 'adc',
+      mapId: 11,
+    })
+    expect(calls(stats.opgg.getBuild)[0]).toEqual([26, { mode: 'ranked', position: 'top' }])
+  })
+
+  it('does it again when the role changes, and once per champion and role otherwise', async () => {
+    const { champSelect, runes } = setup({ autoRunes: true })
+    champSelect(IN_RIFT)
+    champSelect({ phase: 'BAN_PICK' }) // another update, same champion and role
+    await vi.waitFor(() => expect(runes.importRunes).toHaveBeenCalledTimes(1))
+    champSelect({ players: [me('middle')] }) // swapped to another role
+    await vi.waitFor(() => expect(runes.importRunes).toHaveBeenCalledTimes(2))
+    expect(runes.importRunes.mock.calls[1][1]).toEqual({ opgg: 'ranked', position: 'mid' })
+    champSelect({ players: [me('middle')] })
+    await flush()
+    expect(runes.importRunes).toHaveBeenCalledTimes(2)
+  })
+
+  it('does nothing in a queue without builds', async () => {
+    const t = setup({ auto: true, autoItems: true, autoRunes: true })
+    t.champSelect(IN_ARENA)
+    await flush()
+    expect(t.stats.opgg.getBuild).not.toHaveBeenCalled()
+    expect(t.itemSets.importItemSet).not.toHaveBeenCalled()
+    expect(t.runes.importRunes).not.toHaveBeenCalled()
   })
 })

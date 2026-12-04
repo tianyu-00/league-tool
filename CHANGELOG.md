@@ -6,6 +6,29 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-04
+
+### Added
+
+- The champion select automations are no longer for ARAM: Mayhem only. Setting the summoner
+  spells, importing the build as an item set and the new "Set the runes automatically" now work in
+  every queue OP.GG has data for: Summoner's Rift (normal draft and blind, ranked solo/duo and
+  flex, quickplay, clash, custom), ARAM, URF and ARAM: Mayhem (which uses normal ARAM's data and has
+  no runes). On Summoner's Rift the build is for your role (the champion's most played role when the
+  client gives none) and is done again if your role changes; the spells are the ones that mode has
+  (Exhaust and Smite on the Rift); the item set shows on the right map. Other queues (Arena, TFT)
+  get nothing.
+- Runes: puts the champion's most played rune page in the client and makes it the current one. It
+  writes a page named after the app; the first time, with no free rune page, it takes your last
+  page, and after that keeps using that one.
+- The Automations panel in the title bar has a switch for the runes too, and its notes no longer
+  say ARAM: Mayhem. Settings has a "Champion select" group for these (the augment overlay moved to
+  its own "ARAM Mayhem" group).
+
+### Fixed
+
+- The augment overlay's description in Settings showed a backslash before each apostrophe.
+
 ## [0.14.1] - 2026-12-04
 
 ### Changed

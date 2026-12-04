@@ -49,6 +49,22 @@ const optionRow = z.object({
   win: num,
   pick_rate: num,
 })
+// A rune page: the keystone and three more runes of the main tree, two of the second tree, and the
+// three stat shards; nine in all.
+const runeRow = z.object({
+  primary_page_id: positiveInt,
+  primary_rune_ids: z.array(positiveInt).length(4),
+  secondary_page_id: positiveInt,
+  secondary_rune_ids: z.array(positiveInt).length(2),
+  stat_mod_ids: z.array(positiveInt).length(3),
+  play: num,
+  win: num,
+  pick_rate: num,
+})
+const positionRow = z.object({
+  name: z.string(),
+  stats: z.object({ role_rate: num }).catch({ role_rate: 0 }),
+})
 const skillRow = z.object({
   order: z.array(ABILITY).length(15),
   play: num,
@@ -92,6 +108,7 @@ export const buildResponseSchema = z
       summary: z.object({
         id: positiveInt,
         average_stats: z.object({ play: num }).catch({ play: 0 }),
+        positions: rows(positionRow).catch([]),
       }),
       summoner_spells: rows(optionRow).catch([]),
       starter_items: rows(optionRow).catch([]),
@@ -100,6 +117,7 @@ export const buildResponseSchema = z
       last_items: rows(optionRow).catch([]),
       skills: rows(skillRow).catch([]),
       skill_masteries: rows(priorityRow).catch([]),
+      runes: rows(runeRow).catch([]),
     }),
   })
   .transform(
@@ -112,6 +130,18 @@ export const buildResponseSchema = z
         coreItems: options(data.core_items),
         boots: options(data.boots),
         lastItems: options(data.last_items),
+        runePages: best(data.runes).map((row) => ({
+          primaryStyleId: row.primary_page_id,
+          subStyleId: row.secondary_page_id,
+          // main tree (4), second tree (2), shards (3): the order the client's page takes
+          perkIds: [...row.primary_rune_ids, ...row.secondary_rune_ids, ...row.stat_mod_ids],
+          games: row.play,
+          pickRate: row.pick_rate,
+          winRate: winRate(row),
+        })),
+        positions: data.summary.positions
+          .map((row) => ({ position: row.name, roleRate: row.stats.role_rate }))
+          .sort((a, b) => b.roleRate - a.roleRate),
         skillOrders: best(data.skills).map((row) => ({
           order: row.order,
           games: row.play,

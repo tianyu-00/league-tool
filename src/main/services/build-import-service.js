@@ -1,4 +1,4 @@
-import { MAYHEM_GAME_MODE } from './mayhem-service.js'
+import { buildModeFor, opggPosition } from '@shared/modes.js'
 
 /** @typedef {import('./champ-select-service.js').ChampSelectService} ChampSelectService */
 /** @typedef {import('./champ-select-service.js').ChampSelectState} ChampSelectState */
@@ -6,6 +6,8 @@ import { MAYHEM_GAME_MODE } from './mayhem-service.js'
 /** @typedef {import('./settings-service.js').SettingsService} SettingsService */
 /** @typedef {import('../stats/index.js').StatsClient} StatsClient */
 /** @typedef {import('../lcu/client.js').LcuClient} LcuClient */
+/** @typedef {import('./rune-service.js').RuneService} RuneService */
+/** @typedef {import('@shared/modes.js').BuildMode} BuildMode */
 
 /**
  * Every operation resolves to data the renderer can show; it never throws across IPC.
@@ -55,11 +57,20 @@ export function placeSpells([a, b], current, flashKey = 'keep') {
 }
 
 /**
- * Imports for ARAM: Mayhem champion select: setting the player's summoner spells to the most played
- * pair, on request (a button) or, when the player turned the setting on, by itself whenever their
- * champion changes. Only the spells the client allows in Mayhem are used (normal ARAM data can
- * recommend Exhaust, which Mayhem does not have). It acts only during a Mayhem champion select,
- * through the same client call its own spell picker uses; nothing happens in the game.
+ * What an import needs to know about the champion select: the mode (and so which data and which
+ * spells), the player's role and their champion.
+ *
+ * @typedef {{ mode: BuildMode, position: string | null }} Target
+ */
+
+/**
+ * Imports in a champion select of a mode with builds (Summoner's Rift, ARAM, URF, ARAM: Mayhem):
+ * the player's summoner spells set to the most played pair, the champion's build as an item set
+ * and its most played rune page. On request (a button) or, when the player turned a setting on, by
+ * itself whenever their champion (or role) changes. Only the spells the client allows in the mode
+ * are used (normal ARAM data can recommend Exhaust, which Mayhem does not have). It acts only
+ * during the champion select, through the same client calls its own pickers use; nothing happens
+ * in the game.
  *
  * @param {{
  *   lcu: Pick<LcuClient, 'get' | 'patch'>,
@@ -68,19 +79,41 @@ export function placeSpells([a, b], current, flashKey = 'keep') {
  *   stats: Pick<StatsClient, 'opgg'>,
  *   settings: Pick<SettingsService, 'get' | 'onChange'>,
  *   itemSets?: Pick<import('./item-set-service.js').ItemSetService, 'importItemSet'>,
+ *   runes?: Pick<RuneService, 'importRunes'>,
  *   log?: (message: string) => void,
  * }} deps
  */
-export function createMayhemImportService({
+export function createBuildImportService({
   lcu,
   champSelect,
   gameData,
   stats,
   settings,
   itemSets,
+  runes,
   log = (message) => console.warn(message),
 }) {
-  const allowedSpells = async () => new Set(await gameData.spellsForMode(MAYHEM_GAME_MODE))
+  const allowedSpells = async (/** @type {string} */ gameMode) =>
+    new Set(await gameData.spellsForMode(gameMode))
+
+  /**
+   * The mode and role of the champion select. On Summoner's Rift without a role (a blind pick, a
+   * custom game) the champion's most played role is used.
+   *
+   * @param {ChampSelectState} state
+   * @param {number} championId
+   * @returns {Promise<Target | null>}  Null outside a champion select of a mode with builds.
+   */
+  async function targetFor(state, championId) {
+    const mode = buildModeFor(state.queueId)
+    if (!state.active || !mode) return null
+    if (!mode.positional) return { mode, position: null }
+    const own = opggPosition(state.players.find((p) => p.isMe)?.position)
+    if (own) return { mode, position: own }
+    // Any role's data lists the roles the champion is played in.
+    const any = await stats.opgg.getBuild(championId, { mode: mode.opgg, position: 'top' })
+    return { mode, position: opggPosition(any.positions[0]?.position) ?? 'top' }
+  }
 
   /**
    * @param {[number, number]} pair
@@ -88,20 +121,21 @@ export function createMayhemImportService({
    */
   async function apply(pair) {
     const state = champSelect.get()
-    if (!state.active || !state.mayhem) {
+    const mode = buildModeFor(state.queueId)
+    if (!state.active || !mode) {
       return fail(
         'NOT_IN_CHAMP_SELECT',
-        'Spells can only be set in an ARAM: Mayhem champion select.',
+        'Spells can only be set in a champion select (Summoner’s Rift, ARAM, URF or ARAM: Mayhem).',
       )
     }
     if (state.phase && CLOSED_PHASES.has(state.phase)) {
       return fail('TOO_LATE', 'The champion select is over.')
     }
-    const allowed = await allowedSpells()
+    const allowed = await allowedSpells(mode.gameMode)
     if (allowed.size === 0)
       return fail('UNAVAILABLE', "The League client's spell list is not available.")
     if (!pair.every((id) => allowed.has(id))) {
-      return fail('INVALID_INPUT', 'Those summoner spells cannot be used in ARAM: Mayhem.')
+      return fail('INVALID_INPUT', 'Those summoner spells cannot be used in this game mode.')
     }
     try {
       const current = await lcu.get(MY_SELECTION).catch(() => null)
@@ -116,16 +150,21 @@ export function createMayhemImportService({
     }
   }
 
-  // The champion already handled in this champion select: each champion is set once, and a swap
-  // to another champion (or back) sets again.
-  /** @type {number | null} */
-  let handled = null
-  /** @type {number | null} */
+  // What was already handled in this champion select, by champion and role: each is done once, and
+  // a swap to another champion (or role, or back) does it again.
+  /** @type {string | null} */
+  let handledSpells = null
+  /** @type {string | null} */
   let handledItems = null
+  /** @type {string | null} */
+  let handledRunes = null
 
-  /** @param {number} championId */
-  async function autoApply(championId) {
-    const [build, allowed] = await Promise.all([stats.opgg.getBuild(championId), allowedSpells()])
+  /** @param {number} championId @param {Target} target */
+  async function autoSpells(championId, { mode, position }) {
+    const [build, allowed] = await Promise.all([
+      stats.opgg.getBuild(championId, { mode: mode.opgg, position }),
+      allowedSpells(mode.gameMode),
+    ])
     const best = build.summonerSpells.find(
       (option) => option.ids.length === 2 && option.ids.every((id) => allowed.has(id)),
     )
@@ -137,35 +176,62 @@ export function createMayhemImportService({
   }
 
   /** @param {ChampSelectState} state */
-  function maybeAuto(state) {
-    if (!state.active || !state.mayhem) {
-      handled = null
-      handledItems = null
+  async function maybeAuto(state) {
+    const mode = buildModeFor(state.queueId)
+    if (!state.active || !mode) {
+      handledSpells = handledItems = handledRunes = null
       return
     }
     if (state.championId === null) return
     if (state.phase && CLOSED_PHASES.has(state.phase)) return
-    const { mayhemAutoSpells, mayhemAutoItems } = settings.get()
-    if (mayhemAutoSpells && state.championId !== handled) {
-      handled = state.championId
-      autoApply(state.championId).catch((error) =>
+    const { mayhemAutoSpells, mayhemAutoItems, autoRunes } = settings.get()
+    if (!mayhemAutoSpells && !mayhemAutoItems && !autoRunes) return
+    const championId = state.championId
+    let target
+    try {
+      target = await targetFor(state, championId)
+    } catch (error) {
+      log(`Could not tell the role: ${/** @type {Error} */ (error)?.message ?? error}`)
+      return
+    }
+    // The champion select may have moved on while the role was looked up.
+    if (!target || champSelect.get().championId !== championId) return
+    const key = `${championId}|${target.position ?? ''}`
+    if (mayhemAutoSpells && key !== handledSpells) {
+      handledSpells = key
+      autoSpells(championId, target).catch((error) =>
         log(`Could not load the recommended summoner spells: ${error?.message ?? error}`),
       )
     }
-    if (itemSets && mayhemAutoItems && state.championId !== handledItems) {
-      handledItems = state.championId
-      itemSets.importItemSet(state.championId).then((result) => {
-        if (!result.ok) log(`Could not import the item set: ${result.error.message}`)
-      })
+    if (itemSets && mayhemAutoItems && key !== handledItems) {
+      handledItems = key
+      itemSets
+        .importItemSet(championId, {
+          opgg: target.mode.opgg,
+          position: target.position,
+          mapId: target.mode.mapId,
+        })
+        .then((result) => {
+          if (!result.ok) log(`Could not import the item set: ${result.error.message}`)
+        })
+    }
+    // A mode without runes (ARAM: Mayhem) has none to set.
+    if (runes && autoRunes && target.mode.runes && key !== handledRunes) {
+      handledRunes = key
+      runes
+        .importRunes(championId, { opgg: target.mode.opgg, position: target.position })
+        .then((result) => {
+          if (!result.ok) log(`Could not set the runes: ${result.error.message}`)
+        })
     }
   }
-  champSelect.onChange(maybeAuto)
-  // Turning the setting on in the middle of a champion select applies to the current champion.
-  settings.onChange(() => maybeAuto(champSelect.get()))
+  champSelect.onChange((state) => void maybeAuto(state))
+  // Turning a setting on in the middle of a champion select applies to the current champion.
+  settings.onChange(() => void maybeAuto(champSelect.get()))
 
   return {
     /**
-     * Set the player's summoner spells during an ARAM: Mayhem champion select.
+     * Set the player's summoner spells during a champion select.
      *
      * @param {unknown} spell1Id
      * @param {unknown} spell2Id
@@ -186,4 +252,4 @@ export function createMayhemImportService({
   }
 }
 
-/** @typedef {ReturnType<typeof createMayhemImportService>} MayhemImportService */
+/** @typedef {ReturnType<typeof createBuildImportService>} BuildImportService */

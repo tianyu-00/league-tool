@@ -39,8 +39,21 @@
  */
 
 /**
- * A champion's build from OP.GG's normal ARAM data (Mayhem has no build data): every option OP.GG
- * lists, best first by games (at most 50 per group). Runes are left out (Mayhem has none).
+ * A rune page to set: the two trees and nine runes (four of the main tree, two of the second, three
+ * stat shards), with how often it is played.
+ *
+ * @typedef {Object} RunePage
+ * @property {number} primaryStyleId
+ * @property {number} subStyleId
+ * @property {number[]} perkIds  Nine ids, in the order the client's page takes them.
+ * @property {number} games
+ * @property {number} pickRate
+ * @property {number | null} winRate
+ */
+
+/**
+ * A champion's build from OP.GG for a mode (normal ARAM for Mayhem, which has no build data of its
+ * own): every option OP.GG lists, best first by games (at most 50 per group).
  *
  * @typedef {Object} ChampionBuild
  * @property {number} championId
@@ -50,6 +63,9 @@
  * @property {BuildOption[]} coreItems
  * @property {BuildOption[]} boots
  * @property {BuildOption[]} lastItems
+ * @property {RunePage[]} runePages  Rune pages, most played first (empty where the data has none).
+ * @property {{ position: string, roleRate: number }[]} positions  The roles the champion is played
+ *   in, most played first (Summoner's Rift data; `ADC`, `SUPPORT` ...).
  * @property {SkillOrder[]} skillOrders
  * @property {SkillPriority[]} skillPriorities
  */

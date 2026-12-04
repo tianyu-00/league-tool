@@ -169,6 +169,20 @@ showIfSummonerSpell, hideIfSummonerSpell }], preferredItemSlots }] }`. `PUT` the
   it, and uses the ids of the other team for nothing (no lookups); the names come from the
   finished game's block.
 
+## Rune pages (verified 2026-12-04)
+
+- `GET /lol-perks/v1/pages` lists the pages (`id`, `name`, `isEditable`, `isActive`, `current`,
+  `order`, `primaryStyleId`, `subStyleId`, `selectedPerkIds` (9), `isValid`).
+  `GET /lol-perks/v1/inventory` has `ownedPageCount`, `customPageCount` and `canAddCustomPage`
+  (false when every slot is used, as on the owner's account: 4 of 4).
+- `PUT /lol-perks/v1/pages/{id}` with `{ name, primaryStyleId, subStyleId, selectedPerkIds, current }`
+  rewrites a page (201); `current: true` makes it the one in use. Tried live with OP.GG's most played
+  Ashe ADC page: it read back valid with the nine ids, then the page was put back as it was.
+  `POST /lol-perks/v1/pages` adds a page (not tried: there was no free slot). Names are cut to about
+  25 characters.
+- The app writes `League Tool - <champion>` in its own page, the first time in the last page by
+  `order` when there is no room, which the owner allowed.
+
 ## Ready check (the endpoints exist; the accept was not tried live)
 
 - The gameflow phase is `ReadyCheck` while "Match found" is up. `GET /lol-matchmaking/v1/ready-check`

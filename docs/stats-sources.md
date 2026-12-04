@@ -53,6 +53,18 @@ unknown routes `404`.
 }
 ```
 
+### Builds for other modes
+
+The same route serves other modes: `GET /api/{region}/champions/{mode}/{championId}/{position}`
+with `mode` `ranked` (Summoner's Rift), `aram` or `urf`, and `position` `top`, `jungle`, `mid`,
+`adc` or `support` for `ranked` (`none` for the others; `ranked` with `none` answers 422 "The
+position must be one of the following types"). `arena` is rejected ("Mode was invalid"). The data
+has the same keys. `summary.positions` lists the roles the champion is played in (`name`,
+`stats.role_rate`). `runes` has the rune builds: `primary_page_id` and `secondary_page_id` (the
+two trees), `primary_rune_ids` (4: keystone and three more), `secondary_rune_ids` (2),
+`stat_mod_ids` (3 shards), with `play`, `win` and `pick_rate`; in that order they are the nine
+`selectedPerkIds` of a client rune page. Checked 2026-12-04 for Ashe (`ranked/22/adc`, `aram`, `urf`).
+
 ### Mayhem augments per champion
 
 `GET /api/contents/stats/champions/{championId}/aram-augments`

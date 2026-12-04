@@ -17,6 +17,10 @@ const RAW_BUILD = {
       id: 22,
       is_rotation: false,
       average_stats: { play: 128287, win_rate: 0.521027, pick_rate: 0.124909 },
+      positions: [
+        { name: 'MID', stats: { role_rate: 0.1 } },
+        { name: 'ADC', stats: { role_rate: 0.85 } },
+      ],
     },
     summoner_spells: [
       { ids: [4, 7], win: 9491, play: 18118, pick_rate: 0.1485 },
@@ -29,7 +33,32 @@ const RAW_BUILD = {
     boots: [{ ids: [3006], play: 83557, win: 45593, pick_rate: 0.7568 }],
     last_items: [{ ids: [3085], play: 62952, win: 34865, pick_rate: 0.5121 }],
     rune_pages: [{ id: 8008, play: 64552 }],
-    runes: [{ id: 8008, play: 56475 }],
+    runes: [
+      // a page: 4 runes of the main tree, 2 of the second tree, 3 shards (Ashe, ranked ADC shape)
+      {
+        id: 8008,
+        primary_page_id: 8000,
+        primary_rune_ids: [8008, 8009, 9104, 8017],
+        secondary_page_id: 8300,
+        secondary_rune_ids: [8345, 8410],
+        stat_mod_ids: [5005, 5008, 5011],
+        play: 83902,
+        win: 41091,
+        pick_rate: 0.4953,
+      },
+      {
+        id: 8008,
+        primary_page_id: 8000,
+        primary_rune_ids: [8008, 8009, 9103, 8017],
+        secondary_page_id: 8300,
+        secondary_rune_ids: [8321, 8410],
+        stat_mod_ids: [5005, 5008, 5011],
+        play: 19798,
+        win: 9978,
+        pick_rate: 0.1251,
+      },
+      { id: 1, play: 5 }, // not a page: skipped
+    ],
     skill_masteries: [{ ids: ['W', 'Q', 'E'], play: 65601, win: 35346, pick_rate: 0.7063 }],
     skills: [
       { order: SKILL, play: 31679, win: 17377, pick_rate: 0.3411 },
@@ -41,7 +70,7 @@ const RAW_BUILD = {
 describe('OP.GG build', () => {
   const build = buildResponseSchema.parse(RAW_BUILD)
 
-  it('is normalised: best first, win rates computed, bad rows skipped, runes left out', () => {
+  it('is normalised: best first, win rates computed, bad rows skipped', () => {
     expect(build.championId).toBe(22)
     expect(build.games).toBe(128287)
     expect(build.summonerSpells.map((s) => s.ids)).toEqual([
@@ -58,7 +87,26 @@ describe('OP.GG build', () => {
       { order: SKILL, games: 31679, pickRate: 0.3411, winRate: 17377 / 31679 },
     ])
     expect(build.skillPriorities[0].order).toEqual(['W', 'Q', 'E'])
-    expect(build).not.toHaveProperty('runes')
+  })
+
+  it('has the rune pages as nine ids in the order the client takes, most played first', () => {
+    expect(build.runePages).toHaveLength(2)
+    expect(build.runePages[0]).toEqual({
+      primaryStyleId: 8000,
+      subStyleId: 8300,
+      perkIds: [8008, 8009, 9104, 8017, 8345, 8410, 5005, 5008, 5011],
+      games: 83902,
+      pickRate: 0.4953,
+      winRate: 41091 / 83902,
+    })
+    expect(build.runePages[1].perkIds[2]).toBe(9103)
+  })
+
+  it('lists the roles the champion is played in, the most played first', () => {
+    expect(build.positions).toEqual([
+      { position: 'ADC', roleRate: 0.85 },
+      { position: 'MID', roleRate: 0.1 },
+    ])
   })
 
   it('keeps every option of a group, most played first, up to a bound', () => {

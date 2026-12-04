@@ -69,6 +69,7 @@ describe('settings store', () => {
       mayhemChatNote: false,
       postGameAutoOpen: true,
       autoAcceptMatch: false,
+      autoRunes: false,
       champSelectAutoOpen: true,
       augmentRecognition: false,
       flashKey: 'D',

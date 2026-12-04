@@ -33,12 +33,16 @@ describe('stats client', () => {
     const { stats, fetchImpl } = setup([
       json(BUILD),
       json(BUILD),
+      json(BUILD),
+      json(BUILD),
       json(AUGMENTS),
       json({ data: [{ champion_id: 4, tier: 1, rank: 1 }] }),
       json({ rows: [] }),
     ])
     await stats.opgg.getBuild(22)
     await stats.opgg.getBuild(22, { region: 'EUW', tier: 'all' })
+    await stats.opgg.getBuild(22, { mode: 'ranked', position: 'adc' })
+    await stats.opgg.getBuild(22, { mode: 'urf' })
     await stats.opgg.getAugments(22)
     await stats.opgg.getChampionTiers()
     await stats.arammayhem.getCombos()
@@ -46,6 +50,8 @@ describe('stats client', () => {
     expect(urls).toEqual([
       'https://lol-api-champion.op.gg/api/global/champions/aram/22/none?tier=emerald_plus',
       'https://lol-api-champion.op.gg/api/EUW/champions/aram/22/none?tier=all',
+      'https://lol-api-champion.op.gg/api/global/champions/ranked/22/adc?tier=emerald_plus',
+      'https://lol-api-champion.op.gg/api/global/champions/urf/22/none?tier=emerald_plus',
       'https://lol-api-champion.op.gg/api/contents/stats/champions/22/aram-augments',
       'https://lol-api-champion.op.gg/api/contents/tiers?type=aram_mayhem',
       'https://arammayhem.com/data/v1/latest/combos.json',
@@ -63,6 +69,12 @@ describe('stats client', () => {
     }
     expect(() => stats.opgg.getBuild(22, { tier: '../x' })).toThrow(/filter/)
     expect(() => stats.opgg.getBuild(22, { region: 'a/b' })).toThrow(/filter/)
+    // a role is needed for Summoner's Rift, and only the known modes and roles go in the address
+    expect(() => stats.opgg.getBuild(22, { mode: 'ranked' })).toThrow(/mode or position/)
+    expect(() => stats.opgg.getBuild(22, { mode: 'ranked', position: '../x' })).toThrow(
+      /mode or position/,
+    )
+    expect(() => stats.opgg.getBuild(22, { mode: 'arena' })).toThrow(/mode or position/)
     expect(fetchImpl).not.toHaveBeenCalled()
   })
 

@@ -17,13 +17,14 @@ import { createGameDataService } from './game-data-service.js'
 import { createStatsClient } from '../stats/index.js'
 import { createMatchHistoryService } from './match-history-service.js'
 import { createItemSetService } from './item-set-service.js'
-import { createMayhemImportService } from './mayhem-import-service.js'
+import { createBuildImportService } from './build-import-service.js'
 import { createMayhemService } from './mayhem-service.js'
 import { createOverlayService } from './overlay-service.js'
 import { createPlayerService } from './player-service.js'
 import { createReplayService } from './replay-service.js'
 import { createMatchRosterService } from './match-roster-service.js'
 import { createPostGameService } from './post-game-service.js'
+import { createRuneService } from './rune-service.js'
 import { createSettingsService } from './settings-service.js'
 import { createSgpService } from './sgp-service.js'
 
@@ -65,6 +66,7 @@ export async function createServices({ userDataDir, openPath, capture }) {
   const players = createPlayerService({ lcu })
   const stats = createStatsClient()
   const itemSets = createItemSetService({ lcu, gameData, stats, settings })
+  const runes = createRuneService({ lcu, gameData, stats })
   const augments = createAugmentService({
     lcu,
     clientState,
@@ -104,14 +106,16 @@ export async function createServices({ userDataDir, openPath, capture }) {
     postGame,
     matchRoster,
     itemSets,
+    runes,
     augments,
-    mayhemImport: createMayhemImportService({
+    buildImport: createBuildImportService({
       lcu,
       champSelect,
       gameData,
       stats,
       settings,
       itemSets,
+      runes,
     }),
     replays: createReplayService({ lcu, connection: connectionService, openPath }),
   }

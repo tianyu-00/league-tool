@@ -24,6 +24,7 @@ export default function SettingsPage({ settings, onSave }) {
   const [autoOpen, setAutoOpen] = useState(settings.postGameAutoOpen)
   const [csOpen, setCsOpen] = useState(settings.champSelectAutoOpen)
   const [autoAccept, setAutoAccept] = useState(settings.autoAcceptMatch)
+  const [autoRunes, setAutoRunes] = useState(settings.autoRunes)
   const [recognise, setRecognise] = useState(settings.augmentRecognition)
   const [flashKey, setFlashKey] = useState(settings.flashKey)
   const version = useAppVersion()
@@ -43,6 +44,7 @@ export default function SettingsPage({ settings, onSave }) {
     autoOpen !== settings.postGameAutoOpen ||
     csOpen !== settings.champSelectAutoOpen ||
     autoAccept !== settings.autoAcceptMatch ||
+    autoRunes !== settings.autoRunes ||
     recognise !== settings.augmentRecognition ||
     flashKey !== settings.flashKey
 
@@ -60,6 +62,7 @@ export default function SettingsPage({ settings, onSave }) {
       postGameAutoOpen: autoOpen,
       champSelectAutoOpen: csOpen,
       autoAcceptMatch: autoAccept,
+      autoRunes,
       augmentRecognition: recognise,
       flashKey,
     })
@@ -172,11 +175,11 @@ export default function SettingsPage({ settings, onSave }) {
           </SettingRow>
         </SettingsGroup>
 
-        <SettingsGroup title="ARAM Mayhem">
+        <SettingsGroup title="Champion select">
           <SettingRow
             id="mayhem-auto-spells"
             title="Set summoner spells automatically"
-            description="In an ARAM: Mayhem champion select, set the most played spells for your champion, and again if you swap. Without it, the Use buttons on the Champion info page set them when you click."
+            description="In a champion select (Summoner's Rift, ARAM, URF or ARAM: Mayhem), set the most played spells for your champion (and role), and again if you swap. Without it, the Use buttons on the Champion info page set them when you click."
           >
             <label className="flex items-center gap-3 text-sm text-fg-muted sm:justify-end">
               <input
@@ -193,7 +196,7 @@ export default function SettingsPage({ settings, onSave }) {
           <SettingRow
             id="mayhem-auto-items"
             title="Import the build as an item set automatically"
-            description="In an ARAM: Mayhem champion select, add your champion's most played items to the League client as an item set, and again if you swap. It replaces only the set this app made; your own sets stay."
+            description="In a champion select (Summoner's Rift, ARAM, URF or ARAM: Mayhem), add your champion's most played items to the League client as an item set, and again if you swap. It replaces only the set this app made; your own sets stay."
           >
             <label className="flex items-center gap-3 text-sm text-fg-muted sm:justify-end">
               <input
@@ -204,6 +207,23 @@ export default function SettingsPage({ settings, onSave }) {
                 className="size-4 accent-accent"
               />
               {autoItems ? 'On' : 'Off'}
+            </label>
+          </SettingRow>
+
+          <SettingRow
+            id="auto-runes"
+            title="Set the runes automatically"
+            description="In a champion select (Summoner's Rift, ARAM or URF; ARAM: Mayhem has no runes), put your champion's most played rune page in the League client and make it the current one, and again if you swap. It writes a page named after the app. The first time, if you have no free rune page, it takes your last one; after that it keeps using that page."
+          >
+            <label className="flex items-center gap-3 text-sm text-fg-muted sm:justify-end">
+              <input
+                id="auto-runes"
+                type="checkbox"
+                checked={autoRunes}
+                onChange={(e) => setAutoRunes(e.target.checked)}
+                className="size-4 accent-accent"
+              />
+              {autoRunes ? 'On' : 'Off'}
             </label>
           </SettingRow>
 
@@ -242,23 +262,6 @@ export default function SettingsPage({ settings, onSave }) {
           </SettingRow>
 
           <SettingRow
-            id="augment-recognition"
-            title="Augment overlay"
-            description="In an ARAM: Mayhem game, keep looking at your main screen to read which augments you are offered, and show each one\'s tier and pick rate for your champion over the cards, with the combos they are part of. Click-through; it only reads the area of the cards and nothing is stored or sent anywhere; the game is not touched. The first time it downloads the text recogniser\'s language data (about 20 MB). The game must be visible on your main screen (borderless or windowed)."
-          >
-            <label className="flex items-center gap-3 text-sm text-fg-muted sm:justify-end">
-              <input
-                id="augment-recognition"
-                type="checkbox"
-                checked={recognise}
-                onChange={(e) => setRecognise(e.target.checked)}
-                className="size-4 accent-accent"
-              />
-              {recognise ? 'On' : 'Off'}
-            </label>
-          </SettingRow>
-
-          <SettingRow
             id="flash-key"
             title="Flash key"
             description="Which key Flash goes on when the app sets your spells, from the Use buttons or automatically. D is the first spell slot and F the second; if you rebind those keys in League, the slots stay the same."
@@ -273,6 +276,25 @@ export default function SettingsPage({ settings, onSave }) {
               <option value="D">D (first slot)</option>
               <option value="F">F (second slot)</option>
             </select>
+          </SettingRow>
+        </SettingsGroup>
+
+        <SettingsGroup title="ARAM Mayhem">
+          <SettingRow
+            id="augment-recognition"
+            title="Augment overlay"
+            description="In an ARAM: Mayhem game, keep looking at your main screen to read which augments you are offered, and show each one's tier and pick rate for your champion over the cards, with the combos they are part of. Click-through; it only reads the area of the cards and nothing is stored or sent anywhere; the game is not touched. The first time it downloads the text recogniser's language data (about 20 MB). The game must be visible on your main screen (borderless or windowed)."
+          >
+            <label className="flex items-center gap-3 text-sm text-fg-muted sm:justify-end">
+              <input
+                id="augment-recognition"
+                type="checkbox"
+                checked={recognise}
+                onChange={(e) => setRecognise(e.target.checked)}
+                className="size-4 accent-accent"
+              />
+              {recognise ? 'On' : 'Off'}
+            </label>
           </SettingRow>
         </SettingsGroup>
 

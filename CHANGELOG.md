@@ -6,6 +6,15 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.12.1] - 2026-12-03
+
+### Changed
+
+- Current match: the player cards use the whole width of the window (5 across when they fit, fewer
+  on a narrower one) instead of stopping at a fixed width, and the "Often together" note sits at
+  the bottom of the card, under the last 3 games. The cards in a row are now the same height, with
+  their sections lined up.
+
 ## [0.12.0] - 2026-12-03
 
 ### Changed

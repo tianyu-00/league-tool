@@ -215,18 +215,6 @@ function PlayerCard({
         </div>
       </div>
 
-      {group && together ? (
-        <p
-          className={`rounded bg-raised px-2 py-1 text-[0.6875rem] font-medium ${group.text}`}
-          title="On the same team in several of their recent games: a guess from match history, not proof they queued together"
-        >
-          Often together {group.letter} · {together.together} games
-        </p>
-      ) : (
-        // In a team where someone has the note, the others keep its room, so the cards line up.
-        reserveTogether && <div className="h-[1.625rem]" aria-hidden="true" />
-      )}
-
       <div className="space-y-1.5">
         <RankLine label="Solo" rank={profile?.ranked?.solo} />
         <RankLine label="Flex" rank={profile?.ranked?.flex} />
@@ -294,6 +282,17 @@ function PlayerCard({
           </>
         )
       )}
+      {group && together ? (
+        <p
+          className={`mt-auto rounded bg-raised px-2 py-1 text-[0.6875rem] font-medium ${group.text}`}
+          title="On the same team in several of their recent games: a guess from match history, not proof they queued together"
+        >
+          Often together {group.letter} · {together.together} games
+        </p>
+      ) : (
+        // In a team where someone has the note, the others keep its room, so the cards line up.
+        reserveTogether && <div className="mt-auto h-[1.625rem]" aria-hidden="true" />
+      )}
     </li>
   )
 }
@@ -342,7 +341,7 @@ export default function CurrentMatchPage({ onOpenPlayer }) {
   ])
 
   return (
-    <div className="mx-auto max-w-[96rem] space-y-5 p-6">
+    <div className="space-y-5 p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold">Current match</h1>
@@ -391,7 +390,7 @@ export default function CurrentMatchPage({ onOpenPlayer }) {
                     for them.
                   </p>
                 )}
-                <ul className="grid grid-cols-[repeat(auto-fill,minmax(13.5rem,1fr))] gap-3">
+                <ul className="grid grid-cols-[repeat(auto-fit,minmax(max(13.5rem,calc((100%-3rem)/5)),1fr))] gap-3">
                   {players.map((player, i) => (
                     <PlayerCard
                       key={`${player.team}-${i}`}

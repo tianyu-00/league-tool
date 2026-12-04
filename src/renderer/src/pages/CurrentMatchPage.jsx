@@ -1,19 +1,29 @@
 import GameIcon from '@/components/GameIcon.jsx'
 import RankEmblem from '@/components/RankEmblem.jsx'
 import { RefreshIcon } from '@/components/icons.jsx'
-import { lastGames, modeOf, modeRecord, togetherGroups } from '@/lib/champ-select.js'
+import {
+  groupColourStart,
+  lastGames,
+  modeOf,
+  modeRecord,
+  togetherGroups,
+} from '@/lib/champ-select.js'
 import { kdaRatio, timeAgo } from '@/lib/format.js'
 import { useAugmentRarities, useGameNames, useMatchRoster, usePlayerProfiles } from '@/lib/hooks.js'
 import { RARITY_RING } from '@/lib/mayhem.js'
 import { rankLabel, recordLabel, tierClass } from '@/lib/ranked.js'
 import { computeOverview } from '@/lib/stats.js'
 
-// A group of players who often play together gets one of these colours on the top of their cards.
-// The note at the bottom names who is linked to whom, so the colour is never the only sign.
+// A group of players who often play together gets one of these colours on the top of their cards,
+// and on the note at the bottom. Which one a group gets depends on the match (see
+// `groupColourStart`), so it is not always the same. The note names who is linked to whom, so the
+// colour is never the only sign. Whole class names, so Tailwind finds them.
 const GROUPS = [
   { border: 'border-accent', text: 'text-accent' },
   { border: 'border-tier-master', text: 'text-tier-master' },
   { border: 'border-tier-platinum', text: 'text-tier-platinum' },
+  { border: 'border-tier-gold', text: 'text-tier-gold' },
+  { border: 'border-tier-bronze', text: 'text-tier-bronze' },
 ]
 
 // Where the list of players came from, for the line under the title.
@@ -141,6 +151,7 @@ function RecentGame({ line }) {
  *   player: Player,
  *   profile: Profile | undefined,
  *   together: import('@/lib/champ-select.js').Together | undefined,
+ *   colourStart: number,
  *   names: Map<string, string>,
  *   reserveTogether: boolean,
  *   queueId: number | null,
@@ -152,6 +163,7 @@ function PlayerCard({
   player,
   profile,
   together,
+  colourStart,
   names,
   reserveTogether,
   queueId,
@@ -159,7 +171,7 @@ function PlayerCard({
   onOpenPlayer,
 }) {
   const champions = useGameNames('champion')
-  const group = together ? GROUPS[together.group % GROUPS.length] : null
+  const group = together ? GROUPS[(colourStart + together.group) % GROUPS.length] : null
   const frame = `rounded-lg border border-line bg-surface p-3 ${group ? `border-t-4 ${group.border}` : ''}`
 
   if (player.kind !== 'player' || !player.puuid) {
@@ -371,6 +383,10 @@ export default function CurrentMatchPage({ onOpenPlayer }) {
             p.puuid ? [[p.puuid, p.isMe ? 'you' : (p.gameName ?? 'a teammate')]] : [],
           ),
         )
+        const colourStart = groupColourStart(
+          players.flatMap((p) => (p.puuid ? [p.puuid] : [])),
+          GROUPS.length,
+        )
         const allHidden = players.length > 0 && players.every((p) => p.kind === 'hidden')
         return (
           <section key={team.id} aria-label={team.title} className="space-y-2">
@@ -396,6 +412,7 @@ export default function CurrentMatchPage({ onOpenPlayer }) {
                       player={player}
                       profile={player.puuid ? profiles[player.puuid] : undefined}
                       together={player.puuid ? together.get(player.puuid) : undefined}
+                      colourStart={colourStart}
                       names={names}
                       reserveTogether={together.size > 0}
                       queueId={queueId}

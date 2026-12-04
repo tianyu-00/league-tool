@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { lastGames, modeOf, modeRecord, togetherGroups } from './champ-select.js'
+import { groupColourStart, lastGames, modeOf, modeRecord, togetherGroups } from './champ-select.js'
 
 // A game from one player's history: who was on which side, and how it ended.
 const game = (id, queueId, sides, { win = true, durationSec = 1500, ...extra } = {}) => ({
@@ -125,5 +125,24 @@ describe('togetherGroups', () => {
     expect(groups.get('x')?.partners).toEqual([{ puuid: 'me', games: 4 }]) // not y
     expect(groups.get('y')?.partners).toEqual([{ puuid: 'me', games: 2 }])
     expect(groups.get('x')?.group).toBe(groups.get('y')?.group)
+  })
+})
+
+describe('groupColourStart', () => {
+  it('is the same for the same players, in any order, and always inside the palette', () => {
+    const team = ['p1', 'p2', 'p3', 'p4', 'p5']
+    expect(groupColourStart(team, 5)).toBe(groupColourStart([...team].reverse(), 5))
+    for (const n of [1, 3, 5, 8]) {
+      const start = groupColourStart(team, n)
+      expect(Number.isInteger(start) && start >= 0 && start < n).toBe(true)
+    }
+  })
+
+  it('differs between matches, so the colours are not always the same', () => {
+    const starts = new Set()
+    for (let match = 0; match < 40; match++) {
+      starts.add(groupColourStart([`a${match}`, `b${match}`, `c${match}`], 5))
+    }
+    expect(starts.size).toBeGreaterThanOrEqual(4) // spread over the palette, not one colour
   })
 })

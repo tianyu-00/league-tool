@@ -155,3 +155,20 @@ export function togetherGroups(players) {
   }
   return result
 }
+
+/**
+ * Which colour a team's first group gets, from who is on the team: a number that looks random but
+ * is the same every time for the same players (so it does not change while you look at the match)
+ * and differs from match to match. The next group takes the next colour, so groups in one team
+ * never share a colour (until there are more groups than colours).
+ *
+ * @param {string[]} puuids  The team's players.
+ * @param {number} palette  How many colours there are.
+ */
+export function groupColourStart(puuids, palette) {
+  let hash = 2166136261
+  for (const char of [...puuids].sort().join('|')) {
+    hash = Math.imul(hash ^ char.charCodeAt(0), 16777619) >>> 0
+  }
+  return hash % palette
+}

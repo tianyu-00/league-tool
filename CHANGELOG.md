@@ -6,6 +6,16 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.12.4] - 2026-12-03
+
+### Changed
+
+- Current match: the colour of a group of players who often play together (the card's coloured
+  border and its note) now varies from match to match, from five colours (periwinkle, purple, teal,
+  gold, bronze), instead of always starting with the same one. It is worked out from who is on the
+  team, so it stays the same while you look at a match, and two groups in one team never share a
+  colour.
+
 ## [0.12.3] - 2026-12-03
 
 ### Changed

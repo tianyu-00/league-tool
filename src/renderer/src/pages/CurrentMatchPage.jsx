@@ -35,14 +35,14 @@ const REFRESH_AFTER_GAME_MS = [20_000, 60_000]
 function RankLine({ label, rank }) {
   if (!rank?.tier) {
     return (
-      <div className="flex items-center gap-2 text-xs text-fg-subtle">
+      <div className="flex min-h-8 items-center gap-2 text-xs text-fg-subtle">
         <span className="w-8 shrink-0">{label}</span>
         Unranked
       </div>
     )
   }
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex min-h-8 items-center gap-2">
       <RankEmblem tier={rank.tier} className="size-7 shrink-0" />
       <div className="min-w-0 text-xs">
         <div className={`truncate font-medium ${tierClass(rank.tier)}`}>
@@ -94,7 +94,7 @@ function RecentGame({ line }) {
           ))}
         </div>
       </div>
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+      <div className="space-y-1">
         <div className="flex gap-0.5">
           {me.items.map((id, i) => (
             <GameIcon
@@ -106,36 +106,35 @@ function RecentGame({ line }) {
             />
           ))}
         </div>
-        {me.augments.length > 0 ? (
-          <div className="flex gap-0.5">
-            {me.augments.map((id, i) => (
-              <GameIcon
-                key={i}
-                kind="augment"
-                id={id}
-                title={augments[id]}
-                className={`size-4 ${RARITY_RING[rarities[id]] ?? ''}`}
-              />
-            ))}
-          </div>
-        ) : (
-          me.runes && (
-            <div className="flex gap-0.5">
-              <GameIcon
-                kind="rune"
-                id={me.runes.keystone}
-                className="size-4"
-                rounded="rounded-full"
-              />
-              <GameIcon
-                kind="rune-style"
-                id={me.runes.subStyle}
-                className="size-4 p-px"
-                rounded="rounded-full"
-              />
-            </div>
-          )
-        )}
+        {/* Always a row of its own, so every game is the same height. */}
+        <div className="flex min-h-4 gap-0.5">
+          {me.augments.length > 0
+            ? me.augments.map((id, i) => (
+                <GameIcon
+                  key={i}
+                  kind="augment"
+                  id={id}
+                  title={augments[id]}
+                  className={`size-4 ${RARITY_RING[rarities[id]] ?? ''}`}
+                />
+              ))
+            : me.runes && (
+                <>
+                  <GameIcon
+                    kind="rune"
+                    id={me.runes.keystone}
+                    className="size-4"
+                    rounded="rounded-full"
+                  />
+                  <GameIcon
+                    kind="rune-style"
+                    id={me.runes.subStyle}
+                    className="size-4 p-px"
+                    rounded="rounded-full"
+                  />
+                </>
+              )}
+        </div>
       </div>
     </li>
   )
@@ -146,19 +145,28 @@ function RecentGame({ line }) {
  *   player: Player,
  *   profile: Profile | undefined,
  *   together: { group: number, size: number, together: number } | undefined,
+ *   reserveTogether: boolean,
  *   queueId: number | null,
  *   modeName: string,
  *   onOpenPlayer: (puuid: string) => void,
  * }} props
  */
-function PlayerCard({ player, profile, together, queueId, modeName, onOpenPlayer }) {
+function PlayerCard({
+  player,
+  profile,
+  together,
+  reserveTogether,
+  queueId,
+  modeName,
+  onOpenPlayer,
+}) {
   const champions = useGameNames('champion')
   const group = together ? GROUPS[together.group % GROUPS.length] : null
   const frame = `rounded-lg border border-line bg-surface p-3 ${group ? `border-t-4 ${group.border}` : ''}`
 
   if (player.kind !== 'player' || !player.puuid) {
     return (
-      <li className={`flex items-center gap-3 ${frame}`}>
+      <li className={`flex items-start gap-3 self-start ${frame}`}>
         <GameIcon kind="champion" id={player.championId} className="size-10" rounded="rounded-lg" />
         <span className="text-sm text-fg-subtle">
           {player.kind === 'bot' ? 'Bot' : 'Hidden by the League client'}
@@ -174,7 +182,7 @@ function PlayerCard({ player, profile, together, queueId, modeName, onOpenPlayer
   const whose = player.isMe ? 'your' : 'their'
 
   return (
-    <li className={`space-y-3 ${frame}`}>
+    <li className={`flex flex-col space-y-3 ${frame}`}>
       <div className="flex items-center gap-2.5">
         <GameIcon
           kind="champion"
@@ -207,13 +215,16 @@ function PlayerCard({ player, profile, together, queueId, modeName, onOpenPlayer
         </div>
       </div>
 
-      {group && together && (
+      {group && together ? (
         <p
           className={`rounded bg-raised px-2 py-1 text-[0.6875rem] font-medium ${group.text}`}
           title="On the same team in several of their recent games: a guess from match history, not proof they queued together"
         >
           Often together {group.letter} · {together.together} games
         </p>
+      ) : (
+        // In a team where someone has the note, the others keep its room, so the cards line up.
+        reserveTogether && <div className="h-[1.625rem]" aria-hidden="true" />
       )}
 
       <div className="space-y-1.5">
@@ -380,13 +391,14 @@ export default function CurrentMatchPage({ onOpenPlayer }) {
                     for them.
                   </p>
                 )}
-                <ul className="grid grid-cols-[repeat(auto-fill,minmax(13.5rem,1fr))] items-start gap-3">
+                <ul className="grid grid-cols-[repeat(auto-fill,minmax(13.5rem,1fr))] gap-3">
                   {players.map((player, i) => (
                     <PlayerCard
                       key={`${player.team}-${i}`}
                       player={player}
                       profile={player.puuid ? profiles[player.puuid] : undefined}
                       together={player.puuid ? together.get(player.puuid) : undefined}
+                      reserveTogether={together.size > 0}
                       queueId={queueId}
                       modeName={modeName}
                       onOpenPlayer={onOpenPlayer}

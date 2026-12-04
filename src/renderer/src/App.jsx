@@ -5,7 +5,6 @@ import Sidebar from '@/components/Sidebar.jsx'
 import TitleBar from '@/components/TitleBar.jsx'
 import { ArrowUpIcon } from '@/components/icons.jsx'
 import { useChampSelect, useClientState, usePostGame, useSettings } from '@/lib/hooks.js'
-import { AUTOMATIONS } from '@/lib/automations.js'
 import { gameStarted } from '@/lib/gameflow.js'
 import { SELF, initialTabs, tabsReducer } from '@/lib/tabs.js'
 import CurrentMatchPage from '@/pages/CurrentMatchPage.jsx'
@@ -13,9 +12,6 @@ import MatchHistoryPage from '@/pages/MatchHistoryPage.jsx'
 import MayhemPage from '@/pages/MayhemPage.jsx'
 import PostGamePage from '@/pages/PostGamePage.jsx'
 import SettingsPage from '@/pages/SettingsPage.jsx'
-
-/** @param {Record<string, any>} settings */
-const automationKey = (settings) => AUTOMATIONS.map((a) => (settings[a.key] ? 1 : 0)).join('')
 
 export default function App() {
   const [page, setPage] = useState('history')
@@ -196,11 +192,7 @@ export default function App() {
             {page === 'mayhem' && <MayhemPage />}
             {page === 'match' && <CurrentMatchPage onOpenPlayer={openPlayer} />}
             {page === 'postgame' && <PostGamePage />}
-            {/* Keyed by the automations, so the page shows a switch that was turned in the title bar
-                (turning one there drops edits not saved yet here). */}
-            {page === 'settings' && (
-              <SettingsPage key={automationKey(settings)} settings={settings} onSave={update} />
-            )}
+            {page === 'settings' && <SettingsPage settings={settings} onSave={update} />}
           </main>
           {scrolledDown && (
             <button

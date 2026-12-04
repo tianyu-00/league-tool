@@ -6,6 +6,16 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.16.1] - 2026-12-04
+
+### Changed
+
+- The automations were in two places, the title bar's Automations panel and Settings. They are now
+  only in the panel (accept the match, summoner spells, item set, runes, augment overlay); Settings
+  keeps the options that are not on/off switches for an automation (open pages by itself, varied
+  item set blocks, chat note, Flash key, interface size ...) and points to the robot button. Saving
+  Settings no longer touches the automations, so it cannot undo a switch turned in the panel.
+
 ## [0.16.0] - 2026-12-04
 
 ### Changed

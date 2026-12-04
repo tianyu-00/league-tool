@@ -17,15 +17,10 @@ const CONTROL =
 export default function SettingsPage({ settings, onSave }) {
   const [installDir, setInstallDir] = useState(settings.installDir ?? '')
   const [uiScale, setUiScale] = useState(settings.uiScale)
-  const [autoSpells, setAutoSpells] = useState(settings.mayhemAutoSpells)
-  const [autoItems, setAutoItems] = useState(settings.mayhemAutoItems)
   const [diversify, setDiversify] = useState(settings.itemSetDiversify)
   const [chatNote, setChatNote] = useState(settings.mayhemChatNote)
   const [autoOpen, setAutoOpen] = useState(settings.postGameAutoOpen)
   const [csOpen, setCsOpen] = useState(settings.champSelectAutoOpen)
-  const [autoAccept, setAutoAccept] = useState(settings.autoAcceptMatch)
-  const [autoRunes, setAutoRunes] = useState(settings.autoRunes)
-  const [recognise, setRecognise] = useState(settings.augmentRecognition)
   const [flashKey, setFlashKey] = useState(settings.flashKey)
   const version = useAppVersion()
   const { status: sgp, check } = useSgpStatus()
@@ -37,15 +32,10 @@ export default function SettingsPage({ settings, onSave }) {
   const dirty =
     installDir.trim() !== (settings.installDir ?? '') ||
     uiScale !== settings.uiScale ||
-    autoSpells !== settings.mayhemAutoSpells ||
-    autoItems !== settings.mayhemAutoItems ||
     diversify !== settings.itemSetDiversify ||
     chatNote !== settings.mayhemChatNote ||
     autoOpen !== settings.postGameAutoOpen ||
     csOpen !== settings.champSelectAutoOpen ||
-    autoAccept !== settings.autoAcceptMatch ||
-    autoRunes !== settings.autoRunes ||
-    recognise !== settings.augmentRecognition ||
     flashKey !== settings.flashKey
 
   async function handleSubmit(event) {
@@ -55,15 +45,10 @@ export default function SettingsPage({ settings, onSave }) {
     const next = await onSave({
       installDir: installDir.trim() || null,
       uiScale,
-      mayhemAutoSpells: autoSpells,
-      mayhemAutoItems: autoItems,
       itemSetDiversify: diversify,
       mayhemChatNote: chatNote,
       postGameAutoOpen: autoOpen,
       champSelectAutoOpen: csOpen,
-      autoAcceptMatch: autoAccept,
-      autoRunes,
-      augmentRecognition: recognise,
       flashKey,
     })
     setSaving(false)
@@ -74,6 +59,10 @@ export default function SettingsPage({ settings, onSave }) {
   return (
     <section className="mx-auto w-full max-w-[82rem] space-y-6 p-8">
       <h1 className="text-2xl font-semibold">Settings</h1>
+      <p className="-mt-3 text-sm text-fg-muted">
+        The automations (accept the match, summoner spells, item set, runes, augment overlay) are
+        switched on and off with the robot button in the title bar.
+      </p>
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <SettingsGroup title="General">
@@ -156,77 +145,7 @@ export default function SettingsPage({ settings, onSave }) {
           </SettingRow>
         </SettingsGroup>
 
-        <SettingsGroup title="Automation">
-          <SettingRow
-            id="auto-accept-match"
-            title="Accept the match automatically"
-            description="When a match is found, click Accept for you. It only does what you would do on the Match found window, once per match; it never declines, queues or does anything in the game. Off by default."
-          >
-            <label className="flex items-center gap-3 text-sm text-fg-muted sm:justify-end">
-              <input
-                id="auto-accept-match"
-                type="checkbox"
-                checked={autoAccept}
-                onChange={(e) => setAutoAccept(e.target.checked)}
-                className="size-4 accent-accent"
-              />
-              {autoAccept ? 'On' : 'Off'}
-            </label>
-          </SettingRow>
-        </SettingsGroup>
-
         <SettingsGroup title="Champion select">
-          <SettingRow
-            id="mayhem-auto-spells"
-            title="Set summoner spells automatically"
-            description="In a champion select (Summoner's Rift, ARAM, URF or ARAM: Mayhem), set the most played spells for your champion (and role), and again if you swap. Without it, the Use buttons on the Champion info page set them when you click."
-          >
-            <label className="flex items-center gap-3 text-sm text-fg-muted sm:justify-end">
-              <input
-                id="mayhem-auto-spells"
-                type="checkbox"
-                checked={autoSpells}
-                onChange={(e) => setAutoSpells(e.target.checked)}
-                className="size-4 accent-accent"
-              />
-              {autoSpells ? 'On' : 'Off'}
-            </label>
-          </SettingRow>
-
-          <SettingRow
-            id="mayhem-auto-items"
-            title="Import the build as an item set automatically"
-            description="In a champion select (Summoner's Rift, ARAM, URF or ARAM: Mayhem), add your champion's most played items to the League client as an item set, and again if you swap. It replaces only the set this app made; your own sets stay."
-          >
-            <label className="flex items-center gap-3 text-sm text-fg-muted sm:justify-end">
-              <input
-                id="mayhem-auto-items"
-                type="checkbox"
-                checked={autoItems}
-                onChange={(e) => setAutoItems(e.target.checked)}
-                className="size-4 accent-accent"
-              />
-              {autoItems ? 'On' : 'Off'}
-            </label>
-          </SettingRow>
-
-          <SettingRow
-            id="auto-runes"
-            title="Set the runes automatically"
-            description="In a champion select (Summoner's Rift, ARAM or URF; ARAM: Mayhem has no runes), put your champion's most played rune page in the League client and make it the current one, and again if you swap. It writes a page named after the app. The first time, if you have no free rune page, it takes your last one; after that it keeps using that page."
-          >
-            <label className="flex items-center gap-3 text-sm text-fg-muted sm:justify-end">
-              <input
-                id="auto-runes"
-                type="checkbox"
-                checked={autoRunes}
-                onChange={(e) => setAutoRunes(e.target.checked)}
-                className="size-4 accent-accent"
-              />
-              {autoRunes ? 'On' : 'Off'}
-            </label>
-          </SettingRow>
-
           <SettingRow
             id="item-set-diversify"
             title="Varied item set blocks"
@@ -278,26 +197,6 @@ export default function SettingsPage({ settings, onSave }) {
             </select>
           </SettingRow>
         </SettingsGroup>
-
-        <SettingsGroup title="ARAM Mayhem">
-          <SettingRow
-            id="augment-recognition"
-            title="Augment overlay"
-            description="In an ARAM: Mayhem game, keep looking at your main screen to read which augments you are offered, and show each one's tier and pick rate for your champion over the cards, with the combos they are part of. Click-through; it only reads the area of the cards and nothing is stored or sent anywhere; the game is not touched. The first time it downloads the text recogniser's language data (about 20 MB). The game must be visible on your main screen (borderless or windowed)."
-          >
-            <label className="flex items-center gap-3 text-sm text-fg-muted sm:justify-end">
-              <input
-                id="augment-recognition"
-                type="checkbox"
-                checked={recognise}
-                onChange={(e) => setRecognise(e.target.checked)}
-                className="size-4 accent-accent"
-              />
-              {recognise ? 'On' : 'Off'}
-            </label>
-          </SettingRow>
-        </SettingsGroup>
-
         {result && !result.ok && (
           <ul role="alert" className="space-y-1 text-sm text-danger">
             {result.issues?.map((issue) => (

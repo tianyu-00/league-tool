@@ -4,6 +4,7 @@
 /** @typedef {import('../lcu/client.js').LcuClient} LcuClient */
 
 import { APP_NAME } from '@shared/app-info.js'
+import { parseBuildRequest } from '@shared/modes.js'
 import { createChatNote, setupLine } from './chat-note.js'
 
 /**
@@ -65,9 +66,10 @@ export function createRuneService({ lcu, gameData, stats, settings }) {
    * @param {number} championId
    * @param {{ opgg: 'aram' | 'ranked' | 'urf', position: string | null }} target
    * @param {boolean} announce  Say so in the champion select chat (when that is turned on).
+   * @param {number} index  Which of the most played pages: 0 is the most played.
    * @returns {Promise<Result<{ title: string, page: number | null }>>}
    */
-  async function run(championId, target, announce) {
+  async function run(championId, target, announce, index) {
     let build
     try {
       build = await stats.opgg.getBuild(championId, {
@@ -77,7 +79,7 @@ export function createRuneService({ lcu, gameData, stats, settings }) {
     } catch {
       return fail('UNAVAILABLE', 'Could not load the runes from the stats site.')
     }
-    const page = build.runePages[0]
+    const page = build.runePages[index]
     if (!page) return fail('UNAVAILABLE', 'The stats site has no runes for this champion.')
     try {
       const [pages, inventory, names] = await Promise.all([
@@ -106,21 +108,49 @@ export function createRuneService({ lcu, gameData, stats, settings }) {
     }
   }
 
+  /**
+   * @param {unknown} championId
+   * @param {{ opgg: 'aram' | 'ranked' | 'urf', position: string | null }} target
+   * @param {{ announce?: boolean, index?: number }} [options]  announce: put a line in the champion
+   *   select chat (when the player turned that on); false when the caller sends one line for
+   *   several imports. index: which of the most played pages (0 by default).
+   * @returns {Promise<Result<{ title: string, page: number | null }>>}
+   */
+  function importRunes(championId, target, { announce = true, index = 0 } = {}) {
+    if (!Number.isInteger(championId) || /** @type {number} */ (championId) < 1) {
+      return Promise.resolve(fail('INVALID_INPUT', 'Invalid champion.'))
+    }
+    const result = queue.then(() =>
+      run(/** @type {number} */ (championId), target, announce, index),
+    )
+    queue = result.catch(() => {})
+    return result
+  }
+
   return {
+    importRunes,
+
     /**
+     * The same for a mode the page chose (`aram`, `rift` with a role, `urf`) and one of the
+     * champion's most played pages.
+     *
      * @param {unknown} championId
-     * @param {{ opgg: 'aram' | 'ranked' | 'urf', position: string | null }} target
-     * @param {{ announce?: boolean }} [options]  announce: put a line in the champion select chat
-     *   (when the player turned that on); false when the caller sends one line for several imports.
+     * @param {unknown} request  `{ mode, position?, index? }`, validated here.
      * @returns {Promise<Result<{ title: string, page: number | null }>>}
      */
-    importRunes(championId, target, { announce = true } = {}) {
-      if (!Number.isInteger(championId) || /** @type {number} */ (championId) < 1) {
-        return Promise.resolve(fail('INVALID_INPUT', 'Invalid champion.'))
+    importRunesFor(championId, request) {
+      const { mode, position, index = 0 } = /** @type {any} */ (request ?? {})
+      const asked = parseBuildRequest(mode, position)
+      if (
+        !asked ||
+        (asked.mode.positional && !asked.position) ||
+        !Number.isInteger(index) ||
+        index < 0 ||
+        index > 49
+      ) {
+        return Promise.resolve(fail('INVALID_INPUT', 'Invalid request.'))
       }
-      const result = queue.then(() => run(/** @type {number} */ (championId), target, announce))
-      queue = result.catch(() => {})
-      return result
+      return importRunes(championId, { opgg: asked.mode.opgg, position: asked.position }, { index })
     },
   }
 }

@@ -1,3 +1,4 @@
+import { opggPosition, parseBuildRequest } from '@shared/modes.js'
 import { StatsError, mapCombos } from '../stats/index.js'
 
 /** @typedef {import('../stats/index.js').StatsClient} StatsClient */
@@ -160,6 +161,57 @@ export function createMayhemService({ stats, gameData }) {
             : null,
         combos: combos.status === 'fulfilled' ? combos.value : null,
         unavailable,
+      }
+    },
+
+    /**
+     * A champion's build in a mode that has its own data: normal ARAM, Summoner's Rift (for a
+     * role: the champion's most played one when none is given) or URF. Items, summoner spells
+     * the mode allows, skill order and runes.
+     *
+     * @param {unknown} request  `{ championId, mode: 'aram' | 'rift' | 'urf', position? }`
+     * @returns {Promise<Result<{ championId: number, mode: string, position: string | null, positions: ChampionBuild['positions'], build: ChampionBuild }>>}
+     */
+    async getChampionBuild(request) {
+      const { championId, mode, position } = /** @type {any} */ (request ?? {})
+      const asked = parseBuildRequest(mode, position)
+      if (!isChampionId(championId) || !asked) {
+        return { ok: false, error: { code: 'INVALID_INPUT', message: 'Invalid request.' } }
+      }
+      try {
+        let role = asked.position
+        if (asked.mode.positional && !role) {
+          // Any role's data lists the roles the champion is played in.
+          const any = await stats.opgg.getBuild(championId, {
+            mode: asked.mode.opgg,
+            position: 'top',
+          })
+          role = opggPosition(any.positions[0]?.position) ?? 'top'
+        }
+        const [build, spellIds] = await Promise.all([
+          stats.opgg.getBuild(championId, { mode: asked.mode.opgg, position: role }),
+          gameData.spellsForMode(asked.mode.gameMode).catch(() => []),
+        ])
+        // Only the spells the mode has; with the client's list unavailable, everything stays.
+        const playable = new Set(spellIds)
+        return {
+          ok: true,
+          championId,
+          mode: asked.mode.key,
+          position: role,
+          positions: build.positions,
+          build:
+            playable.size === 0
+              ? build
+              : {
+                  ...build,
+                  summonerSpells: build.summonerSpells.filter((o) =>
+                    o.ids.every((id) => playable.has(id)),
+                  ),
+                },
+        }
+      } catch (error) {
+        return toErrorResult(error)
       }
     },
 

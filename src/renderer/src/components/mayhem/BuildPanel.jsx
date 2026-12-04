@@ -20,14 +20,22 @@ import { percent } from '@/lib/mayhem.js'
  */
 
 /**
- * A champion's build: summoner spells, items and skill order. Mayhem has no build data of its
- * own, so this is normal ARAM at Emerald+ (OP.GG); the win rates here are the build's, not an
- * augment's.
+ * A champion's build: summoner spells, items and skill order (OP.GG at Emerald+); the win rates
+ * here are the build's, not an augment's. For ARAM: Mayhem it is normal ARAM's, as Mayhem has no
+ * build data of its own.
  *
- * @param {{ championId: number, build: Build, canApplySpells: boolean }} props  canApplySpells: in a Mayhem champion
- *   select, so each spell pair gets a button that sets it.
+ * @param {{
+ *   championId: number,
+ *   build: Build,
+ *   canApplySpells: boolean,
+ *   note?: string,
+ *   importRequest?: { mode: 'aram' | 'rift' | 'urf', position: string | null },
+ * }} props
+ *   canApplySpells: in a champion select of this mode, so each spell pair gets a button that sets
+ *   it. note: what the data is, under the title. importRequest: which mode's build the item set is
+ *   made from (none: normal ARAM's, for Mayhem).
  */
-export default function BuildPanel({ championId, build, canApplySpells }) {
+export default function BuildPanel({ championId, build, canApplySpells, note, importRequest }) {
   const spells = useGameNames('summoner-spell')
   const items = useGameNames('item')
 
@@ -38,10 +46,11 @@ export default function BuildPanel({ championId, build, canApplySpells }) {
           Build
         </h2>
         <span className="text-xs text-fg-subtle">
-          Normal ARAM at Emerald+ ({build.games.toLocaleString()} games): Mayhem has no build data
+          {note ??
+            `Normal ARAM at Emerald+ (${build.games.toLocaleString()} games): Mayhem has no build data`}
         </span>
       </div>
-      <ImportItemSet championId={championId} />
+      <ImportItemSet championId={championId} request={importRequest} />
 
       <div className="grid gap-4 @3xl:grid-cols-2">
         <Group title="Summoner spells" total={build.summonerSpells.length} initial={3}>
@@ -115,9 +124,9 @@ export default function BuildPanel({ championId, build, canApplySpells }) {
 /**
  * Adds the build to the League client as an item set (only this app's own set is replaced).
  *
- * @param {{ championId: number }} props
+ * @param {{ championId: number, request?: { mode: string, position: string | null } }} props
  */
-function ImportItemSet({ championId }) {
+function ImportItemSet({ championId, request }) {
   const [state, setState] = useState(
     /** @type {{ championId: number, ok: boolean, text: string } | null} */ (null),
   )
@@ -125,7 +134,7 @@ function ImportItemSet({ championId }) {
 
   async function run() {
     setBusy(true)
-    const result = await window.api.importItemSet(championId)
+    const result = await window.api.importItemSet(championId, request)
     setBusy(false)
     setState({
       championId,

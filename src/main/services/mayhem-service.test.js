@@ -174,3 +174,88 @@ describe('Mayhem service', () => {
     expect(await service.getMayhemTiers()).toEqual({ ok: true, tiers: TIERS })
   })
 })
+
+describe('a champion’s build in a mode', () => {
+  const RIFT = {
+    championId: 22,
+    games: 50,
+    positions: [
+      { position: 'ADC', roleRate: 0.85 },
+      { position: 'MID', roleRate: 0.1 },
+    ],
+    summonerSpells: [spellOption([3, 4]), spellOption([4, 7]), spellOption([4, 99])],
+  }
+
+  it('gives the build for a role on Summoner’s Rift, with the spells the mode has', async () => {
+    const { service, stats, gameData } = setup({
+      stats: { opgg: { getBuild: vi.fn(async () => RIFT) } },
+      gameData: { spellsForMode: vi.fn(async () => [1, 3, 4, 7, 11]) },
+    })
+    const result = await service.getChampionBuild({
+      championId: 22,
+      mode: 'rift',
+      position: 'support',
+    })
+    expect(stats.opgg.getBuild).toHaveBeenCalledWith(22, { mode: 'ranked', position: 'support' })
+    expect(gameData.spellsForMode).toHaveBeenCalledWith('CLASSIC')
+    expect(result).toMatchObject({ ok: true, mode: 'rift', position: 'support' })
+    // Exhaust (3) is a Rift spell and stays; a spell the mode does not have (99) goes
+    expect(result.build.summonerSpells.map((o) => o.ids)).toEqual([
+      [3, 4],
+      [4, 7],
+    ])
+  })
+
+  it('uses the champion’s most played role when none is given', async () => {
+    const { service, stats } = setup({ stats: { opgg: { getBuild: vi.fn(async () => RIFT) } } })
+    const result = await service.getChampionBuild({ championId: 22, mode: 'rift' })
+    expect(stats.opgg.getBuild.mock.calls.map(([, o]) => o)).toEqual([
+      { mode: 'ranked', position: 'top' }, // only to learn the roles
+      { mode: 'ranked', position: 'adc' },
+    ])
+    expect(result).toMatchObject({ ok: true, position: 'adc' })
+    expect(result.positions[0].position).toBe('ADC')
+  })
+
+  it('needs no role for ARAM or URF', async () => {
+    const { service, stats } = setup({ stats: { opgg: { getBuild: vi.fn(async () => RIFT) } } })
+    await service.getChampionBuild({ championId: 22, mode: 'aram' })
+    await service.getChampionBuild({ championId: 22, mode: 'urf' })
+    expect(stats.opgg.getBuild.mock.calls.map(([, o]) => o)).toEqual([
+      { mode: 'aram', position: null },
+      { mode: 'urf', position: null },
+    ])
+  })
+
+  it.each([
+    ['no champion', { mode: 'aram' }],
+    ['Mayhem (it has its own call)', { championId: 22, mode: 'mayhem' }],
+    ['an unknown mode', { championId: 22, mode: 'arena' }],
+    ['a role in ARAM', { championId: 22, mode: 'aram', position: 'top' }],
+    ['a role that is not one', { championId: 22, mode: 'rift', position: '../x' }],
+    ['nothing', undefined],
+  ])('refuses %s without asking the site', async (_, request) => {
+    const { service, stats } = setup()
+    expect(await service.getChampionBuild(request)).toMatchObject({
+      ok: false,
+      error: { code: 'INVALID_INPUT' },
+    })
+    expect(stats.opgg.getBuild).not.toHaveBeenCalled()
+  })
+
+  it('says so plainly when the site cannot be reached', async () => {
+    const { service } = setup({
+      stats: {
+        opgg: {
+          getBuild: vi.fn(async () => {
+            throw new StatsError('x', { code: 'NETWORK' })
+          }),
+        },
+      },
+    })
+    expect(await service.getChampionBuild({ championId: 22, mode: 'aram' })).toEqual({
+      ok: false,
+      error: { code: 'NETWORK', message: 'Could not reach the stats site.' },
+    })
+  })
+})

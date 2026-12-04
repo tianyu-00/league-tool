@@ -433,6 +433,37 @@ export function useMayhemChampion(championId) {
 }
 
 /**
+ * One champion's build in a mode (ARAM, Summoner's Rift for a role, URF), with its runes. `data` is
+ * the IPC result (`{ ok: true, build, position, positions, ... }` or `{ ok: false, error }`); null
+ * while loading or without a champion. `reload` asks again.
+ *
+ * @param {number | null} championId
+ * @param {'aram' | 'rift' | 'urf' | null} mode  Null: nothing is loaded.
+ * @param {string | null} position  Summoner's Rift only; null = the champion's most played role.
+ */
+export function useChampionBuild(championId, mode, position) {
+  const [attempt, setAttempt] = useState(0)
+  const [result, setResult] = useState(/** @type {{ key: string, value: any } | null} */ (null))
+  const key = championId && mode ? `${attempt}|${championId}|${mode}|${position ?? ''}` : ''
+  useEffect(() => {
+    if (!key || !championId || !mode) return
+    let active = true
+    window.api.getChampionBuild({ championId, mode, position }).then((value) => {
+      if (active) setResult({ key, value })
+    })
+    return () => {
+      active = false
+    }
+  }, [key, championId, mode, position])
+  const loading = key !== '' && result?.key !== key
+  return {
+    loading,
+    data: key !== '' && !loading ? (result?.value ?? null) : null,
+    reload: useCallback(() => setAttempt((n) => n + 1), []),
+  }
+}
+
+/**
  * The Mayhem champion tier list: `{ championId, tier, rank }[]`, best first; null while loading,
  * and empty when it could not be loaded.
  */

@@ -94,7 +94,9 @@ Lobby-side helpers, each an opt-in setting under Settings > Automation, none act
 3. [done, not seen in a real champion select] The build automations (spells, item set, runes)
    work in every mode OP.GG has data for, not only ARAM: Mayhem (`@shared/modes.js`): Summoner's
    Rift by role, ARAM, URF, Mayhem (ARAM data, no runes). Rune write checked live and restored.
-4. Asked for, to be decided one by one: honour after the match, back to the lobby
+4. [done] Champion info is mode-aware (switch for Mayhem, ARAM, Summoner's Rift with a role, URF;
+   follows the champion select's champion, mode and role; runes panel with Use buttons).
+5. Asked for, to be decided one by one: honour after the match, back to the lobby
    after the game, start the match (queue) by itself. Notes: runes need a data source (the build
    data skips runes and Mayhem has none); honouring needs a rule for who; going back to the lobby
    leaves the post-game screen (the app then uses the match history record, which works); starting

@@ -6,6 +6,21 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-04
+
+### Changed
+
+- Champion info is no longer ARAM: Mayhem only. It follows your champion in any champion select
+  that has builds (Summoner's Rift, ARAM, URF as well as Mayhem), and it has a game mode switch
+  (ARAM: Mayhem, ARAM, Summoner's Rift, URF) that follows the champion select's mode too. ARAM:
+  Mayhem is as before (augments, combos, ARAM's build). The other modes show that mode's build
+  (summoner spells the mode has, items, skill order) and a new Runes panel with the most played
+  rune pages. Summoner's Rift has a role switch (Top, Jungle, Mid, Bottom, Support) that follows
+  your role in the champion select, else the champion's most played role.
+- In a champion select of the mode shown, the spell pairs and the rune pages have a Use button
+  (runes go into the app's own rune page), and Import as item set makes the set for that mode and
+  its map. The champion picker no longer lists the duplicate entries of Mayhem's "classic" queue.
+
 ## [0.15.3] - 2026-12-04
 
 ### Changed

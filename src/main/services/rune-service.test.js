@@ -184,3 +184,42 @@ describe('the chat note', () => {
     expect(off.lcu.post).not.toHaveBeenCalled()
   })
 })
+
+describe('importRunesFor', () => {
+  const second = { ...RUNES, perkIds: [1, 2, 3, 4, 5, 6, 7, 8, 9], primaryStyleId: 8100 }
+
+  it('sets the page the player picked, for the mode and role they are looking at', async () => {
+    const t = setup({ chosen: undefined, runes: [RUNES, second] })
+    expect(
+      await t.service.importRunesFor(22, { mode: 'rift', position: 'adc', index: 1 }),
+    ).toMatchObject({ ok: true })
+    expect(t.stats.opgg.getBuild).toHaveBeenCalledWith(22, { mode: 'ranked', position: 'adc' })
+    expect(t.lcu.put.mock.calls[0][1]).toMatchObject({
+      primaryStyleId: 8100,
+      selectedPerkIds: [1, 2, 3, 4, 5, 6, 7, 8, 9],
+    })
+  })
+
+  it.each([
+    ['Summoner’s Rift without a role', { mode: 'rift' }],
+    ['Mayhem', { mode: 'mayhem' }],
+    ['a page that is not a number', { mode: 'aram', index: '1' }],
+    ['a negative page', { mode: 'aram', index: -1 }],
+    ['nothing', undefined],
+  ])('refuses %s', async (_, request) => {
+    const t = setup()
+    expect(await t.service.importRunesFor(22, request)).toMatchObject({
+      ok: false,
+      error: { code: 'INVALID_INPUT' },
+    })
+    expect(t.lcu.put).not.toHaveBeenCalled()
+  })
+
+  it('says so when that page is not in the data', async () => {
+    const t = setup({ runes: [RUNES] })
+    expect(await t.service.importRunesFor(22, { mode: 'aram', index: 3 })).toMatchObject({
+      ok: false,
+      error: { code: 'UNAVAILABLE' },
+    })
+  })
+})

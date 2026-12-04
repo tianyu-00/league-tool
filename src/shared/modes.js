@@ -81,3 +81,22 @@ const POSITIONS = /** @type {Record<string, 'top' | 'jungle' | 'mid' | 'adc' | '
  * @returns {'top' | 'jungle' | 'mid' | 'adc' | 'support' | null}  Null when it is empty or unknown.
  */
 export const opggPosition = (position) => POSITIONS[String(position ?? '').toLowerCase()] ?? null
+
+/**
+ * A mode and role asked for in a request (from the page): the modes that have their own build data
+ * (not Mayhem, which has its own call) and, for Summoner's Rift, a role. Anything else is refused.
+ *
+ * @param {unknown} mode  `aram`, `rift` or `urf`.
+ * @param {unknown} position
+ * @returns {{ mode: BuildMode, position: string | null } | null}
+ */
+export function parseBuildRequest(mode, position) {
+  const found = typeof mode === 'string' ? BUILD_MODES[/** @type {'aram'} */ (mode)] : undefined
+  if (!found || found.key === 'mayhem') return null
+  if (position === null || position === undefined || position === '') {
+    return { mode: found, position: null }
+  }
+  const role = typeof position === 'string' ? opggPosition(position) : null
+  // A role only means something on Summoner's Rift.
+  return found.positional && role ? { mode: found, position: role } : null
+}

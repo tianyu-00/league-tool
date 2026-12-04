@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildModeFor, opggPosition } from './modes.js'
+import { buildModeFor, opggPosition, parseBuildRequest } from './modes.js'
 
 describe('buildModeFor', () => {
   it('knows the queues the automations work in, and their data', () => {
@@ -60,5 +60,27 @@ describe('opggPosition', () => {
     expect(opggPosition('')).toBeNull()
     expect(opggPosition(null)).toBeNull()
     expect(opggPosition('NONE')).toBeNull()
+  })
+})
+
+describe('parseBuildRequest', () => {
+  it('takes a mode with the data of its own, and a role only for Summoner’s Rift', () => {
+    expect(parseBuildRequest('aram', null)).toMatchObject({ mode: { key: 'aram' }, position: null })
+    expect(parseBuildRequest('urf', undefined)?.mode.key).toBe('urf')
+    expect(parseBuildRequest('rift', 'utility')).toMatchObject({
+      mode: { key: 'rift' },
+      position: 'support',
+    })
+    expect(parseBuildRequest('rift', 'adc')?.position).toBe('adc')
+    expect(parseBuildRequest('rift', '')?.position).toBeNull()
+  })
+
+  it('refuses Mayhem (it has its own call), unknown modes and roles that do not fit', () => {
+    expect(parseBuildRequest('mayhem', null)).toBeNull()
+    expect(parseBuildRequest('arena', null)).toBeNull()
+    expect(parseBuildRequest(7, null)).toBeNull()
+    expect(parseBuildRequest('aram', 'top')).toBeNull() // no roles in ARAM
+    expect(parseBuildRequest('rift', '../x')).toBeNull()
+    expect(parseBuildRequest('rift', 5)).toBeNull()
   })
 })

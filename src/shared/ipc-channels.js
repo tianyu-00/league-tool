@@ -44,6 +44,8 @@ export const IPC = Object.freeze({
   MATCH_ROSTER_STATE: 'match-roster:state',
   /** main -> renderer push, same payload as MATCH_ROSTER_STATE */
   MATCH_ROSTER_CHANGED: 'match-roster:changed',
+  /** invoke(championId, { mode, position?, index? }) -> { ok: true, title } | { ok: false, error }. Sets a rune page. */
+  RUNES_IMPORT: 'runes:import',
   /** invoke -> { status, summary, seq } (PostGameState): the last finished game */
   POST_GAME_STATE: 'post-game:state',
   /** main -> renderer push, same payload as POST_GAME_STATE */
@@ -54,6 +56,11 @@ export const IPC = Object.freeze({
    * null and named in `unavailable`.
    */
   MAYHEM_CHAMPION: 'mayhem:champion',
+  /**
+   * invoke({ championId, mode: 'aram' | 'rift' | 'urf', position? }) -> { ok: true, championId, mode,
+   * position, positions, build } | { ok: false, error }. A champion's build in a mode.
+   */
+  CHAMPION_BUILD: 'champion:build',
   /** invoke() -> { ok: true, tiers: [{ championId, tier, rank }] } | { ok: false, error } */
   MAYHEM_TIERS: 'mayhem:tiers',
   /**

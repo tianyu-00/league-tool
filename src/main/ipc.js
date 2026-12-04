@@ -83,11 +83,18 @@ export function registerIpc(services) {
   const mayhem = services.mayhem
   ipcMain.handle(IPC.MAYHEM_CHAMPION, (_event, championId) => mayhem.getMayhemChampion(championId))
   ipcMain.handle(IPC.MAYHEM_TIERS, () => mayhem.getMayhemTiers())
+  ipcMain.handle(IPC.CHAMPION_BUILD, (_event, request) => mayhem.getChampionBuild(request))
   ipcMain.handle(IPC.MAYHEM_APPLY_SPELLS, (_event, request) =>
     services.buildImport.applySpells(request?.spell1Id, request?.spell2Id),
   )
-  ipcMain.handle(IPC.MAYHEM_IMPORT_ITEM_SET, (_event, championId) =>
-    services.itemSets.importItemSet(championId),
+  // With no request it is normal ARAM's build (the Mayhem page); with one, a mode's.
+  ipcMain.handle(IPC.MAYHEM_IMPORT_ITEM_SET, (_event, championId, request) =>
+    request === undefined
+      ? services.itemSets.importItemSet(championId)
+      : services.itemSets.importItemSetFor(championId, request),
+  )
+  ipcMain.handle(IPC.RUNES_IMPORT, (_event, championId, request) =>
+    services.runes.importRunesFor(championId, request),
   )
 
   // Replays through the League client; inputs are validated in the service.

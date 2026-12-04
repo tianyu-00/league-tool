@@ -179,6 +179,16 @@ const api = {
   getMayhemTiers: () => ipcRenderer.invoke(IPC.MAYHEM_TIERS),
 
   /**
+   * A champion's build in a mode (`aram`, `rift` for Summoner's Rift, `urf`): items, spells the
+   * mode allows, skill order and runes; `position` (`top`, `jungle`, `mid`, `adc`, `support`) is
+   * for the Rift, the champion's most played role when missing.
+   *
+   * @param {{ championId: number, mode: 'aram' | 'rift' | 'urf', position?: string | null }} request
+   * @returns {Promise<{ ok: true, championId: number, mode: string, position: string | null, positions: { position: string, roleRate: number }[], build: any } | { ok: false, error: { code: string, message: string } }>}
+   */
+  getChampionBuild: (request) => ipcRenderer.invoke(IPC.CHAMPION_BUILD, request),
+
+  /**
    * Set the player's summoner spells during an ARAM: Mayhem champion select. Flash stays on the
    * key it is on; spells that Mayhem does not allow are refused.
    *
@@ -196,7 +206,17 @@ const api = {
    * @param {number} championId
    * @returns {Promise<{ ok: true, title: string } | { ok: false, error: { code: string, message: string } }>}
    */
-  importItemSet: (championId) => ipcRenderer.invoke(IPC.MAYHEM_IMPORT_ITEM_SET, championId),
+  importItemSet: (championId, request) =>
+    ipcRenderer.invoke(IPC.MAYHEM_IMPORT_ITEM_SET, championId, request),
+
+  /**
+   * Puts one of a champion's most played rune pages in the client (the app's own page).
+   *
+   * @param {number} championId
+   * @param {{ mode: 'aram' | 'rift' | 'urf', position?: string | null, index?: number }} request
+   * @returns {Promise<{ ok: true, title: string } | { ok: false, error: { code: string, message: string } }>}
+   */
+  importRunes: (championId, request) => ipcRenderer.invoke(IPC.RUNES_IMPORT, championId, request),
 
   // Replays through the League client. Calls resolve to { ok: true, ... } or { ok: false, error }.
 

@@ -4,50 +4,96 @@ import GameIcon from '@/components/GameIcon.jsx'
 import AugmentColumns from '@/components/mayhem/AugmentColumns.jsx'
 import BuildPanel from '@/components/mayhem/BuildPanel.jsx'
 import ComboList from '@/components/mayhem/ComboList.jsx'
+import RunePanel from '@/components/mayhem/RunePanel.jsx'
+import { INFO_MODES, ROLES, follow, modeOfChampSelect, roleOfPlayer } from '@/lib/champion-info.js'
 import {
   useChampSelect,
   useChampionAliases,
+  useChampionBuild,
   useGameNames,
   useMayhemChampion,
   useMayhemTiers,
 } from '@/lib/hooks.js'
-import { followChampion } from '@/lib/mayhem.js'
 
 /**
- * ARAM: Mayhem: pick a champion to see its augments by rarity, curated combos, build and skill
- * order. During a Mayhem champion select the page follows the player's champion, including bench
- * swaps; picking another champion by hand sticks until the champion changes again.
+ * Champion info: pick a champion and a mode to see its build (summoner spells, items, skill order
+ * and runes; for Summoner's Rift, a role), and for ARAM: Mayhem also its augments by rarity and its
+ * curated combos. In a champion select the page follows the player's champion, the mode and (on
+ * the Rift) the role, including bench swaps; picking another by hand sticks until the champion
+ * select changes it again.
  */
 export default function MayhemPage() {
   const champions = useGameNames('champion')
   const aliases = useChampionAliases()
   const tiers = useMayhemTiers()
   const champSelect = useChampSelect()
-  const following = champSelect.active && champSelect.mayhem ? champSelect.championId : null
+  // A champion select of a mode with builds: the page follows it.
+  const champMode = modeOfChampSelect(champSelect)
+  const following = champMode ? champSelect.championId : null
 
-  // When the champion in champ select changes, show it (adjusting state while rendering, the way
-  // React documents it, so no frame shows the old champion).
-  const [follow, setFollow] = useState(
+  // When the champion, mode or role in champ select changes, show it (adjusting state while
+  // rendering, the way React documents it, so no frame shows the old one).
+  const [championFollow, setChampionFollow] = useState(
     /** @type {{ selected: number | null, seen: number | null }} */ ({
       selected: null,
       seen: null,
     }),
   )
-  const current = followChampion(follow, following)
-  if (current !== follow) setFollow(current)
-  const selected = current.selected
-  const setSelected = (/** @type {number | null} */ id) => setFollow({ ...current, selected: id })
+  const currentChampion = follow(championFollow, following)
+  if (currentChampion !== championFollow) setChampionFollow(currentChampion)
+  const selected = currentChampion.selected
+  const setSelected = (/** @type {number | null} */ id) =>
+    setChampionFollow({ ...currentChampion, selected: id })
 
-  const { loading, data, reload } = useMayhemChampion(selected)
+  const [modeFollow, setModeFollow] = useState(
+    /** @type {{ selected: 'mayhem' | 'aram' | 'rift' | 'urf', seen: 'mayhem' | 'aram' | 'rift' | 'urf' | null }} */ ({
+      selected: 'mayhem',
+      seen: null,
+    }),
+  )
+  const currentMode = follow(modeFollow, champMode)
+  if (currentMode !== modeFollow) setModeFollow(currentMode)
+  const mode = currentMode.selected
+  const setMode = (/** @type {typeof mode} */ id) => setModeFollow({ ...currentMode, selected: id })
+
+  const myRole = champMode === 'rift' ? roleOfPlayer(champSelect) : null
+  const [roleFollow, setRoleFollow] = useState(
+    /** @type {{ selected: string | null, seen: string | null }} */ ({
+      selected: null,
+      seen: null,
+    }),
+  )
+  const currentRole = follow(roleFollow, myRole)
+  if (currentRole !== roleFollow) setRoleFollow(currentRole)
+  const setRole = (/** @type {string | null} */ id) =>
+    setRoleFollow({ ...currentRole, selected: id })
+
+  const mayhem = mode === 'mayhem'
+  const mayhemData = useMayhemChampion(mayhem ? selected : null)
+  const modeData = useChampionBuild(
+    mayhem ? null : selected,
+    mayhem ? null : mode,
+    mode === 'rift' ? currentRole.selected : null,
+  )
+  const { loading, data, reload } = mayhem ? mayhemData : modeData
+  // The role the data is for: the one asked, or the champion's most played one.
+  const role = mode === 'rift' ? (data?.ok ? data.position : currentRole.selected) : null
 
   // Champions that have Mayhem data (all of them if the tier list could not be loaded), by name;
-  // none while it loads, so the list does not change under the player.
-  const ids =
-    tiers === null
+  // none while it loads, so the list does not change under the player. The other modes have every
+  // champion.
+  // (The client's list also has the variants of Mayhem's "classic" queue, ids from 60000, with
+  // the same names as the real champions: those are left out.)
+  const everyChampion = Object.keys(champions)
+    .map(Number)
+    .filter((id) => id < 10_000)
+  const ids = !mayhem
+    ? everyChampion
+    : tiers === null
       ? []
       : tiers.length > 0
         ? tiers.map((t) => t.championId)
-        : Object.keys(champions).map(Number)
+        : everyChampion
   const options = ids
     .filter((id) => champions[id])
     .sort((a, b) => champions[a].localeCompare(champions[b]))
@@ -63,7 +109,7 @@ export default function MayhemPage() {
         <Empty>Start the League client and log in to browse champions.</Empty>
       ) : (
         <>
-          {champSelect.active && champSelect.mayhem && (
+          {champMode && (
             <div
               role="status"
               className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-accent/40 bg-accent/10 px-4 py-2.5 text-sm"
@@ -73,6 +119,8 @@ export default function MayhemPage() {
                 {champSelect.championId
                   ? `In champion select: following ${champions[champSelect.championId] ?? 'your champion'}`
                   : 'In champion select: waiting for your champion…'}
+                {' · '}
+                {INFO_MODES.find((m) => m.id === champMode)?.label}
               </span>
               {following && selected !== following && (
                 <button
@@ -85,6 +133,13 @@ export default function MayhemPage() {
               )}
             </div>
           )}
+
+          <div className="space-y-3">
+            <Tabs label="Game mode" items={INFO_MODES} value={mode} onChange={setMode} />
+            {mode === 'rift' && (
+              <Tabs label="Role" items={ROLES} value={role} onChange={setRole} small />
+            )}
+          </div>
 
           <div className="flex items-end gap-3">
             {selected ? (
@@ -109,7 +164,7 @@ export default function MayhemPage() {
                 onChange={setSelected}
               />
             </div>
-            {data?.ok && data.tier && (
+            {mayhem && data?.ok && data.tier && (
               <p className="pb-2 text-sm text-fg-muted">
                 Mayhem tier <span className="font-semibold text-fg">{data.tier.tier}</span> · rank #
                 {data.tier.rank}
@@ -117,13 +172,24 @@ export default function MayhemPage() {
             )}
           </div>
 
-          <Body
-            selected={selected}
-            loading={loading}
-            data={data}
-            reload={reload}
-            inChampSelect={champSelect.active && champSelect.mayhem}
-          />
+          {mayhem ? (
+            <Body
+              selected={selected}
+              loading={loading}
+              data={data}
+              reload={reload}
+              inChampSelect={champMode === 'mayhem'}
+            />
+          ) : (
+            <ModeBody
+              selected={selected}
+              mode={/** @type {'aram' | 'rift' | 'urf'} */ (mode)}
+              loading={loading}
+              data={data}
+              reload={reload}
+              inChampSelect={champMode === mode}
+            />
+          )}
         </>
       )}
     </section>
@@ -171,6 +237,86 @@ function Body({ selected, loading, data, reload, inChampSelect }) {
           canApplySpells={inChampSelect}
         />
       )}
+    </div>
+  )
+}
+
+/**
+ * A row of choices (game modes, roles), one of them picked.
+ *
+ * @param {{
+ *   label: string,
+ *   items: { id: string, label: string }[],
+ *   value: string | null,
+ *   onChange: (id: any) => void,
+ *   small?: boolean,
+ * }} props
+ */
+function Tabs({ label, items, value, onChange, small = false }) {
+  return (
+    <div role="group" aria-label={label} className="flex flex-wrap gap-1.5">
+      {items.map((item) => (
+        <button
+          key={item.id}
+          type="button"
+          aria-pressed={value === item.id}
+          onClick={() => onChange(item.id)}
+          className={`rounded-md font-medium focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none ${
+            small ? 'px-2.5 py-1 text-xs' : 'px-3 py-1.5 text-sm'
+          } ${
+            value === item.id
+              ? 'bg-raised text-fg'
+              : 'text-fg-muted hover:bg-raised/60 hover:text-fg-soft'
+          }`}
+        >
+          {item.label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/**
+ * The build and the runes for a mode that has its own data (everything but ARAM: Mayhem).
+ *
+ * @param {{
+ *   selected: number | null,
+ *   mode: 'aram' | 'rift' | 'urf',
+ *   loading: boolean,
+ *   data: any,
+ *   reload: () => void,
+ *   inChampSelect: boolean,
+ * }} props  inChampSelect: a champion select of this mode, so spells and runes can be set.
+ */
+function ModeBody({ selected, mode, loading, data, reload, inChampSelect }) {
+  if (!selected) return <Empty>Pick a champion to see its build and runes.</Empty>
+  if (loading) return <Skeleton />
+  if (!data?.ok) {
+    return (
+      <Empty>
+        <p className="mb-3">{data?.error?.message ?? 'Stats are not available right now.'}</p>
+        <TryAgain onClick={reload} />
+      </Empty>
+    )
+  }
+  const request = { mode, position: data.position }
+  const label = INFO_MODES.find((m) => m.id === mode)?.label ?? mode
+  const roleLabel = ROLES.find((r) => r.id === data.position)?.label
+  return (
+    <div className="space-y-8">
+      <BuildPanel
+        championId={data.championId}
+        build={data.build}
+        canApplySpells={inChampSelect}
+        importRequest={request}
+        note={`${label}${roleLabel ? `, ${roleLabel}` : ''} at Emerald+ (${data.build.games.toLocaleString()} games)`}
+      />
+      <RunePanel
+        championId={data.championId}
+        pages={data.build.runePages}
+        request={request}
+        canApply={inChampSelect}
+      />
     </div>
   )
 }

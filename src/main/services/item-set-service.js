@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { parseBuildRequest } from '@shared/modes.js'
 import { createChatNote, setupLine } from './chat-note.js'
 import { APP_NAME } from '@shared/app-info.js'
 
@@ -188,21 +189,45 @@ export function createItemSetService({ lcu, gameData, stats, settings }) {
     }
   }
 
+  /**
+   * @param {unknown} championId
+   * @param {ImportTarget} [target]  The build data and the map; normal ARAM's by default.
+   * @param {{ announce?: boolean }} [options]  announce: put a line in the champion select chat
+   *   (when the player turned that on); false when the caller sends one line for several imports.
+   * @returns {Promise<Result<{ title: string }>>}
+   */
+  function importItemSet(championId, target = DEFAULT_TARGET, { announce = true } = {}) {
+    if (!Number.isInteger(championId) || /** @type {number} */ (championId) < 1) {
+      return Promise.resolve(fail('INVALID_INPUT', 'Invalid champion.'))
+    }
+    const result = queue.then(() => run(/** @type {number} */ (championId), target, announce))
+    queue = result.catch(() => {})
+    return result
+  }
+
   return {
+    importItemSet,
+
     /**
+     * The same for a mode the page chose (`aram`, `rift` with a role, `urf`): the build data of
+     * that mode, and the set shows on that mode's map.
+     *
      * @param {unknown} championId
-     * @param {ImportTarget} [target]  The build data and the map; normal ARAM's by default.
-     * @param {{ announce?: boolean }} [options]  announce: put a line in the champion select chat
-     *   (when the player turned that on); false when the caller sends one line for several imports.
+     * @param {unknown} request  `{ mode, position? }`, validated here.
      * @returns {Promise<Result<{ title: string }>>}
      */
-    importItemSet(championId, target = DEFAULT_TARGET, { announce = true } = {}) {
-      if (!Number.isInteger(championId) || /** @type {number} */ (championId) < 1) {
-        return Promise.resolve(fail('INVALID_INPUT', 'Invalid champion.'))
+    importItemSetFor(championId, request) {
+      const { mode, position } = /** @type {any} */ (request ?? {})
+      const asked = parseBuildRequest(mode, position)
+      // Summoner's Rift needs a role: the page always knows which one it is showing.
+      if (!asked || (asked.mode.positional && !asked.position)) {
+        return Promise.resolve(fail('INVALID_INPUT', 'Invalid request.'))
       }
-      const result = queue.then(() => run(/** @type {number} */ (championId), target, announce))
-      queue = result.catch(() => {})
-      return result
+      return importItemSet(championId, {
+        opgg: asked.mode.opgg,
+        position: asked.position,
+        mapId: asked.mode.mapId,
+      })
     },
   }
 }

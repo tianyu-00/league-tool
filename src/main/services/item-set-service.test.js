@@ -190,4 +190,30 @@ describe('importItemSet', () => {
     await Promise.all([service.importItemSet(26), service.importItemSet(26)])
     expect(order).toEqual(['read', 'put', 'read', 'put'])
   })
+
+  it('imports for the mode the page chose: the build of that mode, on that mode’s map', async () => {
+    const { service, lcu, stats } = setup()
+    expect(await service.importItemSetFor(26, { mode: 'rift', position: 'support' })).toMatchObject(
+      { ok: true },
+    )
+    expect(stats.opgg.getBuild).toHaveBeenCalledWith(26, { mode: 'ranked', position: 'support' })
+    expect(lcu.put.mock.calls[0][1].itemSets.at(-1).associatedMaps).toEqual([11])
+    await service.importItemSetFor(26, { mode: 'aram' })
+    expect(stats.opgg.getBuild).toHaveBeenLastCalledWith(26, { mode: 'aram', position: null })
+    expect(lcu.put.mock.calls[1][1].itemSets.at(-1).associatedMaps).toEqual([12])
+  })
+
+  it.each([
+    ['Summoner’s Rift without a role', { mode: 'rift' }],
+    ['a mode without data of its own', { mode: 'mayhem' }],
+    ['a role in ARAM', { mode: 'aram', position: 'top' }],
+    ['nothing', undefined],
+  ])('refuses %s for a page request', async (_, request) => {
+    const { service, lcu } = setup()
+    expect(await service.importItemSetFor(26, request)).toMatchObject({
+      ok: false,
+      error: { code: 'INVALID_INPUT' },
+    })
+    expect(lcu.put).not.toHaveBeenCalled()
+  })
 })

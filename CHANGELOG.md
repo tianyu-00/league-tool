@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.20.3] - 2026-12-04
+
+### Changed
+
+- The notice on the Rewards page is back to its short form: event rewards can be the same ones
+  listed under Rewards, and claiming one clears both.
+
 ## [0.20.2] - 2026-12-04
 
 ### Changed

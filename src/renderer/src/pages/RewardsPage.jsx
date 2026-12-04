@@ -285,8 +285,7 @@ export default function RewardsPage() {
 
         {rows.some((r) => r.kind === 'event') && rows.some((r) => r.kind === 'grant') && (
           <p className="text-xs text-fg-subtle">
-            Event hub claims all of its rewards at once. They are the same as the Rewards above, so
-            to claim them one by one, use those rows.
+            Event rewards can be the same ones listed under Rewards: claiming one clears both.
           </p>
         )}
         {failed.length > 0 && rows.length > 0 && (

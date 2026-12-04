@@ -84,6 +84,13 @@ Steps:
    unnamed. Not seen: a streamer-mode player in the list, and the whole sequence live in the app
    (champion select, in game with names, after).
 
+## Automation tools (started 2026-12-04, at the owner's request)
+
+Lobby-side helpers, each an opt-in setting under Settings > Automation, none acting in the game.
+
+1. [done, not seen live] Accept the match automatically (`auto-accept-service`).
+2. Next ones to be decided with the owner.
+
 Open items carried over:
 
 - The Home page is the former Match history page (renamed 0.12.10). The M5 "Profile and stats views"

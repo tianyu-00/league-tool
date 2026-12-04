@@ -23,6 +23,8 @@ import { DEFAULT_UI_SCALE, UI_SCALE_VALUES } from '@shared/ui-scale.js'
  *   default.
  * @property {boolean} champSelectAutoOpen  Open the Champ select page by itself when a champion
  *   select starts. On by default.
+ * @property {boolean} autoAcceptMatch  Accept the match when one is found ("Match found"), by itself.
+ *   Off by default.
  * @property {boolean} augmentRecognition  In an ARAM: Mayhem game, read the augment choice off the
  *   display the game is on (screen capture) to know which augments are offered, and show the in-game
  *   overlay (stats and combos over the cards) for them. Off by default.
@@ -42,6 +44,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   itemSetDiversify: false,
   mayhemChatNote: false,
   postGameAutoOpen: true,
+  autoAcceptMatch: false,
   champSelectAutoOpen: true,
   augmentRecognition: false,
   flashKey: 'keep',
@@ -64,6 +67,7 @@ const fields = {
   itemSetDiversify: z.boolean(),
   mayhemChatNote: z.boolean(),
   postGameAutoOpen: z.boolean(),
+  autoAcceptMatch: z.boolean(),
   champSelectAutoOpen: z.boolean(),
   augmentRecognition: z.boolean(),
   flashKey: z.enum(['keep', 'D', 'F']),

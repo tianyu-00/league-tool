@@ -8,6 +8,7 @@ import { findCredentials } from '../lcu/lockfile.js'
 import { createSettingsStore } from '../settings/store.js'
 import { createNameReader } from '../vision/ocr.js'
 import { createAugmentService } from './augment-service.js'
+import { createAutoAcceptService } from './auto-accept-service.js'
 import { createAssetService } from './asset-service.js'
 import { createChampSelectService } from './champ-select-service.js'
 import { createClientStateService } from './client-state-service.js'
@@ -75,6 +76,7 @@ export async function createServices({ userDataDir, openPath, capture }) {
 
   const mayhem = createMayhemService({ stats, gameData })
   const postGame = createPostGameService({ lcu, clientState })
+  createAutoAcceptService({ lcu, clientState, settings })
   const matchRoster = createMatchRosterService({
     champSelect,
     postGame,

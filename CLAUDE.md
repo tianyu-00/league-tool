@@ -57,6 +57,8 @@ Path aliases: `@shared` -> `src/shared` (all targets), `@` -> `src/renderer/src`
 - Security: `contextIsolation: true`, `sandbox: true`, `nodeIntegration: false`. Expose narrow
   functions from preload, never `ipcRenderer` or Node APIs. Add channel names to `src/shared/ipc-channels.js`.
 - Do not build anything that automates gameplay or gives an unfair in-game advantage (Riot's rules).
+  Automation tools are limited to the lobby (so far: accepting the match), opt-in (a setting, off by
+  default) and never act inside the game.
   Never read or write the game's memory or files or inject into the game process; screen capture
   of the display the game is on (only the card areas are read; never stored or sent) and a
   separate overlay window are fine. No augment win rates (tiers, scores

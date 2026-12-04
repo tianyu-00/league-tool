@@ -169,6 +169,18 @@ showIfSummonerSpell, hideIfSummonerSpell }], preferredItemSlots }] }`. `PUT` the
   it, and uses the ids of the other team for nothing (no lookups); the names come from the
   finished game's block.
 
+## Ready check (the endpoints exist; the accept was not tried live)
+
+- The gameflow phase is `ReadyCheck` while "Match found" is up. `GET /lol-matchmaking/v1/ready-check`
+  gives `{ state, playerResponse, dodgeWarning, timer, declinerIds }` (`InProgress` and `None` while
+  the player has not answered) and answers 404 "Not attached to a matchmaking queue" outside one.
+  `POST /lol-matchmaking/v1/ready-check/accept` (and `/decline`) answers it. The auto accept setting
+  uses only the accept, only for an open check the player has not answered.
+- The client also has an accept of its own: `GET /lol-lobby-team-builder/v1/ready-check/is-auto-accept`.
+- Riot's developer policy asks League client tools to be registered with it before release and
+  limits them to its approved endpoints; nothing found names auto accept. Fine for this personal
+  tool; register the app first if it is ever released.
+
 ## End of game (verified 2026-12-03, custom ARAM: Mayhem game, client 16.23)
 
 - `GET /lol-end-of-game/v1/eog-stats-block` answers 404 until the gameflow phase is `EndOfGame`

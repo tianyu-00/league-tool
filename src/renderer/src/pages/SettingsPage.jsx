@@ -23,6 +23,7 @@ export default function SettingsPage({ settings, onSave }) {
   const [chatNote, setChatNote] = useState(settings.mayhemChatNote)
   const [autoOpen, setAutoOpen] = useState(settings.postGameAutoOpen)
   const [csOpen, setCsOpen] = useState(settings.champSelectAutoOpen)
+  const [autoAccept, setAutoAccept] = useState(settings.autoAcceptMatch)
   const [recognise, setRecognise] = useState(settings.augmentRecognition)
   const [flashKey, setFlashKey] = useState(settings.flashKey)
   const version = useAppVersion()
@@ -41,6 +42,7 @@ export default function SettingsPage({ settings, onSave }) {
     chatNote !== settings.mayhemChatNote ||
     autoOpen !== settings.postGameAutoOpen ||
     csOpen !== settings.champSelectAutoOpen ||
+    autoAccept !== settings.autoAcceptMatch ||
     recognise !== settings.augmentRecognition ||
     flashKey !== settings.flashKey
 
@@ -57,6 +59,7 @@ export default function SettingsPage({ settings, onSave }) {
       mayhemChatNote: chatNote,
       postGameAutoOpen: autoOpen,
       champSelectAutoOpen: csOpen,
+      autoAcceptMatch: autoAccept,
       augmentRecognition: recognise,
       flashKey,
     })
@@ -147,6 +150,25 @@ export default function SettingsPage({ settings, onSave }) {
             <p className="text-sm text-fg-muted sm:text-right">
               {sgp.region ?? 'Log in to the League client'}
             </p>
+          </SettingRow>
+        </SettingsGroup>
+
+        <SettingsGroup title="Automation">
+          <SettingRow
+            id="auto-accept-match"
+            title="Accept the match automatically"
+            description="When a match is found, click Accept for you. It only does what you would do on the Match found window, once per match; it never declines, queues or does anything in the game. Off by default."
+          >
+            <label className="flex items-center gap-3 text-sm text-fg-muted sm:justify-end">
+              <input
+                id="auto-accept-match"
+                type="checkbox"
+                checked={autoAccept}
+                onChange={(e) => setAutoAccept(e.target.checked)}
+                className="size-4 accent-accent"
+              />
+              {autoAccept ? 'On' : 'Off'}
+            </label>
           </SettingRow>
         </SettingsGroup>
 

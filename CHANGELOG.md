@@ -6,6 +6,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-04
+
+### Added
+
+- Automation: "Accept the match automatically" (Settings > Automation, off by default). When a match
+  is found it clicks Accept for you, once per match, and only if you have not answered the check
+  yourself. It never declines, queues or does anything in the game.
+
 ## [0.12.10] - 2026-12-03
 
 ### Changed

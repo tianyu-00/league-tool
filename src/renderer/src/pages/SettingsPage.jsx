@@ -25,6 +25,7 @@ export default function SettingsPage({ settings, onSave }) {
   const [autoOpen, setAutoOpen] = useState(settings.postGameAutoOpen)
   const [csOpen, setCsOpen] = useState(settings.champSelectAutoOpen)
   const [autoAccept, setAutoAccept] = useState(settings.autoAcceptMatch)
+  const [acceptDelay, setAcceptDelay] = useState(settings.autoAcceptDelay)
   const [autoRunes, setAutoRunes] = useState(settings.autoRunes)
   const [recognise, setRecognise] = useState(settings.augmentRecognition)
   const [flashKey, setFlashKey] = useState(settings.flashKey)
@@ -45,6 +46,7 @@ export default function SettingsPage({ settings, onSave }) {
     autoOpen !== settings.postGameAutoOpen ||
     csOpen !== settings.champSelectAutoOpen ||
     autoAccept !== settings.autoAcceptMatch ||
+    acceptDelay !== settings.autoAcceptDelay ||
     autoRunes !== settings.autoRunes ||
     recognise !== settings.augmentRecognition ||
     flashKey !== settings.flashKey
@@ -63,6 +65,7 @@ export default function SettingsPage({ settings, onSave }) {
       postGameAutoOpen: autoOpen,
       champSelectAutoOpen: csOpen,
       autoAcceptMatch: autoAccept,
+      autoAcceptDelay: acceptDelay,
       autoRunes,
       augmentRecognition: recognise,
       flashKey,
@@ -176,6 +179,28 @@ export default function SettingsPage({ settings, onSave }) {
               />
               {autoAccept ? 'On' : 'Off'}
             </label>
+          </SettingRow>
+
+          <SettingRow
+            sub
+            disabled={!autoAccept}
+            id="auto-accept-delay"
+            title="Delay"
+            description="How long to wait after a match is found before accepting it. You can still accept it yourself in the meantime."
+          >
+            <select
+              id="auto-accept-delay"
+              value={acceptDelay}
+              onChange={(e) => setAcceptDelay(Number(e.target.value))}
+              className={CONTROL}
+            >
+              <option value={0}>No delay</option>
+              {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
+                <option key={n} value={n}>
+                  {n} second{n === 1 ? '' : 's'}
+                </option>
+              ))}
+            </select>
           </SettingRow>
 
           <SettingRow

@@ -69,6 +69,7 @@ describe('settings store', () => {
       mayhemChatNote: false,
       postGameAutoOpen: true,
       autoAcceptMatch: false,
+      autoAcceptDelay: 0,
       autoRunes: false,
       champSelectAutoOpen: true,
       augmentRecognition: false,
@@ -97,6 +98,7 @@ describe('settings store', () => {
     ['unknown interface size', { uiScale: 3 }],
     ['non-boolean auto spells', { mayhemAutoSpells: 'yes' }],
     ['unknown flash key', { flashKey: 'Q' }],
+    ['accept delay too long', { autoAcceptDelay: 30 }],
     ['non-object', 'EUW'],
   ])('rejects a patch with %s and leaves settings unchanged', async (_, patch) => {
     const store = createSettingsStore({ filePath })

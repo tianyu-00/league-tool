@@ -40,6 +40,9 @@ export function createAutoAcceptService({
     if (running) return
     running = true
     try {
+      // The player may want a moment before the match is accepted (they can answer it themselves).
+      const delay = settings.get().autoAcceptDelay
+      if (delay > 0) await wait(delay * 1000)
       for (let poll = 0; poll < MAX_POLLS && active(); poll++) {
         try {
           const check = await lcu.get(READY_CHECK_URI)

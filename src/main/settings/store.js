@@ -25,6 +25,8 @@ import { DEFAULT_UI_SCALE, UI_SCALE_VALUES } from '@shared/ui-scale.js'
  *   select starts. On by default.
  * @property {boolean} autoAcceptMatch  Accept the match when one is found ("Match found"), by itself.
  *   Off by default.
+ * @property {number} autoAcceptDelay  Seconds to wait after the match is found before accepting
+ *   (0 to 8; a ready check lasts about 12). 0 by default.
  * @property {boolean} autoRunes  In a champion select, put the champion's most played rune page in
  *   the client by itself. Off by default.
  * @property {boolean} augmentRecognition  In an ARAM: Mayhem game, read the augment choice off the
@@ -47,6 +49,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   mayhemChatNote: false,
   postGameAutoOpen: true,
   autoAcceptMatch: false,
+  autoAcceptDelay: 0,
   autoRunes: false,
   champSelectAutoOpen: true,
   augmentRecognition: false,
@@ -71,6 +74,7 @@ const fields = {
   mayhemChatNote: z.boolean(),
   postGameAutoOpen: z.boolean(),
   autoAcceptMatch: z.boolean(),
+  autoAcceptDelay: z.number().int().min(0).max(8),
   autoRunes: z.boolean(),
   champSelectAutoOpen: z.boolean(),
   augmentRecognition: z.boolean(),

@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-12-04
+
+### Added
+
+- A delay for accepting the match (Settings > Automation, under Accept the match): no delay, or 1 to
+  8 seconds after the match is found. You can still accept it yourself in the meantime.
+
 ## [0.16.2] - 2026-12-04
 
 ### Changed

@@ -14,6 +14,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
  * @property {boolean} mayhemChatNote
  * @property {boolean} postGameAutoOpen
  * @property {boolean} autoAcceptMatch
+ * @property {number} autoAcceptDelay
  * @property {boolean} autoRunes
  * @property {boolean} champSelectAutoOpen
  * @property {boolean} augmentRecognition

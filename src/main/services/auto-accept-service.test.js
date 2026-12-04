@@ -7,7 +7,7 @@ const notQueued = () =>
 const OPEN = { state: 'InProgress', playerResponse: 'None', timer: 8 }
 const ACCEPT = '/lol-matchmaking/v1/ready-check/accept'
 
-function setup({ on = true, phase = 'Lobby' } = {}) {
+function setup({ on = true, phase = 'Lobby', delay = 0, wait = async () => {} } = {}) {
   let current = { phase }
   let enabled = on
   const clientListeners = []
@@ -21,10 +21,10 @@ function setup({ on = true, phase = 'Lobby' } = {}) {
     lcu,
     clientState: { get: () => current, onChange: (fn) => (clientListeners.push(fn), () => {}) },
     settings: {
-      get: () => ({ autoAcceptMatch: enabled }),
+      get: () => ({ autoAcceptMatch: enabled, autoAcceptDelay: delay }),
       onChange: (fn) => (settingsListeners.push(fn), () => {}),
     },
-    wait: async () => {},
+    wait,
     log: vi.fn(),
   })
   return {
@@ -42,6 +42,24 @@ function setup({ on = true, phase = 'Lobby' } = {}) {
 }
 
 describe('the auto accept', () => {
+  it('waits the chosen delay before accepting', async () => {
+    let release
+    const waits = []
+    const t = setup({
+      delay: 3,
+      wait: (ms) => {
+        waits.push(ms)
+        return ms === 3000 ? new Promise((r) => (release = r)) : Promise.resolve()
+      },
+    })
+    t.phase('ReadyCheck')
+    await new Promise((r) => setTimeout(r, 10))
+    expect(waits).toEqual([3000])
+    expect(t.lcu.post).not.toHaveBeenCalled()
+    release()
+    await vi.waitFor(() => expect(t.lcu.post).toHaveBeenCalledTimes(1))
+  })
+
   it('accepts a match that was found, once, after waiting for the check to exist', async () => {
     const t = setup()
     let calls = 0

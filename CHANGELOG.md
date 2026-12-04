@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.12.3] - 2026-12-03
+
+### Changed
+
+- Current match no longer loads everyone's games again 20 and 60 seconds after a game ends. The
+  cards show what was loaded when they first appeared; the Refresh button loads them again.
+
 ## [0.12.2] - 2026-12-03
 
 ### Changed

@@ -1,4 +1,3 @@
-import { useEffect } from 'react'
 import GameIcon from '@/components/GameIcon.jsx'
 import RankEmblem from '@/components/RankEmblem.jsx'
 import { RefreshIcon } from '@/components/icons.jsx'
@@ -24,9 +23,6 @@ const SOURCE_LABEL = {
   after: 'Finished game',
   none: '',
 }
-
-// After a game the new game takes a while to reach everyone's history: ask again twice.
-const REFRESH_AFTER_GAME_MS = [20_000, 60_000]
 
 /** @typedef {import('../../../main/services/post-game-service.js').RosterPlayer} Player */
 /** @typedef {import('@/lib/hooks.js').PlayerProfile} Profile */
@@ -315,14 +311,6 @@ export default function CurrentMatchPage({ onOpenPlayer }) {
   const queues = useGameNames('queue')
   const named = roster.players.filter((p) => p.kind === 'player' && p.puuid)
   const { profiles, reload } = usePlayerProfiles(named.map((p) => /** @type {string} */ (p.puuid)))
-
-  // Once the game has ended, ask again twice: the new game is not in everyone's history yet.
-  const finished = roster.source === 'after'
-  useEffect(() => {
-    if (!finished) return
-    const timers = REFRESH_AFTER_GAME_MS.map((ms) => setTimeout(reload, ms))
-    return () => timers.forEach(clearTimeout)
-  }, [finished, reload])
 
   if (roster.source === 'none') {
     return (

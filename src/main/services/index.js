@@ -74,7 +74,7 @@ export async function createServices({ userDataDir, openPath, capture }) {
 
   const mayhem = createMayhemService({ stats, gameData })
   const postGame = createPostGameService({ lcu, clientState })
-  const matchRoster = createMatchRosterService({ champSelect, postGame })
+  const matchRoster = createMatchRosterService({ champSelect, postGame, clientState, lcu })
   const overlay = createOverlayService({ augments, champSelect, mayhem, gameData })
 
   return {

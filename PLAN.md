@@ -75,9 +75,11 @@ Steps:
 2. [done] Card grid page (`CurrentMatchPage`) with the sketch's content; auto-open stays at champ
    select start. Checked in the running app with a fake roster built from real teammates: 5 per
    row, ranks, overviews, last 3 games with spells, items, augments or runes.
-3. In game: record `/lol-gameflow/v1/session` during a game (a watcher is ready, saves to
-   `local/gameflow/`) and add the game's players as a source (the other team, if the client names
-   them). Then a live check across a whole match: champion select, in game, after.
+3. [done] In game: recorded the gameflow session during a real game (`docs/lcu.md`): both teams
+   with champions and ids but no names. The roster takes the champions (your team keeps its
+   names, the other team is champion only); no ids of the other team are used. Tested, checked
+   on the real session. Still to see: the whole sequence live in the app (champion select, in
+   game, after).
 
 Open items carried over:
 

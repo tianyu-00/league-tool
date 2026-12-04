@@ -145,6 +145,20 @@ showIfSummonerSpell, hideIfSummonerSpell }], preferredItemSlots }] }`. `PUT` the
   event; the other five were `HIDDEN` with nothing. After a dodge and requeue the player's team had
   `cellId`s 5 to 9 (team 2), so `myTeam` is not always cells 0 to 4.
 
+## Gameflow session during a game (verified 2026-12-03, matchmade Mayhem, queue 2400)
+
+- `GET /lol-gameflow/v1/session` in `InProgress` (also `Reconnect`, `PreEndOfGame`, `EndOfGame`)
+  has `gameData.teamOne[]` and `teamTwo[]`, five each, `gameData.queue.id`, `gameData.gameId`,
+  `gameData.playerChampionSelections[]` (champion, skin, spells by puuid).
+- An entry: `championId`, `puuid`, `summonerId`, `profileIconId`, `selectedPosition` / `selectedRole`
+  (`NONE...`), `teamParticipantId`, `teamOwner`, `lastSelectedSkinIndex`, `summonerName` and
+  `summonerInternalName` (**both empty for everyone**). Which team is yours: the one holding your
+  puuid (the order is by the game's team, not yours).
+- So the client gives champions and ids for both teams but no names in a running game, and the
+  champion select already kept the other team's ids hidden. The app uses only the champions from
+  it, and uses the ids of the other team for nothing (no lookups); the names come from the
+  finished game's block.
+
 ## End of game (verified 2026-12-03, custom ARAM: Mayhem game, client 16.23)
 
 - `GET /lol-end-of-game/v1/eog-stats-block` answers 404 until the gameflow phase is `EndOfGame`

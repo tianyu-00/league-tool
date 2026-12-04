@@ -4,6 +4,8 @@ import { EventEmitter } from 'node:events'
 /** @typedef {import('./champ-select-service.js').ChampSelectPlayer} ChampSelectPlayer */
 /** @typedef {import('./post-game-service.js').PostGameService} PostGameService */
 /** @typedef {import('./post-game-service.js').RosterPlayer} RosterPlayer */
+/** @typedef {import('./client-state-service.js').ClientStateService} ClientStateService */
+/** @typedef {import('../lcu/client.js').LcuClient} LcuClient */
 
 /**
  * The ten players of the match the player is in or just played, from the champion select until the
@@ -22,6 +24,109 @@ export const NO_ROSTER = Object.freeze({ source: 'none', queueId: null, players:
 
 // A queue to compare a finished game's mode with, when its own queue is not known.
 const MODE_QUEUE = /** @type {Record<string, number>} */ ({ KIWI: 2400, ARAM: 450 })
+
+const SESSION_URI = '/lol-gameflow/v1/session'
+const IN_GAME_PHASES = new Set(['GameStart', 'InProgress', 'Reconnect'])
+
+/**
+ * The two teams of a running game, from the client's gameflow session: who is on each (by id) and
+ * their champions. The session gives no names for anyone, so it adds nothing but champions, and
+ * the ids are only used to tell which entry is whom (never to look anyone up).
+ *
+ * @param {any} session
+ * @param {string} myPuuid
+ * @returns {{ queueId: number | null, mine: GameEntry[], theirs: GameEntry[] } | null}
+ *   Null when the session has no teams or the player is in neither.
+ *
+ * @typedef {{ puuid: string, championId: number | null, bot: boolean }} GameEntry
+ */
+export function parseGameTeams(session, myPuuid) {
+  const data = session?.gameData
+  const toEntries = (/** @type {unknown} */ list) =>
+    Array.isArray(list)
+      ? list.map((p) => ({
+          puuid: typeof p?.puuid === 'string' ? p.puuid : '',
+          championId: Number.isInteger(p?.championId) && p.championId > 0 ? p.championId : null,
+          // Bots have no summoner of their own.
+          bot: p?.summonerId === 0,
+        }))
+      : []
+  const one = toEntries(data?.teamOne)
+  const two = toEntries(data?.teamTwo)
+  const inOne = one.some((p) => myPuuid && p.puuid === myPuuid)
+  const inTwo = two.some((p) => myPuuid && p.puuid === myPuuid)
+  if (!inOne && !inTwo) return null
+  const queue = data?.queue?.id
+  return {
+    queueId: Number.isInteger(queue) && queue > 0 ? queue : null,
+    mine: inOne ? one : two,
+    theirs: inOne ? two : one,
+  }
+}
+
+/**
+ * The roster during a game: your team as the champion select named it (champions updated), the
+ * other team as champions only (the client names nobody in the session).
+ *
+ * @param {RosterPlayer[]} previous
+ * @param {NonNullable<ReturnType<typeof parseGameTeams>>} teams
+ * @param {{ puuid: string, gameName: string, tagLine: string } | null} me
+ * @returns {RosterPlayer[]}
+ */
+export function gamePlayers(previous, teams, me) {
+  /** @type {RosterPlayer[]} */
+  const mine = []
+  const used = new Set()
+  for (const entry of teams.mine) {
+    const known = previous.find((p) => p.team === 'mine' && p.puuid && p.puuid === entry.puuid)
+    if (known) {
+      used.add(known)
+      mine.push({ ...known, championId: entry.championId ?? known.championId })
+    } else if (me && entry.puuid === me.puuid) {
+      mine.push({
+        team: 'mine',
+        kind: 'player',
+        isMe: true,
+        championId: entry.championId,
+        position: null,
+        puuid: me.puuid,
+        gameName: me.gameName,
+        tagLine: me.tagLine,
+      })
+    } else {
+      mine.push({
+        team: 'mine',
+        kind: entry.bot ? 'bot' : 'hidden',
+        isMe: false,
+        championId: entry.championId,
+        position: null,
+        puuid: null,
+        gameName: null,
+        tagLine: null,
+      })
+    }
+  }
+  // Keep the order the champion select had.
+  const order = (/** @type {RosterPlayer} */ p) => {
+    const i = previous.findIndex((q) => q.team === 'mine' && q.puuid && q.puuid === p.puuid)
+    return i === -1 ? Infinity : i
+  }
+  mine.sort((a, b) => order(a) - order(b))
+  const theirs = teams.theirs.map(
+    (entry) =>
+      /** @type {RosterPlayer} */ ({
+        team: 'theirs',
+        kind: entry.bot ? 'bot' : 'hidden',
+        isMe: false,
+        championId: entry.championId,
+        position: null,
+        puuid: null,
+        gameName: null,
+        tagLine: null,
+      }),
+  )
+  return [...mine, ...theirs]
+}
 
 /** @param {ChampSelectPlayer} p @returns {RosterPlayer} */
 const fromChampSelect = (p) => ({
@@ -43,9 +148,11 @@ const fromChampSelect = (p) => ({
  * @param {{
  *   champSelect: Pick<ChampSelectService, 'get' | 'onChange'>,
  *   postGame: Pick<PostGameService, 'get' | 'onChange'>,
+ *   clientState: Pick<ClientStateService, 'get' | 'onChange'>,
+ *   lcu: Pick<LcuClient, 'get'>,
  * }} deps
  */
-export function createMatchRosterService({ champSelect, postGame }) {
+export function createMatchRosterService({ champSelect, postGame, clientState, lcu }) {
   const emitter = new EventEmitter()
   /** @type {MatchRoster} */
   let state = NO_ROSTER
@@ -81,9 +188,38 @@ export function createMatchRosterService({ champSelect, postGame }) {
     set({ source: 'after', queueId, players: summary.players })
   }
 
+  // The game: read the session once per time the client enters a game phase (a reconnect too).
+  /** @type {string | null} */
+  let readPhase = null
+  async function fromGame() {
+    const phase = clientState.get().phase
+    if (!phase || !IN_GAME_PHASES.has(phase)) {
+      readPhase = null
+      return
+    }
+    if (readPhase === phase) return
+    readPhase = phase
+    const summoner = clientState.get().summoner
+    if (!summoner) return
+    try {
+      const teams = parseGameTeams(await lcu.get(SESSION_URI), summoner.puuid)
+      // A game phase may have ended while the session was read.
+      if (!teams || !IN_GAME_PHASES.has(clientState.get().phase ?? '')) return
+      set({
+        source: 'game',
+        queueId: teams.queueId ?? state.queueId,
+        players: gamePlayers(state.players, teams, summoner),
+      })
+    } catch {
+      // the champion select's list stays
+    }
+  }
+
   champSelect.onChange(fromState)
   postGame.onChange(fromPostGame)
+  clientState.onChange(() => void fromGame())
   fromState(champSelect.get())
+  void fromGame()
 
   return {
     /** @returns {MatchRoster} */

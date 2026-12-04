@@ -19,8 +19,9 @@ All notable changes to this project are documented here. The format follows
   (record, KDA, most played champions, record in this mode) and their last 3 games in detail
   (champion, result, KDA, summoner spells, items, augments or runes). A Refresh button loads
   everyone again, and the page asks again 20 and 60 seconds after a game, when the new game is not
-  in everyone's history yet. During the game the list is still the champion select's; the other
-  team's names while it runs are not shown yet.
+  in everyone's history yet. During the game your team keeps the names the champion select gave,
+  and the other team shows by champion only (the client names nobody in a running game; the names
+  come once the game is over).
 
 ## [0.11.0] - 2026-12-03
 

@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { createMatchRosterService } from './match-roster-service.js'
+import { describe, expect, it, vi } from 'vitest'
+import { createMatchRosterService, gamePlayers, parseGameTeams } from './match-roster-service.js'
 
 const csPlayer = (cellId, team, over = {}) => ({
   cellId,
@@ -45,6 +45,22 @@ const SUMMARY = (over = {}) => ({
   ...over,
 })
 
+// What the client's gameflow session lists during a game: both teams with ids and champions but no
+// names (docs/lcu.md). Player p0 (the champion select's cell 0, "Me") is in team two here.
+const entry = (puuid, championId, summonerId = 1) => ({
+  puuid,
+  championId,
+  summonerId,
+  summonerName: '',
+})
+const SESSION = {
+  gameData: {
+    queue: { id: 2400 },
+    teamOne: [entry('foe1', 201), entry('foe2', 202), entry('bot9', 203, 0)],
+    teamTwo: [entry('p1', 311), entry('p0', 310), entry('stranger', 399)],
+  },
+}
+
 function setup(initial = {}) {
   let cs = {
     active: false,
@@ -56,14 +72,20 @@ function setup(initial = {}) {
     ...initial,
   }
   let pg = { status: 'none', summary: null, seq: 0 }
+  let client = { phase: 'None', summoner: { puuid: 'p0', gameName: 'Name0', tagLine: 'EUW' } }
   const csListeners = []
   const pgListeners = []
+  const clientListeners = []
+  const lcu = { get: vi.fn(async () => SESSION) }
   const service = createMatchRosterService({
     champSelect: { get: () => cs, onChange: (fn) => (csListeners.push(fn), () => {}) },
     postGame: { get: () => pg, onChange: (fn) => (pgListeners.push(fn), () => {}) },
+    clientState: { get: () => client, onChange: (fn) => (clientListeners.push(fn), () => {}) },
+    lcu,
   })
   return {
     service,
+    lcu,
     champSelect(next) {
       cs = { ...cs, ...next }
       for (const fn of csListeners) fn(cs)
@@ -71,6 +93,10 @@ function setup(initial = {}) {
     postGame(next) {
       pg = { ...pg, ...next }
       for (const fn of pgListeners) fn(pg)
+    },
+    phase(next) {
+      client = { ...client, phase: next }
+      for (const fn of clientListeners) fn(client)
     },
   }
 }
@@ -135,5 +161,80 @@ describe('the match roster', () => {
     t.postGame({ status: 'loading', seq: 0, summary: null })
     t.postGame({ status: 'failed', seq: 0, summary: null })
     expect(t.service.get().source).toBe('none')
+  })
+
+  it('shows the game: your team as the champion select named it, the other team by champion only', async () => {
+    const t = setup()
+    t.champSelect(CS)
+    t.champSelect({ active: false, players: [] })
+    t.phase('InProgress')
+    await vi.waitFor(() => expect(t.service.get().source).toBe('game'))
+    const { players } = t.service.get()
+    // your team keeps its names and order, with the champions the game says
+    expect(
+      players.filter((p) => p.team === 'mine').map((p) => [p.gameName, p.championId, p.isMe]),
+    ).toEqual([
+      ['Name0', 310, true],
+      ['Name1', 311, false],
+      [null, 399, false],
+    ])
+    // the other team: champions, no names and no ids, a bot as a bot
+    const theirs = players.filter((p) => p.team === 'theirs')
+    expect(theirs.map((p) => [p.kind, p.championId])).toEqual([
+      ['hidden', 201],
+      ['hidden', 202],
+      ['bot', 203],
+    ])
+    expect(theirs.every((p) => p.puuid === null && p.gameName === null)).toBe(true)
+    expect(
+      t.service.get().players.find((p) => p.gameName === null && p.team === 'mine'),
+    ).toMatchObject({ kind: 'hidden', puuid: null })
+  })
+
+  it('reads the session once per game phase, and knows you when the app started mid-game', async () => {
+    const t = setup()
+    t.phase('InProgress')
+    await vi.waitFor(() => expect(t.service.get().source).toBe('game'))
+    t.phase('InProgress')
+    t.phase('InProgress')
+    expect(t.lcu.get).toHaveBeenCalledTimes(1)
+    // no champion select was seen: only you are named, from the client's own account
+    const mine = t.service.get().players.filter((p) => p.team === 'mine')
+    expect(mine.find((p) => p.isMe)).toMatchObject({
+      gameName: 'Name0',
+      puuid: 'p0',
+      kind: 'player',
+    })
+    expect(mine.filter((p) => p.kind === 'hidden')).toHaveLength(2)
+    expect(t.service.get().queueId).toBe(2400)
+    t.phase('Reconnect') // a reconnect reads it again
+    await vi.waitFor(() => expect(t.lcu.get).toHaveBeenCalledTimes(2))
+  })
+
+  it('leaves the roster alone when the session is not usable', async () => {
+    const t = setup()
+    t.champSelect(CS)
+    t.champSelect({ active: false, players: [] })
+    t.lcu.get.mockRejectedValue(new Error('404'))
+    t.phase('InProgress')
+    await new Promise((r) => setTimeout(r, 5))
+    expect(t.service.get().source).toBe('champ-select')
+  })
+})
+
+describe('parseGameTeams and gamePlayers', () => {
+  it('finds your team by your id, and nothing without you in it', () => {
+    expect(parseGameTeams(SESSION, 'p0')?.mine.map((p) => p.championId)).toEqual([311, 310, 399])
+    expect(parseGameTeams(SESSION, 'foe1')?.mine).toHaveLength(3)
+    expect(parseGameTeams(SESSION, 'nobody')).toBeNull()
+    expect(parseGameTeams({}, 'p0')).toBeNull()
+    expect(parseGameTeams(SESSION, '')).toBeNull()
+  })
+
+  it('keeps no ids of the other team', () => {
+    const teams = parseGameTeams(SESSION, 'p0')
+    expect(gamePlayers([], teams, null).filter((p) => p.team === 'theirs')).toEqual(
+      expect.arrayContaining([expect.objectContaining({ puuid: null, kind: 'hidden' })]),
+    )
   })
 })

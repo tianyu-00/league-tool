@@ -31,6 +31,9 @@ export default function SettingsPage({ settings, onSave }) {
   const [honorDelay, setHonorDelay] = useState(settings.autoHonorDelay)
   const [playAgain, setPlayAgain] = useState(settings.autoPlayAgain)
   const [playAgainDelay, setPlayAgainDelay] = useState(settings.autoPlayAgainDelay)
+  const [autoStart, setAutoStart] = useState(settings.autoStartMatch)
+  const [startDelay, setStartDelay] = useState(settings.autoStartDelay)
+  const [startLimit, setStartLimit] = useState(settings.autoStartLimit)
   const [autoRunes, setAutoRunes] = useState(settings.autoRunes)
   const [recognise, setRecognise] = useState(settings.augmentRecognition)
   const [flashKey, setFlashKey] = useState(settings.flashKey)
@@ -57,6 +60,9 @@ export default function SettingsPage({ settings, onSave }) {
     honorDelay !== settings.autoHonorDelay ||
     playAgain !== settings.autoPlayAgain ||
     playAgainDelay !== settings.autoPlayAgainDelay ||
+    autoStart !== settings.autoStartMatch ||
+    startDelay !== settings.autoStartDelay ||
+    startLimit !== settings.autoStartLimit ||
     autoRunes !== settings.autoRunes ||
     recognise !== settings.augmentRecognition ||
     flashKey !== settings.flashKey
@@ -81,6 +87,9 @@ export default function SettingsPage({ settings, onSave }) {
       autoHonorDelay: honorDelay,
       autoPlayAgain: playAgain,
       autoPlayAgainDelay: playAgainDelay,
+      autoStartMatch: autoStart,
+      autoStartDelay: startDelay,
+      autoStartLimit: startLimit,
       autoRunes,
       augmentRecognition: recognise,
       flashKey,
@@ -203,7 +212,7 @@ export default function SettingsPage({ settings, onSave }) {
             title="Delay"
             description="Seconds to wait after a match is found before accepting it (0 to 8). You can still accept it yourself in the meantime."
           >
-            <SecondsInput
+            <NumberInput
               id="auto-accept-delay"
               value={acceptDelay}
               max={8}
@@ -256,7 +265,7 @@ export default function SettingsPage({ settings, onSave }) {
             title="Delay"
             description="Seconds to wait after the honor vote appears before giving the honors (0 to 35)."
           >
-            <SecondsInput
+            <NumberInput
               id="auto-honor-delay"
               value={honorDelay}
               max={35}
@@ -288,11 +297,61 @@ export default function SettingsPage({ settings, onSave }) {
             title="Delay"
             description="Seconds to wait after the game before going back (0 to 30). It goes back after the honors."
           >
-            <SecondsInput
+            <NumberInput
               id="auto-play-again-delay"
               value={playAgainDelay}
               max={30}
               onChange={setPlayAgainDelay}
+            />
+          </SettingRow>
+
+          <SettingRow
+            id="auto-start-match"
+            title="Start the next match"
+            description="After a game, once you are back in the lobby, starts the queue for you if you are the leader. It never starts a queue in a lobby you opened yourself."
+          >
+            <label className="flex items-center gap-3 text-sm text-fg-muted sm:justify-end">
+              <input
+                id="auto-start-match"
+                type="checkbox"
+                checked={autoStart}
+                onChange={(e) => setAutoStart(e.target.checked)}
+                className="size-4 accent-accent"
+              />
+              {autoStart ? 'On' : 'Off'}
+            </label>
+          </SettingRow>
+
+          <SettingRow
+            sub
+            disabled={!autoStart}
+            id="auto-start-delay"
+            title="Delay"
+            description="Seconds to wait in the lobby before starting the queue (0 to 30)."
+          >
+            <NumberInput
+              id="auto-start-delay"
+              value={startDelay}
+              max={30}
+              onChange={setStartDelay}
+            />
+          </SettingRow>
+
+          <SettingRow
+            sub
+            disabled={!autoStart}
+            id="auto-start-limit"
+            title="Games in a row"
+            description="How many games it may start before it stops (1 to 20). Switch it off and on again to start the count over."
+          >
+            <NumberInput
+              id="auto-start-limit"
+              value={startLimit}
+              min={1}
+              max={20}
+              whole
+              unit="games"
+              onChange={setStartLimit}
             />
           </SettingRow>
 
@@ -494,12 +553,16 @@ function RemoteDataStatus({ status, onCheck }) {
 }
 
 /**
- * A number of seconds, typed in, with decimals (rounded to 0.01). A number above the maximum becomes
- * the maximum; an empty or half-typed box goes back to the last valid number when it loses focus.
+ * A number typed in: seconds with decimals (rounded to 0.01), or with `whole` a whole number. A
+ * number above the maximum becomes the maximum; an empty or half-typed box goes back to the last
+ * valid number when it loses focus.
  *
- * @param {{ id: string, value: number, max: number, onChange: (value: number) => void }} props
+ * @param {{
+ *   id: string, value: number, max: number, onChange: (value: number) => void,
+ *   min?: number, whole?: boolean, unit?: string,
+ * }} props
  */
-function SecondsInput({ id, value, max, onChange }) {
+function NumberInput({ id, value, max, onChange, min = 0, whole = false, unit = 'seconds' }) {
   // What is being typed; null when not editing, so the box shows the saved number.
   const [text, setText] = useState(/** @type {string | null} */ (null))
   return (
@@ -507,22 +570,22 @@ function SecondsInput({ id, value, max, onChange }) {
       <input
         id={id}
         type="number"
-        inputMode="decimal"
-        min={0}
+        inputMode={whole ? 'numeric' : 'decimal'}
+        min={min}
         max={max}
-        step={0.1}
+        step={whole ? 1 : 0.1}
         value={text ?? String(value)}
         onChange={(e) => {
           setText(e.target.value)
           const n = Number(e.target.value)
-          if (e.target.value !== '' && Number.isFinite(n) && n >= 0) {
-            onChange(Math.min(Math.round(n * 100) / 100, max))
+          if (e.target.value !== '' && Number.isFinite(n) && n >= min) {
+            onChange(Math.min(whole ? Math.round(n) : Math.round(n * 100) / 100, max))
           }
         }}
         onBlur={() => setText(null)}
         className={`${CONTROL} w-24`}
       />
-      <span className="text-sm text-fg-muted">seconds</span>
+      <span className="w-16 text-sm text-fg-muted">{unit}</span>
     </div>
   )
 }

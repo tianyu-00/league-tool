@@ -6,6 +6,17 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.21.0] - 2026-12-04
+
+### Added
+
+- "Start the next match" (off by default; Settings > Automation and the title bar panel): after a
+  game, once you are back in the lobby, it starts the queue for you. It only acts in the lobby that
+  follows a game (never in a lobby you opened yourself), only when you may start and the client
+  says the queue can start, once per lobby, after a delay (0 to 30 seconds), and stops after the
+  number of games in a row you allow (1 to 20, 3 by default). Switch it off and on again to start
+  the count over. The queue call is not yet seen working on a real queue.
+
 ## [0.20.4] - 2026-12-04
 
 ### Fixed

@@ -9,6 +9,7 @@ import { createSettingsStore } from '../settings/store.js'
 import { createNameReader } from '../vision/ocr.js'
 import { createAugmentService } from './augment-service.js'
 import { createAfterGameService } from './after-game-service.js'
+import { createAutoQueueService } from './auto-queue-service.js'
 import { createAutoAcceptService } from './auto-accept-service.js'
 import { createAssetService } from './asset-service.js'
 import { createChampSelectService } from './champ-select-service.js'
@@ -82,6 +83,7 @@ export async function createServices({ userDataDir, openPath, capture }) {
   const postGame = createPostGameService({ lcu, clientState })
   createAutoAcceptService({ lcu, clientState, settings })
   createAfterGameService({ lcu, clientState, settings })
+  createAutoQueueService({ lcu, clientState, settings })
   const matchRoster = createMatchRosterService({
     champSelect,
     postGame,

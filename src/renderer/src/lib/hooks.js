@@ -20,6 +20,9 @@ import { useCallback, useEffect, useRef, useState } from 'react'
  * @property {number} autoHonorDelay
  * @property {boolean} autoPlayAgain
  * @property {number} autoPlayAgainDelay
+ * @property {boolean} autoStartMatch
+ * @property {number} autoStartDelay
+ * @property {number} autoStartLimit
  * @property {boolean} autoRunes
  * @property {boolean} champSelectAutoOpen
  * @property {boolean} augmentRecognition

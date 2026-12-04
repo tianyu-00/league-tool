@@ -99,8 +99,11 @@ Lobby-side helpers, each an opt-in setting under Settings > Automation, none act
 5. [done, not seen in a real game] Honor a teammate (random, not a bot; Heart/Cool/Shot caller) and
    back to the lobby (Play again after a delay) (`after-game-service`, 0.18.0). The ballot's
    `honorType` values and the phase it fills in are unverified (`docs/lcu.md`).
-6. Still to decide: start the match (queue) by itself. Together with going back to the lobby it
-   would play on without anyone there, so it needs a limit.
+6. [done, not run on a real queue] Start the next match (`auto-queue-service`, 0.21.0): only in the
+   lobby after a game, as the member who may start, when the client says the lobby can start, once
+   per lobby, after a delay, and at most N games in a row (default 3; switching it off and on
+   starts the count over). Endpoint and field names were checked on the client; the POST itself
+   was not run.
 
 ## Rewards page (started 2026-12-04, at the owner's request)
 

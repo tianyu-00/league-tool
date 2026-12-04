@@ -15,8 +15,9 @@ describe('automations', () => {
         augmentRecognition: true,
         autoHonor: true,
         autoPlayAgain: true,
+        autoStartMatch: true,
       }),
-    ).toBe(7)
+    ).toBe(8)
     // a setting that is not an automation does not count
     expect(enabledCount({ postGameAutoOpen: true, itemSetDiversify: true })).toBe(0)
   })

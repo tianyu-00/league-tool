@@ -327,3 +327,16 @@ selections: [rewardId] }` (the client's help gives these three fields; a bulk ca
   about 0.2 s after the call returned and the event count lagged by about a second more, so the app
   waits for the lists after a claim. Claiming the last grants took the event to 0, and the event's
   own `claim-all` was then not needed (the app reports "nothing left"). Missions were not tried.
+
+## Starting the queue (names checked 2026-12-04 with the client up and no lobby; the call itself not run)
+
+- `POST /lol-lobby/v2/lobby/matchmaking/search` (no body) is the lobby's "Find match" call;
+  `DELETE` on the same path cancels. `GET /lol-lobby/v2/lobby/matchmaking/search-state` answers
+  `{ searchState, errors[], lowPriorityData: { penaltyTime, penaltyTimeRemaining, reason, ... } }`
+  (`searchState: "Invalid"` with no search).
+- `GET /lol-lobby/v2/lobby` is 404 `LOBBY_NOT_FOUND` outside a lobby. In one it has
+  `canStartActivity` (the client's own "the queue can start": a queue chosen, no restriction),
+  `restrictions[]`, `warnings[]`, `gameConfig`, and `localMember` with `isLeader` and
+  `allowedStartActivity`. The app starts only when `canStartActivity` is true and the local member
+  may start, in the lobby that follows `WaitingForStats`/`PreEndOfGame`/`EndOfGame`, and it counts
+  the games it started (limit set by the player).

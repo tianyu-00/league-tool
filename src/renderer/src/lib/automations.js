@@ -3,7 +3,7 @@
  * as in Settings > Automation or Settings > ARAM Mayhem), so adding an automation here is adding a
  * row to this list. All are off until the player turns them on.
  *
- * @typedef {{ key: 'autoAcceptMatch' | 'autoHonor' | 'autoPlayAgain' | 'mayhemAutoItems' | 'mayhemAutoSpells' | 'autoRunes' | 'augmentRecognition', label: string, note: string }} Automation
+ * @typedef {{ key: 'autoAcceptMatch' | 'autoHonor' | 'autoPlayAgain' | 'autoStartMatch' | 'mayhemAutoItems' | 'mayhemAutoSpells' | 'autoRunes' | 'augmentRecognition', label: string, note: string }} Automation
  * @type {Automation[]}
  */
 export const AUTOMATIONS = [
@@ -21,6 +21,11 @@ export const AUTOMATIONS = [
     key: 'autoPlayAgain',
     label: 'Back to the lobby',
     note: 'Goes back to the lobby after the game, like the Play again button.',
+  },
+  {
+    key: 'autoStartMatch',
+    label: 'Start the next match',
+    note: 'Starts the queue in the lobby after a game, up to a set number of games in a row.',
   },
   {
     key: 'mayhemAutoItems',

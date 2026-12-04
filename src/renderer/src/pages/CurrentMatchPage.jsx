@@ -100,7 +100,7 @@ function RecentGame({ line }) {
           ))}
         </div>
       </div>
-      <div className="space-y-1">
+      <div className="flex flex-col gap-1 @[18rem]:flex-row @[18rem]:items-center @[18rem]:gap-2">
         <div className="flex gap-0.5">
           {me.items.map((id, i) => (
             <GameIcon
@@ -112,7 +112,8 @@ function RecentGame({ line }) {
             />
           ))}
         </div>
-        {/* Always a row of its own, so every game is the same height. */}
+        {/* A row of its own on a narrow card (so every game is the same height), beside the items
+            on a wide one. */}
         <div className="flex min-h-4 gap-0.5">
           {me.augments.length > 0
             ? me.augments.map((id, i) => (
@@ -192,7 +193,7 @@ function PlayerCard({
   const whose = player.isMe ? 'your' : 'their'
 
   return (
-    <li className={`flex flex-col space-y-3 ${frame}`}>
+    <li className={`@container flex flex-col space-y-2.5 ${frame}`}>
       <div className="flex items-center gap-2.5">
         <GameIcon
           kind="champion"
@@ -346,7 +347,7 @@ export default function CurrentMatchPage({ onOpenPlayer }) {
   ])
 
   return (
-    <div className="space-y-5 p-6">
+    <div className="mx-auto max-w-[120rem] space-y-4 p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold">Current match</h1>

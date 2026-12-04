@@ -6,6 +6,16 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.12.5] - 2026-12-03
+
+### Changed
+
+- Current match: the page stops growing at 120 rem wide (about 1900 px at the default interface
+  size) and is centred, so the cards are no longer huge on a very wide window. On a card wide
+  enough for it, a game's items and its augments or runes share one row, which brings the page
+  back to fitting a maximised 1440 p window without a scroll bar (the extra row had pushed it
+  over); on a narrow card they stay on two rows so all the cards in a row are still the same height.
+
 ## [0.12.4] - 2026-12-03
 
 ### Changed

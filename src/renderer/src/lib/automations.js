@@ -3,7 +3,7 @@
  * as in Settings > Automation or Settings > ARAM Mayhem), so adding an automation here is adding a
  * row to this list. All are off until the player turns them on.
  *
- * @typedef {{ key: 'autoAcceptMatch' | 'mayhemAutoItems' | 'mayhemAutoSpells', label: string, note: string }} Automation
+ * @typedef {{ key: 'autoAcceptMatch' | 'mayhemAutoItems' | 'mayhemAutoSpells' | 'augmentRecognition', label: string, note: string }} Automation
  * @type {Automation[]}
  */
 export const AUTOMATIONS = [
@@ -21,6 +21,11 @@ export const AUTOMATIONS = [
     key: 'mayhemAutoSpells',
     label: 'Set summoner spells',
     note: 'In an ARAM: Mayhem champion select, sets the most played pair.',
+  },
+  {
+    key: 'augmentRecognition',
+    label: 'Augment overlay',
+    note: 'In an ARAM: Mayhem game, reads the augment choice off your screen and shows each one’s tier over the cards. The first time it downloads about 20 MB.',
   },
 ]
 

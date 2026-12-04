@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.14.1] - 2026-12-04
+
+### Changed
+
+- The Automations panel in the title bar also has the augment overlay (the screen reading of the
+  augment choice), the same switch as in Settings.
+
 ## [0.14.0] - 2026-12-04
 
 ### Added

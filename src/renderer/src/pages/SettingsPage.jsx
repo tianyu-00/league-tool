@@ -197,6 +197,7 @@ export default function SettingsPage({ settings, onSave }) {
 
           <SettingRow
             sub
+            disabled={!autoSpells}
             id="flash-key"
             title="Flash key"
             description="Which key Flash goes on whenever the app sets your spells: the first slot (D), the second (F), or wherever it is now."
@@ -232,6 +233,7 @@ export default function SettingsPage({ settings, onSave }) {
 
           <SettingRow
             sub
+            disabled={!autoItems}
             id="item-set-diversify"
             title="Varied item set blocks"
             description="Fills each block with different items instead of repeating the same ones in another order (for example 1-2-3 then 1-2-4, not 3-2-1)."
@@ -388,15 +390,16 @@ function SettingsGroup({ title, children }) {
 /**
  * One setting: title and description on the left, its control on the right. Without an `id`
  * the row is read-only (no control to label), e.g. the version. A `sub` row belongs to the one
- * above it: indented, with an arrow pointing at it.
+ * above it: indented, with an arrow pointing at it; `disabled` (its parent is off) greys it out and
+ * locks the control.
  */
-function SettingRow({ id, title, description, children, sub = false }) {
+function SettingRow({ id, title, description, children, sub = false, disabled = false }) {
   const Title = id ? 'label' : 'div'
   return (
     <div
       className={`flex flex-col gap-3 py-4 pr-5 sm:flex-row sm:items-center sm:justify-between sm:gap-8 ${
         sub ? 'bg-raised/20 pl-5 sm:pl-12' : 'pl-5'
-      }`}
+      } ${disabled ? 'opacity-50' : ''}`}
     >
       <div className="flex min-w-0 items-start gap-2.5">
         {sub && <SubSettingIcon className="mt-0.5 size-4 shrink-0 text-fg-subtle" />}
@@ -407,7 +410,9 @@ function SettingRow({ id, title, description, children, sub = false }) {
           <p className="mt-0.5 text-xs text-fg-subtle">{description}</p>
         </div>
       </div>
-      <div className="w-full shrink-0 sm:w-72">{children}</div>
+      <fieldset disabled={disabled} className="m-0 w-full min-w-0 shrink-0 border-0 p-0 sm:w-72">
+        {children}
+      </fieldset>
     </div>
   )
 }

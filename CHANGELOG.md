@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.16.2] - 2026-12-04
+
+### Changed
+
+- Settings: an option under an automation (Flash key, Varied item set blocks) is greyed out and
+  locked while the automation above it is off.
+
 ## [0.16.1] - 2026-12-04
 
 ### Changed

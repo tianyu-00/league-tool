@@ -6,9 +6,9 @@ const BALLOT_URI = '/lol-honor-v2/v1/ballot'
 // The vote the current client uses (its ballot shows votes as `{ recipientPuuid, honorType }`).
 const HONOR_URI = '/lol-honor/v1/honor'
 const PLAY_AGAIN_URI = '/lol-lobby/v2/play-again'
-// The honor vote is open for about 40 seconds (the client's own `SecondsToVote`).
+// The app gives the honor vote 10 seconds to show up (the client keeps it open for about 40).
 const POLL_MS = 1000
-const MAX_POLLS = 45
+const MAX_POLLS = 10
 // Phases in which the honor ballot can be there; the stats screen comes after it.
 const VOTE_PHASES = new Set(['WaitingForStats', 'PreEndOfGame', 'EndOfGame'])
 

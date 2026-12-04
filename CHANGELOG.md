@@ -10,7 +10,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
-- Back to the lobby waits for the honor vote to be given first (at most the vote's own time).
+- Back to the lobby waits for the honor vote to be given first (the app looks for the vote for at
+  most 10 seconds).
 
 ## [0.18.0] - 2026-12-04
 

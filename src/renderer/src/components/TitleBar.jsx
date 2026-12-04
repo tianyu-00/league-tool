@@ -16,6 +16,7 @@ import { SidebarIcon } from './icons.jsx'
  *   self?: import('@/lib/tabs.js').TabPlayer | null,
  *   onSelectTab?: (id: string) => void,
  *   onCloseTab?: (id: string) => void,
+ *   actions?: import('react').ReactNode,
  * }} props
  *   activeTab: highlighted tab, or null when another page (Settings) is shown.
  *   self: the logged-in player, labelling the first tab.
@@ -28,6 +29,7 @@ export default function TitleBar({
   self = null,
   onSelectTab,
   onCloseTab,
+  actions = null,
 }) {
   return (
     <header
@@ -68,6 +70,9 @@ export default function TitleBar({
           ))}
         </div>
       )}
+
+      {/* At the right, left of the window buttons (the header's padding keeps them apart). */}
+      {actions && <div className="ml-auto flex shrink-0 items-center gap-1">{actions}</div>}
     </header>
   )
 }

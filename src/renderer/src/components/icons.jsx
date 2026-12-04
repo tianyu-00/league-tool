@@ -71,6 +71,19 @@ export function RefreshIcon(props) {
   )
 }
 
+export function AutomationIcon(props) {
+  return (
+    <Icon {...props}>
+      <rect x="5" y="8.5" width="14" height="10" rx="2.5" />
+      <path d="M12 8.5V5.5" />
+      <circle cx="12" cy="4.5" r="1" />
+      <circle cx="9.5" cy="13.5" r="1" />
+      <circle cx="14.5" cy="13.5" r="1" />
+      <path d="M3 12.5v2M21 12.5v2" />
+    </Icon>
+  )
+}
+
 export function PostGameIcon(props) {
   return (
     <Icon {...props}>

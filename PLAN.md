@@ -89,7 +89,13 @@ Steps:
 Lobby-side helpers, each an opt-in setting under Settings > Automation, none acting in the game.
 
 1. [done, not seen live] Accept the match automatically (`auto-accept-service`).
-2. Next ones to be decided with the owner.
+2. [done] An Automations button in the title bar with a switch for each automation
+   (`lib/automations.js` lists them; a new automation is a new row there).
+3. Asked for, to be decided one by one: import runes, honour after the match, back to the lobby
+   after the game, start the match (queue) by itself. Notes: runes need a data source (the build
+   data skips runes and Mayhem has none); honouring needs a rule for who; going back to the lobby
+   leaves the post-game screen (the app then uses the match history record, which works); starting
+   the queue by itself together with going back to the lobby would play on without anyone there.
 
 Open items carried over:
 

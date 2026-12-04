@@ -6,6 +6,16 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-04
+
+### Added
+
+- An Automations button in the title bar (a small robot, left of the window buttons): a panel of
+  switches for accepting the match, importing the item set and setting the summoner spells, so one
+  can be turned on or off without going to Settings. The button shows how many are on, Escape or a
+  click elsewhere closes the panel, and "More options in Settings" opens Settings. The switches are
+  the same settings as in Settings, so the two always agree.
+
 ## [0.13.0] - 2026-12-04
 
 ### Added

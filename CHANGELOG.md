@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.20.1] - 2026-12-04
+
+### Changed
+
+- The Event hub row on the Rewards page shows what is waiting (for example three 750 Blue Essence),
+  read from the event's reward track and bonus items, not only a count.
+
 ## [0.20.0] - 2026-12-04
 
 ### Added

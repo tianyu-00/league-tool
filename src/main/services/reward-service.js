@@ -12,7 +12,9 @@
  * @typedef {{ id: string, name: string, quantity: number, icon: string | null }} MissionReward
  * @typedef {{ id: string, rewards: MissionReward[] }} MissionGroup
  * @typedef {{ id: string, title: string, max: number, groups: MissionGroup[] }} MissionClaim
- * @typedef {{ id: string, name: string, count: number }} EventClaim
+ * @typedef {{ id: string, name: string, count: number,
+ *   rewards: { name: string, icon: string | null }[] }} EventClaim  `rewards`: what is waiting, when
+ *   the client lists it (the count is always known).
  * @typedef {{ grants: RewardGrant[], missions: MissionClaim[], events: EventClaim[] }} Rewards
  * @typedef {{ id: string, ok: boolean, message?: string }} ClaimResult
  */
@@ -136,6 +138,35 @@ export function createRewardService({ lcu }) {
     return /** @type {MissionClaim[]} */ (list.filter(Boolean))
   }
 
+  /**
+   * What an event has waiting: the options in the `Unselected` state in its reward track and
+   * bonus items (what the count counts). A failure only leaves the list empty.
+   *
+   * @param {string} eventId
+   * @returns {Promise<{ name: string, icon: string | null }[]>}
+   */
+  async function eventRewards(eventId) {
+    const found = []
+    for (const list of ['items', 'bonus-items']) {
+      try {
+        const items = await lcu.get(`${EVENTS_URI}/${eventId}/reward-track/${list}`)
+        for (const item of Array.isArray(items) ? items : []) {
+          for (const o of Array.isArray(item?.rewardOptions) ? item.rewardOptions : []) {
+            if (o?.state === 'Unselected') found.push(o)
+          }
+        }
+      } catch {
+        // the count is still shown
+      }
+    }
+    return Promise.all(
+      found.map(async (o) => ({
+        name: str(o.rewardName) || 'Reward',
+        icon: await icon(o.thumbIconPath),
+      })),
+    )
+  }
+
   async function loadEvents() {
     const raw = await lcu.get(EVENTS_URI)
     /** @type {EventClaim[]} */
@@ -143,7 +174,12 @@ export function createRewardService({ lcu }) {
     for (const e of Array.isArray(raw) ? raw : []) {
       const count = int(e?.eventInfo?.unclaimedRewardCount, 0)
       if (count > 0 && ID.test(str(e?.eventId))) {
-        events.push({ id: e.eventId, name: str(e?.eventInfo?.eventName) || 'Event', count })
+        events.push({
+          id: e.eventId,
+          name: str(e?.eventInfo?.eventName) || 'Event',
+          count,
+          rewards: await eventRewards(e.eventId),
+        })
       }
     }
     return events

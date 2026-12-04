@@ -113,7 +113,8 @@ the others are claimed whole. Nothing is claimed by itself, only by a click on C
   `RewardsPage` (`docs/lcu.md`, "Rewards"). The read side was checked on the real client (3
   grants and 1 event listed, filters work). The claim calls follow the client's own help but are
   not yet seen working from this app.
-- Missions are unverified (none were claimable); the event shows a count, not its items.
+- Missions are unverified (none were claimable). The event row lists what waits (options in the
+  `Unselected` state of the track and bonus items).
 
 Open items carried over:
 

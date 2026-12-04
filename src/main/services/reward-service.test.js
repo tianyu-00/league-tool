@@ -22,6 +22,18 @@ function setup({ grants = [], missions = [], events = [] } = {}) {
     '/lol-rewards/v1/grants': grants,
     '/lol-missions/v1/missions': missions,
     '/lol-event-hub/v1/events': events,
+    '/lol-event-hub/v1/events/e2/reward-track/items': [
+      { state: 'Locked', rewardOptions: [{ state: 'Selected', rewardName: 'claimed' }] },
+    ],
+    '/lol-event-hub/v1/events/e2/reward-track/bonus-items': [
+      {
+        state: 'Locked',
+        rewardOptions: [
+          { state: 'Unselected', rewardName: '750 Blue Essence', thumbIconPath: ICON },
+        ],
+      },
+      { state: 'Locked', rewardOptions: [{ state: 'Locked', rewardName: 'later' }] },
+    ],
   }
   const lcu = {
     get: vi.fn(async (path) => {
@@ -74,7 +86,15 @@ describe('listing what can be claimed', () => {
     const result = await t.service.list()
     expect(result.missions).toHaveLength(1)
     expect(result.missions[0].groups.map((g) => g.id)).toEqual(['0', '1'])
-    expect(result.events).toEqual([{ id: 'e2', name: 'Worlds', count: 4 }])
+    expect(result.events).toEqual([
+      {
+        id: 'e2',
+        name: 'Worlds',
+        count: 4,
+        // only what waits (Unselected), from the bonus items
+        rewards: [{ name: '750 Blue Essence', icon: 'data:image/png;base64,cG5n' }],
+      },
+    ])
   })
 
   it('keeps the parts that loaded when one fails, and fails only when all do', async () => {

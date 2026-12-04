@@ -22,6 +22,7 @@ const KINDS = [
  * @typedef {{
  *   key: string, kind: 'grant' | 'mission' | 'event', id: string, title: string, meta: string,
  *   icon: string | null, units: Unit[], min: number, max: number, createdAt?: string | null,
+ *   waiting?: { name: string, icon: string | null }[],
  * }} Row
  */
 
@@ -77,6 +78,7 @@ function toRows(/** @type {any} */ data) {
     units: [],
     min: 0,
     max: 0,
+    waiting: e.rewards,
   }))
   return [...grants, ...missions, ...events]
 }
@@ -235,6 +237,16 @@ export default function RewardsPage() {
                     Claim
                   </button>
                 </div>
+                {row.waiting && row.waiting.length > 0 && (
+                  <div className="flex flex-wrap gap-x-4 gap-y-1 pl-12">
+                    {row.waiting.map((r, i) => (
+                      <span key={i} className="flex items-center gap-2 text-xs text-fg-muted">
+                        {r.icon && <img src={r.icon} alt="" className="size-6 object-contain" />}
+                        {r.name}
+                      </span>
+                    ))}
+                  </div>
+                )}
                 {mustChoose(row) && (
                   <div className="space-y-1.5 pl-12">
                     <p className="text-xs text-fg-subtle">

@@ -305,9 +305,11 @@ votePool: { votes, ... } }`; empty (`gameId` 0) when there is no vote. An eligib
 selections: [rewardId] }` (the client's help gives these three fields; a bulk call,
   `POST /lol-rewards/v1/select-bulk`, exists).
 - `GET /lol-event-hub/v1/events`: `eventInfo.unclaimedRewardCount`, `eventName`.
-  `.../events/{id}/reward-track/unclaimed-rewards` answers `{ rewardsCount }`. The event's track
-  items list (`reward-track/items`) shows only `Locked` and `Selected` options, so the unclaimed
-  ones (750 Blue Essence, past the last level) are not in it: only the count is known. Claim:
+  `.../events/{id}/reward-track/unclaimed-rewards` answers `{ rewardsCount }`. What is waiting is
+  listed in `reward-track/items` and `reward-track/bonus-items`: each item has `rewardOptions[]`
+  with a `state`, and the options in the `Unselected` state are the unclaimed ones (3 x 750 Blue
+  Essence, in the bonus items; `rewardName`, `thumbIconPath`). `Selected` is already claimed and
+  `Locked` not reached. The item's own `state` is `Locked` throughout, so it says nothing. Claim:
   `POST .../events/{id}/reward-track/claim-all` (no body).
 - The grants and the event's unclaimed rewards overlap: with 4 of each, the owner claimed one
   grant in another tool and both counts dropped by one.

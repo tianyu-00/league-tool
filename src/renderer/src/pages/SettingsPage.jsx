@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { SubSettingIcon } from '@/components/icons.jsx'
 import { APP_NAME } from '@shared/app-info.js'
 import { UI_SCALES } from '@shared/ui-scale.js'
 import { useAppVersion, useSgpStatus } from '@/lib/hooks.js'
@@ -195,6 +196,24 @@ export default function SettingsPage({ settings, onSave }) {
           </SettingRow>
 
           <SettingRow
+            sub
+            id="flash-key"
+            title="Flash key"
+            description="Which key Flash goes on when the app sets your spells, from the Use buttons or automatically. D is the first spell slot and F the second; if you rebind those keys in League, the slots stay the same."
+          >
+            <select
+              id="flash-key"
+              value={flashKey}
+              onChange={(e) => setFlashKey(/** @type {'keep' | 'D' | 'F'} */ (e.target.value))}
+              className={CONTROL}
+            >
+              <option value="keep">Keep my current key</option>
+              <option value="D">D (first slot)</option>
+              <option value="F">F (second slot)</option>
+            </select>
+          </SettingRow>
+
+          <SettingRow
             id="mayhem-auto-items"
             title="Import the build as an item set automatically"
             description="In a champion select (Summoner's Rift, ARAM, URF or ARAM: Mayhem), add your champion's most played items to the League client as an item set, and again if you swap. It replaces only the set this app made; your own sets stay."
@@ -208,6 +227,24 @@ export default function SettingsPage({ settings, onSave }) {
                 className="size-4 accent-accent"
               />
               {autoItems ? 'On' : 'Off'}
+            </label>
+          </SettingRow>
+
+          <SettingRow
+            sub
+            id="item-set-diversify"
+            title="Varied item set blocks"
+            description="Starting and core items are listed as their top 3 options. When on, an option with the same items as one above it in another order (1-2-3 and 3-2-1) is skipped, so each block buys something different."
+          >
+            <label className="flex items-center gap-3 text-sm text-fg-muted sm:justify-end">
+              <input
+                id="item-set-diversify"
+                type="checkbox"
+                checked={diversify}
+                onChange={(e) => setDiversify(e.target.checked)}
+                className="size-4 accent-accent"
+              />
+              {diversify ? 'On' : 'Off'}
             </label>
           </SettingRow>
 
@@ -229,40 +266,6 @@ export default function SettingsPage({ settings, onSave }) {
           </SettingRow>
 
           <SettingRow
-            id="augment-recognition"
-            title="Augment overlay"
-            description="In an ARAM: Mayhem game, keep looking at your main screen to read which augments you are offered, and show each one's tier and pick rate for your champion over the cards, with the combos they are part of. Click-through; it only reads the area of the cards and nothing is stored or sent anywhere; the game is not touched. The first time it downloads the text recogniser's language data (about 20 MB). The game must be visible on your main screen (borderless or windowed)."
-          >
-            <label className="flex items-center gap-3 text-sm text-fg-muted sm:justify-end">
-              <input
-                id="augment-recognition"
-                type="checkbox"
-                checked={recognise}
-                onChange={(e) => setRecognise(e.target.checked)}
-                className="size-4 accent-accent"
-              />
-              {recognise ? 'On' : 'Off'}
-            </label>
-          </SettingRow>
-
-          <SettingRow
-            id="item-set-diversify"
-            title="Varied item set blocks"
-            description="Starting and core items are listed as their top 3 options. When on, an option with the same items as one above it in another order (1-2-3 and 3-2-1) is skipped, so each block buys something different."
-          >
-            <label className="flex items-center gap-3 text-sm text-fg-muted sm:justify-end">
-              <input
-                id="item-set-diversify"
-                type="checkbox"
-                checked={diversify}
-                onChange={(e) => setDiversify(e.target.checked)}
-                className="size-4 accent-accent"
-              />
-              {diversify ? 'On' : 'Off'}
-            </label>
-          </SettingRow>
-
-          <SettingRow
             id="mayhem-chat-note"
             title="Chat note after the champion select imports"
             description="When the spells, item set and runes are set for your champion in a champion select, put one short 'celebration' line in the champion select chat that says what was set up (for example “[League Tool] Ashe - Summoner Spells ✔, Runes ✔, Item Set ✔”). Off by default. Check in a lobby with a friend whether anyone but you can see it before relying on it."
@@ -280,20 +283,20 @@ export default function SettingsPage({ settings, onSave }) {
           </SettingRow>
 
           <SettingRow
-            id="flash-key"
-            title="Flash key"
-            description="Which key Flash goes on when the app sets your spells, from the Use buttons or automatically. D is the first spell slot and F the second; if you rebind those keys in League, the slots stay the same."
+            id="augment-recognition"
+            title="Augment overlay"
+            description="In an ARAM: Mayhem game, keep looking at your main screen to read which augments you are offered, and show each one's tier and pick rate for your champion over the cards, with the combos they are part of. Click-through; it only reads the area of the cards and nothing is stored or sent anywhere; the game is not touched. The first time it downloads the text recogniser's language data (about 20 MB). The game must be visible on your main screen (borderless or windowed)."
           >
-            <select
-              id="flash-key"
-              value={flashKey}
-              onChange={(e) => setFlashKey(/** @type {'keep' | 'D' | 'F'} */ (e.target.value))}
-              className={CONTROL}
-            >
-              <option value="keep">Keep my current key</option>
-              <option value="D">D (first slot)</option>
-              <option value="F">F (second slot)</option>
-            </select>
+            <label className="flex items-center gap-3 text-sm text-fg-muted sm:justify-end">
+              <input
+                id="augment-recognition"
+                type="checkbox"
+                checked={recognise}
+                onChange={(e) => setRecognise(e.target.checked)}
+                className="size-4 accent-accent"
+              />
+              {recognise ? 'On' : 'Off'}
+            </label>
           </SettingRow>
         </SettingsGroup>
 
@@ -384,17 +387,25 @@ function SettingsGroup({ title, children }) {
 
 /**
  * One setting: title and description on the left, its control on the right. Without an `id`
- * the row is read-only (no control to label), e.g. the version.
+ * the row is read-only (no control to label), e.g. the version. A `sub` row belongs to the one
+ * above it: indented, with an arrow pointing at it.
  */
-function SettingRow({ id, title, description, children }) {
+function SettingRow({ id, title, description, children, sub = false }) {
   const Title = id ? 'label' : 'div'
   return (
-    <div className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-8">
-      <div className="min-w-0">
-        <Title htmlFor={id} className="block text-sm font-medium text-fg">
-          {title}
-        </Title>
-        <p className="mt-0.5 text-xs text-fg-subtle">{description}</p>
+    <div
+      className={`flex flex-col gap-3 py-4 pr-5 sm:flex-row sm:items-center sm:justify-between sm:gap-8 ${
+        sub ? 'bg-raised/20 pl-5 sm:pl-12' : 'pl-5'
+      }`}
+    >
+      <div className="flex min-w-0 items-start gap-2.5">
+        {sub && <SubSettingIcon className="mt-0.5 size-4 shrink-0 text-fg-subtle" />}
+        <div className="min-w-0">
+          <Title htmlFor={id} className="block text-sm font-medium text-fg">
+            {title}
+          </Title>
+          <p className="mt-0.5 text-xs text-fg-subtle">{description}</p>
+        </div>
       </div>
       <div className="w-full shrink-0 sm:w-72">{children}</div>
     </div>

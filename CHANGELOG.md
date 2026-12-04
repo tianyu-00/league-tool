@@ -14,6 +14,8 @@ All notable changes to this project are documented here. The format follows
   set, runes, augment overlay, with the options that belong to them: varied item set blocks, chat
   note, Flash key) instead of being spread over three groups. The switches are still in the title
   bar's Automations panel too; the two always agree.
+  Options that belong to one automation are sub-settings under it, indented with an arrow: the
+  Flash key under the summoner spells, the varied item set blocks under the item set.
 
 ## [0.16.0] - 2026-12-04
 

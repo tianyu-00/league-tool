@@ -84,6 +84,16 @@ export function AutomationIcon(props) {
   )
 }
 
+/** An elbow arrow: a setting that belongs to the one above it. */
+export function SubSettingIcon(props) {
+  return (
+    <Icon {...props}>
+      <path d="M5 4v8a3 3 0 0 0 3 3h11" />
+      <path d="m15 11 4 4-4 4" />
+    </Icon>
+  )
+}
+
 export function PostGameIcon(props) {
   return (
     <Icon {...props}>

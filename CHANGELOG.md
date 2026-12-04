@@ -6,6 +6,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.12.6] - 2026-12-03
+
+### Changed
+
+- Current match: each card shows the player's last 2 games in detail instead of 3, and the list
+  scrolls (inside the card) through their last 10 games. The cards are shorter, so the page
+  has room to spare on a maximised window.
+
 ## [0.12.5] - 2026-12-03
 
 ### Changed

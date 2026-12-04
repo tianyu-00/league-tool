@@ -26,6 +26,9 @@ const GROUPS = [
   { border: 'border-tier-bronze', text: 'text-tier-bronze' },
 ]
 
+// How many of a player's last games the card lists, and how many show before it scrolls.
+const RECENT_GAMES = 10
+
 // Where the list of players came from, for the line under the title.
 const SOURCE_LABEL = {
   'champ-select': 'Champion select',
@@ -71,7 +74,9 @@ function RecentGame({ line }) {
   const tone = line.remake ? 'text-warn' : line.win ? 'text-ok' : 'text-danger'
   const edge = line.remake ? 'border-warn' : line.win ? 'border-ok' : 'border-danger'
   return (
-    <li className={`space-y-1.5 rounded-md border-l-2 bg-raised/50 px-2 py-1.5 ${edge}`}>
+    <li
+      className={`shrink-0 snap-start space-y-1.5 rounded-md border-l-2 bg-raised/50 px-2 py-1.5 ${edge}`}
+    >
       <div className="flex items-center gap-2">
         <GameIcon kind="champion" id={line.championId} className="size-7" rounded="rounded-md" />
         <div className="min-w-0 flex-1">
@@ -189,7 +194,7 @@ function PlayerCard({
   const puuid = player.puuid
   const overview = profile?.games ? computeOverview(profile.games, puuid) : null
   const record = profile?.games ? modeRecord(profile.games, puuid, queueId) : null
-  const recent = profile?.games ? lastGames(profile.games, puuid, 3) : []
+  const recent = profile?.games ? lastGames(profile.games, puuid, RECENT_GAMES) : []
   const whose = player.isMe ? 'your' : 'their'
 
   return (
@@ -282,8 +287,12 @@ function PlayerCard({
               <section aria-label="Last games" className="space-y-1.5">
                 <h3 className="text-[0.6875rem] font-medium tracking-wide text-fg-subtle uppercase">
                   Last {recent.length} {recent.length === 1 ? 'game' : 'games'}
+                  {recent.length > 2 && <span className="normal-case"> · scroll for more</span>}
                 </h3>
-                <ul className="space-y-1.5">
+                {/* Two games show; the rest scroll. The heights are two games and the gap between
+                    them: a game is 5.375 rem on a narrow card (two rows of icons) and 4.125 rem on a
+                    wide one (see RecentGame). */}
+                <ul className="max-h-[11.125rem] snap-y snap-mandatory [scrollbar-width:thin] space-y-1.5 overflow-y-auto @[18rem]:max-h-[8.625rem]">
                   {recent.map((line) => (
                     <RecentGame key={line.matchId} line={line} />
                   ))}

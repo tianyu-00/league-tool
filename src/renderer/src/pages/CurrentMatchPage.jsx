@@ -9,12 +9,12 @@ import { RARITY_RING } from '@/lib/mayhem.js'
 import { rankLabel, recordLabel, tierClass } from '@/lib/ranked.js'
 import { computeOverview } from '@/lib/stats.js'
 
-// A group of players who often play together gets one of these (a colour and a letter, so the
-// colour is never the only sign).
+// A group of players who often play together gets one of these colours on the top of their cards.
+// The note at the bottom names who is linked to whom, so the colour is never the only sign.
 const GROUPS = [
-  { border: 'border-accent', text: 'text-accent', letter: 'A' },
-  { border: 'border-tier-master', text: 'text-tier-master', letter: 'B' },
-  { border: 'border-tier-platinum', text: 'text-tier-platinum', letter: 'C' },
+  { border: 'border-accent', text: 'text-accent' },
+  { border: 'border-tier-master', text: 'text-tier-master' },
+  { border: 'border-tier-platinum', text: 'text-tier-platinum' },
 ]
 
 // Where the list of players came from, for the line under the title.
@@ -144,7 +144,8 @@ function RecentGame({ line }) {
  * @param {{
  *   player: Player,
  *   profile: Profile | undefined,
- *   together: { group: number, size: number, together: number } | undefined,
+ *   together: import('@/lib/champ-select.js').Together | undefined,
+ *   names: Map<string, string>,
  *   reserveTogether: boolean,
  *   queueId: number | null,
  *   modeName: string,
@@ -155,6 +156,7 @@ function PlayerCard({
   player,
   profile,
   together,
+  names,
   reserveTogether,
   queueId,
   modeName,
@@ -284,10 +286,13 @@ function PlayerCard({
       )}
       {group && together ? (
         <p
-          className={`mt-auto rounded bg-raised px-2 py-1 text-[0.6875rem] font-medium ${group.text}`}
-          title="On the same team in several of their recent games: a guess from match history, not proof they queued together"
+          className={`mt-auto rounded bg-raised px-2 py-1 text-[0.6875rem] leading-snug font-medium ${group.text}`}
+          title="Games on the same team, out of the last 20 of each: a guess from match history, not proof they queued together"
         >
-          Often together {group.letter} · {together.together} games
+          Often with{' '}
+          {together.partners
+            .map((partner) => `${names.get(partner.puuid) ?? 'a teammate'} ×${partner.games}`)
+            .join(', ')}
         </p>
       ) : (
         // In a team where someone has the note, the others keep its room, so the cards line up.
@@ -372,6 +377,12 @@ export default function CurrentMatchPage({ onOpenPlayer }) {
               games: /** @type {any[]} */ (profiles[/** @type {string} */ (p.puuid)].games),
             })),
         )
+        // Names to say who is linked to whom ("you" for yourself).
+        const names = new Map(
+          players.flatMap((p) =>
+            p.puuid ? [[p.puuid, p.isMe ? 'you' : (p.gameName ?? 'a teammate')]] : [],
+          ),
+        )
         const allHidden = players.length > 0 && players.every((p) => p.kind === 'hidden')
         return (
           <section key={team.id} aria-label={team.title} className="space-y-2">
@@ -397,6 +408,7 @@ export default function CurrentMatchPage({ onOpenPlayer }) {
                       player={player}
                       profile={player.puuid ? profiles[player.puuid] : undefined}
                       together={player.puuid ? together.get(player.puuid) : undefined}
+                      names={names}
                       reserveTogether={together.size > 0}
                       queueId={queueId}
                       modeName={modeName}

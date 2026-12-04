@@ -62,7 +62,12 @@ describe('togetherGroups', () => {
   ]
   it('groups players who shared a team often enough, and not those who met as opponents', () => {
     const groups = togetherGroups(players)
-    expect(groups.get('a')).toEqual({ group: 0, size: 2, together: 2 })
+    expect(groups.get('a')).toEqual({
+      group: 0,
+      size: 2,
+      together: 2,
+      partners: [{ puuid: 'b', games: 2 }],
+    })
     expect(groups.get('b')).toMatchObject({ group: 0, size: 2 })
     expect(groups.has('c')).toBe(false)
   })
@@ -98,5 +103,27 @@ describe('togetherGroups', () => {
     expect(groups.get('a')?.size).toBe(3)
     expect(groups.get('a')?.group).toBe(groups.get('c')?.group)
     expect(groups.get('d')?.group).not.toBe(groups.get('a')?.group)
+  })
+
+  it('says who each player is linked to and how often, even when the group is a chain', () => {
+    // me played 4 games with x and 2 with y; x and y never played together
+    const withX = [1, 2, 3, 4].map((n) => game(n, 450, { 100: ['me', 'x'], 200: [] }))
+    const withY = [5, 6].map((n) => game(n, 450, { 100: ['me', 'y'], 200: [] }))
+    const groups = togetherGroups([
+      { puuid: 'me', games: [...withX, ...withY] },
+      { puuid: 'x', games: withX },
+      { puuid: 'y', games: withY },
+    ])
+    expect(groups.get('me')).toMatchObject({
+      size: 3,
+      together: 4,
+      partners: [
+        { puuid: 'x', games: 4 },
+        { puuid: 'y', games: 2 },
+      ],
+    })
+    expect(groups.get('x')?.partners).toEqual([{ puuid: 'me', games: 4 }]) // not y
+    expect(groups.get('y')?.partners).toEqual([{ puuid: 'me', games: 2 }])
+    expect(groups.get('x')?.group).toBe(groups.get('y')?.group)
   })
 })

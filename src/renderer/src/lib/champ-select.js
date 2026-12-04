@@ -72,6 +72,10 @@ export function lastGames(games, puuid, count = 3) {
   return lines
 }
 
+/**
+ * @typedef {{ group: number, size: number, together: number, partners: { puuid: string, games: number }[] }} Together
+ */
+
 /** In how many of their recent games two players must have been on the same team. */
 export const TOGETHER_MIN_GAMES = 2
 
@@ -81,8 +85,9 @@ export const TOGETHER_MIN_GAMES = 2
  * games they share ("often play together"), not proof of a party.
  *
  * @param {{ puuid: string, games: Game[] }[]} players  One champion select team, with their games.
- * @returns {Map<string, { group: number, size: number, together: number }>}  By puuid; only the
- *   players in a group. `together` is the most games shared with another member of the group.
+ * @returns {Map<string, { group: number, size: number, together: number, partners: { puuid: string, games: number }[] }>}
+ *   By puuid; only the players in a group. `partners` are the players they shared a team with often
+ *   enough (at least `TOGETHER_MIN_GAMES`), most games first; `together` is the most of those.
  */
 export function togetherGroups(players) {
   /** @type {Map<string, number>} */
@@ -132,11 +137,19 @@ export function togetherGroups(players) {
   for (const members of groups.values()) {
     if (members.length < 2) continue
     for (const puuid of members) {
-      const together = Math.max(
-        0,
-        ...members.filter((m) => m !== puuid).map((m) => shared.get(key(puuid, m)) ?? 0),
-      )
-      result.set(puuid, { group: number, size: members.length, together })
+      // Who this player is linked to, and by how many games (a chain: two of them may never have
+      // played together, both linked to a third).
+      const partners = members
+        .filter((m) => m !== puuid)
+        .map((m) => ({ puuid: m, games: shared.get(key(puuid, m)) ?? 0 }))
+        .filter((m) => m.games >= TOGETHER_MIN_GAMES)
+        .sort((a, b) => b.games - a.games)
+      result.set(puuid, {
+        group: number,
+        size: members.length,
+        together: partners[0]?.games ?? 0,
+        partners,
+      })
     }
     number++
   }

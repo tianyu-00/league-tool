@@ -6,6 +6,15 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.12.2] - 2026-12-03
+
+### Changed
+
+- Current match: the "Often together A" note now says who each player is linked to and how often
+  ("Often with you ×4, Slurpie ×2"), instead of a group letter. Players linked through someone
+  else (X with you, Y with you, but never X with Y) each show only their own links. The coloured
+  strip on the card still marks the group.
+
 ## [0.12.1] - 2026-12-03
 
 ### Changed

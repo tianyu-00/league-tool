@@ -13,13 +13,13 @@ function setup({ on = true, rooms = ROOMS } = {}) {
 }
 
 describe('the chat note', () => {
-  it('sends one celebration line to the champion select chat, when turned on', async () => {
+  it('sends one system line to the champion select chat, when turned on', async () => {
     const t = setup()
     await t.note('Set up for Ashe: runes')
     expect(t.lcu.post).toHaveBeenCalledTimes(1)
     expect(t.lcu.post).toHaveBeenCalledWith(
       '/lol-chat/v1/conversations/abc123@champ-select.eu1.pvp.net/messages',
-      { body: 'Set up for Ashe: runes', type: 'celebration' },
+      { body: 'Set up for Ashe: runes', type: 'system' },
     )
   })
 

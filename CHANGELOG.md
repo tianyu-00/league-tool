@@ -6,6 +6,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.15.2] - 2026-12-04
+
+### Fixed
+
+- The chat note line did not show in the champion select chat: it was sent as a `celebration`
+  message, which the client stores (with no sender) but does not draw. It is now a `system`
+  message, the client's own type for a line from no player.
+
 ## [0.15.1] - 2026-12-04
 
 ### Changed

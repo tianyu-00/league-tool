@@ -270,3 +270,16 @@ From the client's own API description (`POST /help`) and live calls:
   but does nothing. `POST /lol-replays/v1/rofls/scan` (204) and re-running the v2 create do not
   refresh it either. A `watch` request for the missing file starts nothing and resets the state to
   `download` (verified 2026-12-02), after which `download` works again.
+
+## Honor and play again (checked 2026-12-04, outside a game: names and shapes only)
+
+- `GET /lol-honor-v2/v1/ballot`: `{ eligibleAllies[], eligibleOpponents[], gameId, honoredPlayers[],
+votePool: { votes, ... } }`; empty (`gameId` 0) when there is no vote. An eligible player has
+  `puuid`, `summonerId`, `summonerName`, `championName`, `championId`, `role`, `botPlayer`.
+  `GET /lol-honor-v2/v1/config` has `SecondsToVote: 40`.
+- `POST /lol-honor-v2/v1/honor-player` takes `{ summonerId, puuid, honorType, gameId }` (types seen
+  in the client's help). The `honorType` values (`COOL`, `SHOTCALLER`, `HEART`) and the phase in
+  which the ballot fills are NOT verified against a real vote yet; the app polls the ballot in
+  `WaitingForStats`, `PreEndOfGame` and `EndOfGame`.
+- `POST /lol-lobby/v2/play-again` (no body) is the "Play again" button; `.../play-again-decline`
+  exists too. Not verified against a real game yet.

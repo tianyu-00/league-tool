@@ -70,6 +70,10 @@ describe('settings store', () => {
       postGameAutoOpen: true,
       autoAcceptMatch: false,
       autoAcceptDelay: 0,
+      autoHonor: false,
+      autoHonorType: 'HEART',
+      autoPlayAgain: false,
+      autoPlayAgainDelay: 5,
       autoRunes: false,
       champSelectAutoOpen: true,
       augmentRecognition: false,
@@ -99,6 +103,8 @@ describe('settings store', () => {
     ['non-boolean auto spells', { mayhemAutoSpells: 'yes' }],
     ['unknown flash key', { flashKey: 'Q' }],
     ['accept delay too long', { autoAcceptDelay: 30 }],
+    ['unknown honor', { autoHonorType: 'BEST' }],
+    ['play again delay too long', { autoPlayAgainDelay: 90 }],
     ['non-object', 'EUW'],
   ])('rejects a patch with %s and leaves settings unchanged', async (_, patch) => {
     const store = createSettingsStore({ filePath })

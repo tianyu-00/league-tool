@@ -27,6 +27,12 @@ import { DEFAULT_UI_SCALE, UI_SCALE_VALUES } from '@shared/ui-scale.js'
  *   Off by default.
  * @property {number} autoAcceptDelay  Seconds to wait after the match is found before accepting
  *   (0 to 8; a ready check lasts about 12). 0 by default.
+ * @property {boolean} autoHonor  After a game, honor one of the player's teammates (picked at random)
+ *   in the client's vote. Off by default.
+ * @property {'COOL' | 'SHOTCALLER' | 'HEART'} autoHonorType  The honor to give.
+ * @property {boolean} autoPlayAgain  After a game, go back to the lobby ("Play again") by itself.
+ *   Off by default.
+ * @property {number} autoPlayAgainDelay  Seconds to wait on the stats screen first (0 to 30).
  * @property {boolean} autoRunes  In a champion select, put the champion's most played rune page in
  *   the client by itself. Off by default.
  * @property {boolean} augmentRecognition  In an ARAM: Mayhem game, read the augment choice off the
@@ -50,6 +56,10 @@ export const DEFAULT_SETTINGS = Object.freeze({
   postGameAutoOpen: true,
   autoAcceptMatch: false,
   autoAcceptDelay: 0,
+  autoHonor: false,
+  autoHonorType: 'HEART',
+  autoPlayAgain: false,
+  autoPlayAgainDelay: 5,
   autoRunes: false,
   champSelectAutoOpen: true,
   augmentRecognition: false,
@@ -75,6 +85,10 @@ const fields = {
   postGameAutoOpen: z.boolean(),
   autoAcceptMatch: z.boolean(),
   autoAcceptDelay: z.number().int().min(0).max(8),
+  autoHonor: z.boolean(),
+  autoHonorType: z.enum(['COOL', 'SHOTCALLER', 'HEART']),
+  autoPlayAgain: z.boolean(),
+  autoPlayAgainDelay: z.number().int().min(0).max(30),
   autoRunes: z.boolean(),
   champSelectAutoOpen: z.boolean(),
   augmentRecognition: z.boolean(),

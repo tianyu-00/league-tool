@@ -1,0 +1,122 @@
+import { describe, expect, it, vi } from 'vitest'
+import { createAfterGameService } from './after-game-service.js'
+
+const BALLOT = {
+  gameId: 77,
+  votePool: { votes: 1 },
+  honoredPlayers: [],
+  eligibleAllies: [
+    { puuid: 'bot', summonerId: 1, botPlayer: true },
+    { puuid: 'ally-a', summonerId: 2, botPlayer: false },
+    { puuid: 'ally-b', summonerId: 3, botPlayer: false },
+  ],
+}
+
+function setup(overrides = {}, { phase = 'Lobby', wait = async () => {} } = {}) {
+  let current = { phase }
+  let values = {
+    autoHonor: false,
+    autoHonorType: 'HEART',
+    autoPlayAgain: false,
+    autoPlayAgainDelay: 5,
+    ...overrides,
+  }
+  const clientListeners = []
+  const settingsListeners = []
+  let ballot = async () => BALLOT
+  const lcu = {
+    get: vi.fn(async () => ballot()),
+    post: vi.fn(async () => ({})),
+  }
+  createAfterGameService({
+    lcu,
+    clientState: { get: () => current, onChange: (fn) => (clientListeners.push(fn), () => {}) },
+    settings: { get: () => values, onChange: (fn) => (settingsListeners.push(fn), () => {}) },
+    wait,
+    random: () => 0.99, // the last one that is a person
+    log: vi.fn(),
+  })
+  return {
+    lcu,
+    ballot: (fn) => (ballot = fn),
+    phase(next) {
+      current = { phase: next }
+      for (const fn of clientListeners) fn(current)
+    },
+    set(next) {
+      values = { ...values, ...next }
+      for (const fn of settingsListeners) fn({})
+    },
+  }
+}
+
+describe('honoring after the game', () => {
+  it('honors one teammate who is a person, once, with the chosen honor', async () => {
+    const t = setup({ autoHonor: true, autoHonorType: 'COOL' })
+    t.phase('PreEndOfGame')
+    await vi.waitFor(() => expect(t.lcu.post).toHaveBeenCalledTimes(1))
+    expect(t.lcu.post).toHaveBeenCalledWith('/lol-honor-v2/v1/honor-player', {
+      gameId: 77,
+      honorType: 'COOL',
+      puuid: 'ally-b',
+      summonerId: 3,
+    })
+    t.phase('EndOfGame')
+    await new Promise((r) => setTimeout(r, 10))
+    expect(t.lcu.post).toHaveBeenCalledTimes(1)
+  })
+
+  it('waits for the ballot to fill, and does nothing when it is off or already answered', async () => {
+    const off = setup()
+    off.phase('PreEndOfGame')
+    await new Promise((r) => setTimeout(r, 10))
+    expect(off.lcu.get).not.toHaveBeenCalled()
+
+    const answered = setup({ autoHonor: true })
+    answered.ballot(async () => ({ ...BALLOT, honoredPlayers: [{ puuid: 'x' }] }))
+    answered.phase('PreEndOfGame')
+    await new Promise((r) => setTimeout(r, 10))
+    expect(answered.lcu.post).not.toHaveBeenCalled()
+
+    const late = setup({ autoHonor: true })
+    let calls = 0
+    late.ballot(async () => (++calls < 3 ? { ...BALLOT, gameId: 0, eligibleAllies: [] } : BALLOT))
+    late.phase('WaitingForStats')
+    await vi.waitFor(() => expect(late.lcu.post).toHaveBeenCalledTimes(1))
+  })
+})
+
+describe('going back to the lobby after the game', () => {
+  it('waits the delay on the stats screen, then plays again once', async () => {
+    let release
+    const waits = []
+    const t = setup(
+      { autoPlayAgain: true, autoPlayAgainDelay: 5 },
+      {
+        wait: (ms) => {
+          waits.push(ms)
+          return new Promise((r) => (release = r))
+        },
+      },
+    )
+    t.phase('EndOfGame')
+    await new Promise((r) => setTimeout(r, 10))
+    expect(waits).toEqual([5000])
+    expect(t.lcu.post).not.toHaveBeenCalled()
+    release()
+    await vi.waitFor(() => expect(t.lcu.post).toHaveBeenCalledWith('/lol-lobby/v2/play-again'))
+    t.phase('EndOfGame')
+    await new Promise((r) => setTimeout(r, 10))
+    expect(t.lcu.post).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not play again if the player left the stats screen or turned it off meanwhile', async () => {
+    let release
+    const t = setup({ autoPlayAgain: true }, { wait: () => new Promise((r) => (release = r)) })
+    t.phase('EndOfGame')
+    t.phase('Lobby')
+    release()
+    await new Promise((r) => setTimeout(r, 10))
+    expect(t.lcu.post).not.toHaveBeenCalled()
+  })
+})

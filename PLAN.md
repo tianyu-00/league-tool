@@ -96,11 +96,11 @@ Lobby-side helpers, each an opt-in setting under Settings > Automation, none act
    Rift by role, ARAM, URF, Mayhem (ARAM data, no runes). Rune write checked live and restored.
 4. [done] Champion info is mode-aware (switch for Mayhem, ARAM, Summoner's Rift with a role, URF;
    follows the champion select's champion, mode and role; runes panel with Use buttons).
-5. Asked for, to be decided one by one: honour after the match, back to the lobby
-   after the game, start the match (queue) by itself. Notes: runes need a data source (the build
-   data skips runes and Mayhem has none); honouring needs a rule for who; going back to the lobby
-   leaves the post-game screen (the app then uses the match history record, which works); starting
-   the queue by itself together with going back to the lobby would play on without anyone there.
+5. [done, not seen in a real game] Honor a teammate (random, not a bot; Heart/Cool/Shot caller) and
+   back to the lobby (Play again after a delay) (`after-game-service`, 0.18.0). The ballot's
+   `honorType` values and the phase it fills in are unverified (`docs/lcu.md`).
+6. Still to decide: start the match (queue) by itself. Together with going back to the lobby it
+   would play on without anyone there, so it needs a limit.
 
 Open items carried over:
 

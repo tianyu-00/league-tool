@@ -6,6 +6,16 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-04
+
+### Added
+
+- Two after-game automations (off by default, in Settings > Automation and the title bar panel):
+  "Honor a teammate" (a random teammate who is not a bot, with the honor you choose: Heart, Cool or
+  Shot caller) and "Back to the lobby" (the Play again button, after a delay of 0 to 30 seconds on
+  the post-game screen). They act on the client's own screens after the game; nothing happens in
+  the game and no queue is started.
+
 ## [0.17.0] - 2026-12-04
 
 ### Added

@@ -26,6 +26,10 @@ export default function SettingsPage({ settings, onSave }) {
   const [csOpen, setCsOpen] = useState(settings.champSelectAutoOpen)
   const [autoAccept, setAutoAccept] = useState(settings.autoAcceptMatch)
   const [acceptDelay, setAcceptDelay] = useState(settings.autoAcceptDelay)
+  const [autoHonor, setAutoHonor] = useState(settings.autoHonor)
+  const [honorType, setHonorType] = useState(settings.autoHonorType)
+  const [playAgain, setPlayAgain] = useState(settings.autoPlayAgain)
+  const [playAgainDelay, setPlayAgainDelay] = useState(settings.autoPlayAgainDelay)
   const [autoRunes, setAutoRunes] = useState(settings.autoRunes)
   const [recognise, setRecognise] = useState(settings.augmentRecognition)
   const [flashKey, setFlashKey] = useState(settings.flashKey)
@@ -47,6 +51,10 @@ export default function SettingsPage({ settings, onSave }) {
     csOpen !== settings.champSelectAutoOpen ||
     autoAccept !== settings.autoAcceptMatch ||
     acceptDelay !== settings.autoAcceptDelay ||
+    autoHonor !== settings.autoHonor ||
+    honorType !== settings.autoHonorType ||
+    playAgain !== settings.autoPlayAgain ||
+    playAgainDelay !== settings.autoPlayAgainDelay ||
     autoRunes !== settings.autoRunes ||
     recognise !== settings.augmentRecognition ||
     flashKey !== settings.flashKey
@@ -66,6 +74,10 @@ export default function SettingsPage({ settings, onSave }) {
       champSelectAutoOpen: csOpen,
       autoAcceptMatch: autoAccept,
       autoAcceptDelay: acceptDelay,
+      autoHonor,
+      autoHonorType: honorType,
+      autoPlayAgain: playAgain,
+      autoPlayAgainDelay: playAgainDelay,
       autoRunes,
       augmentRecognition: recognise,
       flashKey,
@@ -198,6 +210,82 @@ export default function SettingsPage({ settings, onSave }) {
               {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
                 <option key={n} value={n}>
                   {n} second{n === 1 ? '' : 's'}
+                </option>
+              ))}
+            </select>
+          </SettingRow>
+
+          <SettingRow
+            id="auto-honor"
+            title="Honor a teammate"
+            description="After the game, gives your honor vote to a random teammate (not a bot) on the honor screen."
+          >
+            <label className="flex items-center gap-3 text-sm text-fg-muted sm:justify-end">
+              <input
+                id="auto-honor"
+                type="checkbox"
+                checked={autoHonor}
+                onChange={(e) => setAutoHonor(e.target.checked)}
+                className="size-4 accent-accent"
+              />
+              {autoHonor ? 'On' : 'Off'}
+            </label>
+          </SettingRow>
+
+          <SettingRow
+            sub
+            disabled={!autoHonor}
+            id="auto-honor-type"
+            title="Honor to give"
+            description="Which honor the vote is for."
+          >
+            <select
+              id="auto-honor-type"
+              value={honorType}
+              onChange={(e) =>
+                setHonorType(/** @type {'COOL' | 'SHOTCALLER' | 'HEART'} */ (e.target.value))
+              }
+              className={CONTROL}
+            >
+              <option value="HEART">Heart</option>
+              <option value="COOL">Cool</option>
+              <option value="SHOTCALLER">Shot caller</option>
+            </select>
+          </SettingRow>
+
+          <SettingRow
+            id="auto-play-again"
+            title="Back to the lobby"
+            description="After the game, goes back to the lobby, like the Play again button. It does not start a new queue."
+          >
+            <label className="flex items-center gap-3 text-sm text-fg-muted sm:justify-end">
+              <input
+                id="auto-play-again"
+                type="checkbox"
+                checked={playAgain}
+                onChange={(e) => setPlayAgain(e.target.checked)}
+                className="size-4 accent-accent"
+              />
+              {playAgain ? 'On' : 'Off'}
+            </label>
+          </SettingRow>
+
+          <SettingRow
+            sub
+            disabled={!playAgain}
+            id="auto-play-again-delay"
+            title="Delay"
+            description="How long to stay on the post-game screen before going back."
+          >
+            <select
+              id="auto-play-again-delay"
+              value={playAgainDelay}
+              onChange={(e) => setPlayAgainDelay(Number(e.target.value))}
+              className={CONTROL}
+            >
+              {[0, 3, 5, 10, 15, 30].map((n) => (
+                <option key={n} value={n}>
+                  {n === 0 ? 'No delay' : `${n} seconds`}
                 </option>
               ))}
             </select>

@@ -15,6 +15,10 @@ import { useCallback, useEffect, useRef, useState } from 'react'
  * @property {boolean} postGameAutoOpen
  * @property {boolean} autoAcceptMatch
  * @property {number} autoAcceptDelay
+ * @property {boolean} autoHonor
+ * @property {'COOL' | 'SHOTCALLER' | 'HEART'} autoHonorType
+ * @property {boolean} autoPlayAgain
+ * @property {number} autoPlayAgainDelay
  * @property {boolean} autoRunes
  * @property {boolean} champSelectAutoOpen
  * @property {boolean} augmentRecognition

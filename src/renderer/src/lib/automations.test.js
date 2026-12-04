@@ -13,8 +13,10 @@ describe('automations', () => {
         mayhemAutoSpells: true,
         autoRunes: true,
         augmentRecognition: true,
+        autoHonor: true,
+        autoPlayAgain: true,
       }),
-    ).toBe(5)
+    ).toBe(7)
     // a setting that is not an automation does not count
     expect(enabledCount({ postGameAutoOpen: true, itemSetDiversify: true })).toBe(0)
   })

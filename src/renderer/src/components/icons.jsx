@@ -31,11 +31,12 @@ export function SettingsIcon(props) {
   )
 }
 
-export function HistoryIcon(props) {
+export function HomeIcon(props) {
   return (
     <Icon {...props}>
-      <circle cx="12" cy="12" r="9" />
-      <path d="M12 7v5l3 2" />
+      <path d="M4 11 12 4l8 7" />
+      <path d="M6 10v9h12v-9" />
+      <path d="M10 19v-5h4v5" />
     </Icon>
   )
 }

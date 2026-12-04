@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.12.10] - 2026-12-03
+
+### Changed
+
+- The Match history page is now called **Home** (sidebar and page title, with a house icon). It is
+  the same page: your games, rank and overview, with player tabs.
+
 ## [0.12.9] - 2026-12-03
 
 ### Changed

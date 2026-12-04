@@ -86,6 +86,9 @@ Steps:
 
 Open items carried over:
 
+- The Home page is the former Match history page (renamed 0.12.10). The M5 "Profile and stats views"
+  item is covered by it: anything more about a player is added to Home when it is wanted, not as a
+  new page.
 - A Log page (the owner wants a dedicated page for it): app events shown in the app, and a log
   file so an installed copy keeps them. First events to record: the after-game phases the client
   goes through, the fallback to the match history record being used (and for which game), and

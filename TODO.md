@@ -45,7 +45,7 @@ Work top to bottom. Details for the active item live in PLAN.md.
 
 - [ ] Champ select information view (e.g. teammates' history/ranks)
 - [ ] Post-game summary
-- [ ] Profile and stats views
+- [x] Profile and stats views
 
 ## M6 — Polish and release
 

@@ -1,5 +1,5 @@
 /**
- * Player tabs for the Match history page. The first tab is always the logged-in player ("self")
+ * Player tabs for the Home page (the match history). The first tab is always the logged-in player ("self")
  * and cannot be closed; every other tab is one player, identified by puuid.
  *
  * @typedef {{ gameName: string, tagLine: string, profileIconId: number }} TabPlayer

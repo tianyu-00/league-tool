@@ -19,7 +19,7 @@ const TRACKED_GAMES = 20
 const COMMON_QUEUES = [420, 440, 400, 430, 480, 490, 450, 2400, 1700, 900, 1900]
 
 /**
- * Left column of the Match history page: a queue filter and statistics over the player's last
+ * Left column of the Home page (the match history): a queue filter and statistics over the player's last
  * 20 games (of the selected queue). The page loads the filtered games from Riot; the statistics
  * are computed from them here.
  * Every panel stays visible, with a short note when it has nothing to show.

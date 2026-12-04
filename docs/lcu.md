@@ -134,14 +134,16 @@ showIfSummonerSpell, hideIfSummonerSpell }], preferredItemSlots }] }`. `PUT` the
   stale) and writes one file per champion set at
   `<install dir>\Config\Champions\<champion alias>\Recommended\RIOT_ItemSet_<n>.json`. An
   imported "League Tool - ..." set appeared in both within a second of the `PUT`.
-- Chat note (2026-12-04, custom game): `GET /lol-chat/v1/conversations` lists the rooms; the
-  champion select one has `type: 'championSelect'` (id `...@lol-champ-select.eu1.pvp.net`, it
+- Chat note (2026-12-04, custom game with bots): `GET /lol-chat/v1/conversations` lists the rooms;
+  the champion select one has `type: 'championSelect'` (id `...@lol-champ-select.eu1.pvp.net`, it
   stays in the list after the champion select). `POST /lol-chat/v1/conversations/{id}/messages`
   with `{ body, type }` is accepted for any `type` and stored: the message then has an empty
-  `fromId` (no sender, so not a message of the player's). Sent as `celebration` it was stored but
-  the champion select chat window did not show it; the client's own types are `chat`, `dm`,
-  `groupchat` and `system` (`LolChatMessageType`), so `system` is tried next. Whether anyone but
-  the player can see such a line is still to be checked with a second player in the lobby.
+  `fromId` (no sender, so not a message of the player's), next to the room's own `joined_room`
+  system message. It was not seen in the client's chat window, as `celebration` or as `system`:
+  the owner saw "Connecting..." in that chat, so the room had probably not connected (the chat
+  session itself was `loaded`, availability `chat`). To be tried again in a real queue's champion
+  select. The owner wants the type to be `celebration`. Whether anyone but the player can see such
+  a line is still to be checked with a second player in the lobby.
 
 ## Champ select players (verified 2026-12-03, custom Summoner's Rift with bots, queue 3100)
 

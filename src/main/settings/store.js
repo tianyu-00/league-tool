@@ -18,7 +18,7 @@ import { DEFAULT_UI_SCALE, UI_SCALE_VALUES } from '@shared/ui-scale.js'
  * @property {boolean} itemSetDiversify  Item set import: skip a starting or core option that is the
  *   same items as one already in the set in another order. Off by default.
  * @property {boolean} mayhemChatNote  After an item set import in a champion select, post a short
- *   line in the champion select chat (a message the client draws as a system line). Off by default.
+ *   `celebration` line in the champion select chat. Off by default.
  * @property {boolean} postGameAutoOpen  Open the Post-game page by itself when a game ends. On by
  *   default.
  * @property {boolean} champSelectAutoOpen  Open the Champ select page by itself when a champion

@@ -4,9 +4,9 @@ import { APP_NAME } from '@shared/app-info.js'
 /** @typedef {import('../lcu/client.js').LcuClient} LcuClient */
 
 const CHAT_URI = '/lol-chat/v1/conversations'
-// The client's own message type for a line that comes from no player. (`celebration` was tried first:
-// the client stores such a line but its chat window did not show it.)
-const MESSAGE_TYPE = 'system'
+// The message type for a local line that comes from no player (the owner's choice; `system` was
+// tried and did not show either).
+const MESSAGE_TYPE = 'celebration'
 
 /** What each import is called in the line, in the order the line lists them. */
 export const SETUP_LABELS = Object.freeze({

@@ -457,7 +457,7 @@ describe('the one line in the chat', () => {
     expect(posted(t.lcu)).toEqual([
       {
         body: '[League Tool] Zilean - Summoner Spells ✔, Runes ✔, Item Set ✔',
-        type: 'system',
+        type: 'celebration',
       },
     ])
     // the others do not send their own lines when called for this
@@ -508,7 +508,7 @@ describe('the one line in the chat', () => {
     const t = setup({ state: IN_RIFT, chatNote: true })
     await t.service.applySpells(FLASH, GHOST)
     expect(posted(t.lcu)).toEqual([
-      { body: '[League Tool] Zilean - Summoner Spells ✔', type: 'system' },
+      { body: '[League Tool] Zilean - Summoner Spells ✔', type: 'celebration' },
     ])
   })
 })

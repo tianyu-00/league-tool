@@ -6,13 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
-## [0.15.2] - 2026-12-04
+## [0.15.3] - 2026-12-04
 
-### Fixed
+### Changed
 
-- The chat note line did not show in the champion select chat: it was sent as a `celebration`
-  message, which the client stores (with no sender) but does not draw. It is now a `system`
-  message, the client's own type for a line from no player.
+- The chat note is a `celebration` message again (`system` did not show either). In the custom
+  game it was tried in, the champion select chat said "Connecting...", so the room had probably not
+  connected; it is to be tried in a real queue.
 
 ## [0.15.1] - 2026-12-04
 

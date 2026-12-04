@@ -102,6 +102,19 @@ Lobby-side helpers, each an opt-in setting under Settings > Automation, none act
 6. Still to decide: start the match (queue) by itself. Together with going back to the lobby it
    would play on without anyone there, so it needs a limit.
 
+## Rewards page (started 2026-12-04, at the owner's request)
+
+A "Rewards" sidebar page: one list of everything the client holds for the player to claim (rewards
+to pick, missions to collect, event hub) with filters (All, Rewards, Missions, Event hub), a Claim
+button per row and Claim all. A reward that offers more than it allows lets the player choose;
+the others are claimed whole. Nothing is claimed by itself, only by a click on Claim.
+
+- [done, Claim not pressed live] `reward-service`, IPC `rewards:list` / `rewards:claim`,
+  `RewardsPage` (`docs/lcu.md`, "Rewards"). The read side was checked on the real client (3
+  grants and 1 event listed, filters work). The claim calls follow the client's own help but are
+  not yet seen working from this app.
+- Missions are unverified (none were claimable); the event shows a count, not its items.
+
 Open items carried over:
 
 - The Home page is the former Match history page (renamed 0.12.10). The M5 "Profile and stats views"

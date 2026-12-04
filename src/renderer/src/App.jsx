@@ -12,6 +12,7 @@ import CurrentMatchPage from '@/pages/CurrentMatchPage.jsx'
 import MatchHistoryPage from '@/pages/MatchHistoryPage.jsx'
 import MayhemPage from '@/pages/MayhemPage.jsx'
 import PostGamePage from '@/pages/PostGamePage.jsx'
+import RewardsPage from '@/pages/RewardsPage.jsx'
 import SettingsPage from '@/pages/SettingsPage.jsx'
 
 /** @param {Record<string, any>} settings */
@@ -196,6 +197,7 @@ export default function App() {
             {page === 'mayhem' && <MayhemPage />}
             {page === 'match' && <CurrentMatchPage onOpenPlayer={openPlayer} />}
             {page === 'postgame' && <PostGamePage />}
+            {page === 'rewards' && <RewardsPage />}
             {/* Keyed by the automations, so the page shows a switch that was turned in the title bar
                 (turning one there drops edits not saved yet here). */}
             {page === 'settings' && (

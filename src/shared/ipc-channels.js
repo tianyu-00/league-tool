@@ -46,6 +46,16 @@ export const IPC = Object.freeze({
   MATCH_ROSTER_CHANGED: 'match-roster:changed',
   /** invoke(championId, { mode, position?, index? }) -> { ok: true, title } | { ok: false, error }. Sets a rune page. */
   RUNES_IMPORT: 'runes:import',
+  /**
+   * invoke() -> { ok: true, grants, missions, events, failed } | { ok: false, error }. What the
+   * client holds for the player to claim: rewards to pick, missions to collect, event rewards.
+   */
+  REWARDS_LIST: 'rewards:list',
+  /**
+   * invoke({ kind: 'grant' | 'mission' | 'event', items: [{ id, choices? }] }) ->
+   * { ok: true, results: [{ id, ok, message? }] } | { ok: false, error }
+   */
+  REWARDS_CLAIM: 'rewards:claim',
   /** invoke -> { status, summary, seq } (PostGameState): the last finished game */
   POST_GAME_STATE: 'post-game:state',
   /** main -> renderer push, same payload as POST_GAME_STATE */

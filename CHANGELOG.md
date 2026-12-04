@@ -6,6 +6,16 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-12-04
+
+### Added
+
+- A Rewards page: everything the League client holds for you to claim in one list (rewards to pick,
+  finished missions, event rewards), with filters for Rewards, Missions and Event hub, a Claim
+  button on each row and Claim all. A reward that offers a choice lets you pick; nothing is claimed
+  unless you press Claim. The claim calls are not yet seen working from the app, and missions
+  could not be tried (none were waiting).
+
 ## [0.19.2] - 2026-12-04
 
 ### Changed

@@ -97,6 +97,10 @@ export function registerIpc(services) {
     services.runes.importRunesFor(championId, request),
   )
 
+  // Rewards to claim; the service validates the request.
+  ipcMain.handle(IPC.REWARDS_LIST, () => services.rewards.list())
+  ipcMain.handle(IPC.REWARDS_CLAIM, (_event, request) => services.rewards.claim(request))
+
   // Replays through the League client; inputs are validated in the service.
   const replays = services.replays
   ipcMain.handle(IPC.REPLAY_GET, (_event, game) => replays.getReplay(game))

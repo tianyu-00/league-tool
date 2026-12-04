@@ -528,3 +528,28 @@ export function useChampionAliases() {
   }, [])
   return aliases
 }
+
+/**
+ * What the client holds for the player to claim (rewards to pick, missions, event rewards), loaded
+ * when the page opens and again on `reload`.
+ */
+export function useRewards() {
+  const [attempt, setAttempt] = useState(0)
+  const [result, setResult] = useState(/** @type {{ attempt: number, value: any } | null} */ (null))
+  useEffect(() => {
+    let active = true
+    window.api.listRewards().then((value) => {
+      if (active) setResult({ attempt, value })
+    })
+    return () => {
+      active = false
+    }
+  }, [attempt])
+  const loading = result?.attempt !== attempt
+  return {
+    loading,
+    /** The last answer, kept while the next one loads so the lists do not flash empty. */
+    data: result?.value ?? null,
+    reload: useCallback(() => setAttempt((n) => n + 1), []),
+  }
+}

@@ -1,10 +1,18 @@
-import { ChampSelectIcon, HomeIcon, MayhemIcon, PostGameIcon, SettingsIcon } from './icons.jsx'
+import {
+  ChampSelectIcon,
+  HomeIcon,
+  MayhemIcon,
+  PostGameIcon,
+  RewardsIcon,
+  SettingsIcon,
+} from './icons.jsx'
 
 export const PAGES = [
   { id: 'history', label: 'Home', Icon: HomeIcon },
   { id: 'mayhem', label: 'Champion info', Icon: MayhemIcon },
   { id: 'match', label: 'Current match', Icon: ChampSelectIcon },
   { id: 'postgame', label: 'Post-game', Icon: PostGameIcon },
+  { id: 'rewards', label: 'Rewards', Icon: RewardsIcon },
   { id: 'settings', label: 'Settings', Icon: SettingsIcon },
 ]
 

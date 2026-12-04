@@ -218,6 +218,21 @@ const api = {
    */
   importRunes: (championId, request) => ipcRenderer.invoke(IPC.RUNES_IMPORT, championId, request),
 
+  /**
+   * What the client holds for the player to claim: `{ grants, missions, events, failed }`.
+   *
+   * @returns {Promise<{ ok: true, grants: any[], missions: any[], events: any[], failed: string[] } | { ok: false, error: { code: string, message: string } }>}
+   */
+  listRewards: () => ipcRenderer.invoke(IPC.REWARDS_LIST),
+
+  /**
+   * Claims the ticked rewards of one kind.
+   *
+   * @param {{ kind: 'grant' | 'mission' | 'event', items: { id: string, choices?: string[] }[] }} request
+   * @returns {Promise<{ ok: true, results: { id: string, ok: boolean, message?: string }[] } | { ok: false, error: { code: string, message: string } }>}
+   */
+  claimRewards: (request) => ipcRenderer.invoke(IPC.REWARDS_CLAIM, request),
+
   // Replays through the League client. Calls resolve to { ok: true, ... } or { ok: false, error }.
 
   /**

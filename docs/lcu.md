@@ -292,3 +292,29 @@ votePool: { votes, ... } }`; empty (`gameId` 0) when there is no vote. An eligib
   ballot's `honoredPlayers` then held one `{ honorType: 'HEART', ... }` and `votes` stayed 2 (so
   the votes left are `votes` minus `honoredPlayers`). The client then went `PreEndOfGame` -> `Lobby`
   42 s later with no `EndOfGame` (the player's own click). After the game `votes` went back to 1.
+
+## Rewards (read 2026-12-04; claim calls not run by this app yet)
+
+- `GET /lol-rewards/v1/grants`: `{ info, rewardGroup }[]`. `info`: `id`, `rewardGroupId`, `status`
+  (`PENDING_SELECTION` waits for a pick; `FULFILLED` is done and stays in the list), `dateCreated`,
+  `selectedIds`, `grantorDescription.appName` (`cap.progression` for level rewards). `rewardGroup`:
+  `rewards[]` (`id`, `quantity`, `localizations.title`, `media.iconUrl`), `selectionStrategyConfig`
+  (`minSelectionsAllowed`, `maxSelectionsAllowed`); its `localizations.title` is a placeholder
+  ("Placeholder Name for Reward Group DO NOT TRANSLATE"), so the app names a grant after its
+  rewards. Claim: `POST /lol-rewards/v1/grants/{id}/select` with `{ grantId, rewardGroupId,
+selections: [rewardId] }` (the client's help gives these three fields; a bulk call,
+  `POST /lol-rewards/v1/select-bulk`, exists).
+- `GET /lol-event-hub/v1/events`: `eventInfo.unclaimedRewardCount`, `eventName`.
+  `.../events/{id}/reward-track/unclaimed-rewards` answers `{ rewardsCount }`. The event's track
+  items list (`reward-track/items`) shows only `Locked` and `Selected` options, so the unclaimed
+  ones (750 Blue Essence, past the last level) are not in it: only the count is known. Claim:
+  `POST .../events/{id}/reward-track/claim-all` (no body).
+- The grants and the event's unclaimed rewards overlap: with 4 of each, the owner claimed one
+  grant in another tool and both counts dropped by one.
+- `GET /lol-missions/v1/missions`: 166 on the owner's account (`COMPLETED`, `PENDING`, `DUMMY`),
+  none in `SELECT_REWARDS`, so the claim shape is unverified: a mission has `rewards[]` with
+  `rewardGroup` (a string such as `'0'`) and `rewardGroupSelected`; claim is
+  `PUT /lol-missions/v1/player/{missionId}` with `{ rewardGroups: [groupId] }` (the client's
+  help). How many groups may be taken (`selectMaxGroupCount`) was not seen on a mission.
+- Reward icons are `/lol-game-data/assets/...` paths; the app fetches them with the client's
+  credentials and hands the page data URLs (only paths under that prefix).

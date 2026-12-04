@@ -27,6 +27,9 @@ const EVENTS_URI = '/lol-event-hub/v1/events'
 const ICON_PATH = /^\/lol-game-data\/assets\/[\w\-./]+$/
 const ID = /^[\w-]{1,64}$/
 const MAX_ITEMS = 50
+// After a claim: look again every 0.3 s, up to 4 s, for the client's list to catch up.
+const SETTLE_MS = 300
+const SETTLE_TRIES = 14
 
 const fail = (/** @type {string} */ code, /** @type {string} */ message) => ({
   ok: /** @type {const} */ (false),
@@ -42,9 +45,15 @@ const int = (/** @type {unknown} */ v, fallback = 0) =>
  * own reward screens offer, made from one page. Nothing here is a reward the player could not
  * claim in the client.
  *
- * @param {{ lcu: Pick<LcuClient, 'get' | 'getRaw' | 'post' | 'put'> }} deps
+ * @param {{
+ *   lcu: Pick<LcuClient, 'get' | 'getRaw' | 'post' | 'put'>,
+ *   wait?: (ms: number) => Promise<void>,
+ * }} deps
  */
-export function createRewardService({ lcu }) {
+export function createRewardService({
+  lcu,
+  wait = (/** @type {number} */ ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+}) {
   /** @type {Map<string, string | null>} */
   const icons = new Map()
 
@@ -164,6 +173,34 @@ export function createRewardService({ lcu }) {
         name: str(o.rewardName) || 'Reward',
         icon: await icon(o.thumbIconPath),
       })),
+    )
+  }
+
+  /**
+   * The client answers a claim before its own lists catch up (about a second later for rewards and
+   * events), so a list read straight after would still show what was just claimed. Waits until
+   * `gone()` says the claimed ones are off the list, for a few seconds at most.
+   *
+   * @param {() => Promise<boolean>} gone
+   */
+  async function settle(gone) {
+    for (let attempt = 0; attempt < SETTLE_TRIES; attempt++) {
+      try {
+        if (await gone()) return
+      } catch {
+        return // the lists could not be read: the page will say so itself
+      }
+      await wait(SETTLE_MS)
+    }
+  }
+
+  /** Events with something to claim, by id (the count only). */
+  async function eventsWaiting() {
+    const raw = await lcu.get(EVENTS_URI)
+    return new Set(
+      (Array.isArray(raw) ? raw : [])
+        .filter((e) => int(e?.eventInfo?.unclaimedRewardCount, 0) > 0)
+        .map((e) => str(e?.eventId)),
     )
   }
 
@@ -288,6 +325,8 @@ export function createRewardService({ lcu }) {
               results.push({ id, ok: false, message: message(error) })
             }
           }
+          const claimed = new Set(results.filter((r) => r.ok).map((r) => r.id))
+          await settle(async () => !(await loadGrants()).some((g) => claimed.has(g.id)))
         } else if (kind === 'mission') {
           const known = new Map((await loadMissions()).map((m) => [m.id, m]))
           for (const { id, choices } of items) {
@@ -313,6 +352,8 @@ export function createRewardService({ lcu }) {
               results.push({ id, ok: false, message: message(error) })
             }
           }
+          const claimed = new Set(results.filter((r) => r.ok).map((r) => r.id))
+          await settle(async () => !(await loadMissions()).some((m) => claimed.has(m.id)))
         } else {
           const known = new Set((await loadEvents()).map((e) => e.id))
           for (const { id } of items) {
@@ -328,6 +369,11 @@ export function createRewardService({ lcu }) {
               results.push({ id, ok: false, message: message(error) })
             }
           }
+          const claimed = new Set(results.filter((r) => r.ok).map((r) => r.id))
+          await settle(async () => {
+            const waiting = await eventsWaiting()
+            return ![...claimed].some((id) => waiting.has(id))
+          })
         }
       } catch {
         return fail('FAILED', 'Could not read your rewards from the League client.')

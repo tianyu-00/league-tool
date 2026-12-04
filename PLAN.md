@@ -109,10 +109,8 @@ to pick, missions to collect, event hub) with filters (All, Rewards, Missions, E
 button per row and Claim all. A reward that offers more than it allows lets the player choose;
 the others are claimed whole. Nothing is claimed by itself, only by a click on Claim.
 
-- [done, Claim not pressed live] `reward-service`, IPC `rewards:list` / `rewards:claim`,
-  `RewardsPage` (`docs/lcu.md`, "Rewards"). The read side was checked on the real client (3
-  grants and 1 event listed, filters work). The claim calls follow the client's own help but are
-  not yet seen working from this app.
+- [done, claims seen working on the real client 2026-12-04] `reward-service`, IPC `rewards:list` / `rewards:claim`,
+  `RewardsPage` (`docs/lcu.md`, "Rewards"). Grants claimed one by one and all together; the event row cleared with them.
 - Missions are unverified (none were claimable). The event row lists what waits (options in the
   `Unselected` state of the track and bonus items).
 

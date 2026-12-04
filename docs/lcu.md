@@ -293,7 +293,7 @@ votePool: { votes, ... } }`; empty (`gameId` 0) when there is no vote. An eligib
   the votes left are `votes` minus `honoredPlayers`). The client then went `PreEndOfGame` -> `Lobby`
   42 s later with no `EndOfGame` (the player's own click). After the game `votes` went back to 1.
 
-## Rewards (read 2026-12-04; claim calls not run by this app yet)
+## Rewards (checked 2026-12-04, claims run from the app)
 
 - `GET /lol-rewards/v1/grants`: `{ info, rewardGroup }[]`. `info`: `id`, `rewardGroupId`, `status`
   (`PENDING_SELECTION` waits for a pick; `FULFILLED` is done and stays in the list), `dateCreated`,
@@ -320,3 +320,10 @@ selections: [rewardId] }` (the client's help gives these three fields; a bulk ca
   help). How many groups may be taken (`selectMaxGroupCount`) was not seen on a mission.
 - Reward icons are `/lol-game-data/assets/...` paths; the app fetches them with the client's
   credentials and hands the page data URLs (only paths under that prefix).
+- Claims seen working (owner's account, 2026-12-04): the grants `select` call with
+  `{ grantId, rewardGroupId, selections: [rewardId] }` marks the grant `FULFILLED` and drops the
+  event's `unclaimedRewardCount` and `rewardsCount` by one, its bonus option `Unselected` ->
+  `Selected`. The answer comes before the lists change: the grant was still `PENDING_SELECTION`
+  about 0.2 s after the call returned and the event count lagged by about a second more, so the app
+  waits for the lists after a claim. Claiming the last grants took the event to 0, and the event's
+  own `claim-all` was then not needed (the app reports "nothing left"). Missions were not tried.

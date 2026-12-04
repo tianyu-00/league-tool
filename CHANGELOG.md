@@ -6,6 +6,15 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.20.4] - 2026-12-04
+
+### Fixed
+
+- The Rewards list updates after a claim: the client answers before its own lists catch up, so the
+  page read the old list and still showed what was just claimed (and Claim all then tried it again).
+  The app now waits, for up to 4 seconds, until the client no longer lists what was claimed.
+  Claiming works on the real client for rewards (one, and all) and for the event hub.
+
 ## [0.20.3] - 2026-12-04
 
 ### Changed

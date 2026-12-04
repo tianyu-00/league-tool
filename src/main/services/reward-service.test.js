@@ -45,7 +45,7 @@ function setup({ grants = [], missions = [], events = [] } = {}) {
     post: vi.fn(async () => ({})),
     put: vi.fn(async () => ({})),
   }
-  return { lcu, service: createRewardService({ lcu }), replies }
+  return { lcu, service: createRewardService({ lcu, wait: async () => {} }), replies }
 }
 
 describe('listing what can be claimed', () => {
@@ -116,6 +116,19 @@ describe('listing what can be claimed', () => {
 })
 
 describe('claiming', () => {
+  it('waits for the client to drop a claimed grant before it answers', async () => {
+    const t = setup({ grants: [grant('g1')] })
+    let reads = 0
+    // the client keeps listing the grant for a few reads after the claim, then drops it
+    t.lcu.get.mockImplementation(async (path) => {
+      if (path !== '/lol-rewards/v1/grants') return []
+      return ++reads > 5 ? [grant('g1', 'FULFILLED')] : [grant('g1')]
+    })
+    const result = await t.service.claim({ kind: 'grant', items: [{ id: 'g1' }] })
+    expect(result.results[0].ok).toBe(true)
+    expect(reads).toBeGreaterThan(5) // it kept looking until the grant was gone
+  })
+
   it('selects the only reward of a grant with the group id the client gave', async () => {
     const t = setup({ grants: [grant('g1')] })
     const result = await t.service.claim({ kind: 'grant', items: [{ id: 'g1' }] })

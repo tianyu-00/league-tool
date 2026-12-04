@@ -155,7 +155,6 @@ export default function RewardsPage() {
       if (answer.ok) results.push(...answer.results)
       else error = answer.error.message
     }
-    if (list.some((r) => r.kind === 'event')) await wait(results.length ? 1000 : 2000)
     setPicked({})
     reload()
     setOutcome(results.length ? summary(results) : error)

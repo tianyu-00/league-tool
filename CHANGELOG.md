@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.20.2] - 2026-12-04
+
+### Changed
+
+- The notice on the Rewards page says that the Event hub claims everything at once and that the same
+  rewards can be claimed one by one from the Rewards rows.
+
 ## [0.20.1] - 2026-12-04
 
 ### Changed

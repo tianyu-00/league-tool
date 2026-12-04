@@ -6,6 +6,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.12.8] - 2026-12-03
+
+### Changed
+
+- "Open the post-game summary by itself" and "Open the current match page by itself" now also bring
+  the app window in front (restoring it if it is minimised) when they open their page, so you see
+  it over the League client or a borderless game. With the setting off, nothing moves.
+
 ## [0.12.7] - 2026-12-03
 
 ### Changed

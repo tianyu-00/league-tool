@@ -54,6 +54,7 @@ export default function App() {
       settings?.champSelectAutoOpen !== false
     ) {
       setPage('match')
+      void window.api.bringToFront()
     }
     wasInChampSelect.current = champSelect.active
   }, [champSelect.active, settings?.champSelectAutoOpen])
@@ -69,6 +70,7 @@ export default function App() {
       settings?.postGameAutoOpen !== false
     ) {
       setPage('postgame')
+      void window.api.bringToFront()
     }
     seenGames.current = postGame.seq
   }, [postGame.loaded, postGame.seq, settings?.postGameAutoOpen])

@@ -10,27 +10,27 @@ export const AUTOMATIONS = [
   {
     key: 'autoAcceptMatch',
     label: 'Accept the match',
-    note: 'Clicks Accept when a match is found.',
+    note: 'Accepts the match when one is found.',
   },
   {
     key: 'mayhemAutoItems',
     label: 'Import the item set',
-    note: 'In a champion select, adds the champion’s build as an item set.',
+    note: 'Adds your champion’s build as an item set in champion select.',
   },
   {
     key: 'mayhemAutoSpells',
     label: 'Set summoner spells',
-    note: 'In a champion select, sets the most played pair.',
+    note: 'Sets your champion’s most played summoner spells in champion select.',
   },
   {
     key: 'autoRunes',
     label: 'Set the runes',
-    note: 'In a champion select, puts the champion’s most played rune page in the client.',
+    note: 'Sets your champion’s most played rune page in champion select.',
   },
   {
     key: 'augmentRecognition',
     label: 'Augment overlay',
-    note: 'In an ARAM: Mayhem game, reads the augment choice off your screen and shows each one’s tier over the cards. The first time it downloads about 20 MB.',
+    note: 'Shows augment tiers over the cards in ARAM: Mayhem. The first time, it downloads about 20 MB.',
   },
 ]
 

@@ -84,7 +84,7 @@ export default function SettingsPage({ settings, onSave }) {
           <SettingRow
             id="install-dir"
             title="League install folder"
-            description="Leave empty to detect it automatically. Only needed if League is not in the default folder."
+            description="Where League of Legends is installed. Leave it empty to find it automatically; set it only if the app cannot find your client."
           >
             <input
               id="install-dir"
@@ -118,8 +118,8 @@ export default function SettingsPage({ settings, onSave }) {
 
           <SettingRow
             id="post-game-auto-open"
-            title="Open the post-game summary by itself"
-            description="When a game ends, switch to the Post-game page and bring the app window in front of the League client. When off, the summary is still there, in the sidebar, whenever you want it."
+            title="Open the post-game summary automatically"
+            description="When your game ends, shows the Post-game page and brings the app in front of the League client. You can always open it from the sidebar."
           >
             <label className="flex items-center gap-3 text-sm text-fg-muted sm:justify-end">
               <input
@@ -135,8 +135,8 @@ export default function SettingsPage({ settings, onSave }) {
 
           <SettingRow
             id="champ-select-auto-open"
-            title="Open the current match page by itself"
-            description="When a champion select starts, switch to the Current match page. When the match starts (the game loads), bring the app window in front of the League client and the game. When off, the page is still in the sidebar (with a dot while a champion select is running)."
+            title="Open Current match automatically"
+            description="Shows the Current match page when champion select starts, and brings the app in front of the game when the match loads. If this is off, the page is still in the sidebar, with a dot during champion select."
           >
             <label className="flex items-center gap-3 text-sm text-fg-muted sm:justify-end">
               <input
@@ -152,7 +152,7 @@ export default function SettingsPage({ settings, onSave }) {
 
           <SettingRow
             title="Region"
-            description="Taken from the League client. Used for match history and player lookup."
+            description="Detected from your League client. Used for match history and player lookup."
           >
             <p className="text-sm text-fg-muted sm:text-right">
               {sgp.region ?? 'Log in to the League client'}
@@ -163,8 +163,8 @@ export default function SettingsPage({ settings, onSave }) {
         <SettingsGroup title="Automation">
           <SettingRow
             id="auto-accept-match"
-            title="Accept the match automatically"
-            description="When a match is found, click Accept for you. It only does what you would do on the Match found window, once per match; it never declines, queues or does anything in the game. Off by default."
+            title="Accept the match"
+            description="Accepts the match for you when one is found. That is all it does: it never declines, queues or acts in the game."
           >
             <label className="flex items-center gap-3 text-sm text-fg-muted sm:justify-end">
               <input
@@ -180,8 +180,8 @@ export default function SettingsPage({ settings, onSave }) {
 
           <SettingRow
             id="mayhem-auto-spells"
-            title="Set summoner spells automatically"
-            description="In a champion select (Summoner's Rift, ARAM, URF or ARAM: Mayhem), set the most played spells for your champion (and role), and again if you swap. Without it, the Use buttons on the Champion info page set them when you click."
+            title="Set summoner spells"
+            description="In champion select, picks your champion’s most played summoner spells (Summoner’s Rift, ARAM, URF and ARAM: Mayhem) and updates them if you swap champion or role. You can also set them yourself with the Use buttons on Champion info."
           >
             <label className="flex items-center gap-3 text-sm text-fg-muted sm:justify-end">
               <input
@@ -199,7 +199,7 @@ export default function SettingsPage({ settings, onSave }) {
             sub
             id="flash-key"
             title="Flash key"
-            description="Which key Flash goes on when the app sets your spells, from the Use buttons or automatically. D is the first spell slot and F the second; if you rebind those keys in League, the slots stay the same."
+            description="Which key Flash goes on whenever the app sets your spells: the first slot (D), the second (F), or wherever it is now."
           >
             <select
               id="flash-key"
@@ -215,8 +215,8 @@ export default function SettingsPage({ settings, onSave }) {
 
           <SettingRow
             id="mayhem-auto-items"
-            title="Import the build as an item set automatically"
-            description="In a champion select (Summoner's Rift, ARAM, URF or ARAM: Mayhem), add your champion's most played items to the League client as an item set, and again if you swap. It replaces only the set this app made; your own sets stay."
+            title="Import the item set"
+            description="In champion select, adds your champion’s most played build to the League client as an item set and updates it if you swap champion or role. It only replaces the set the app made before; your own sets are never touched."
           >
             <label className="flex items-center gap-3 text-sm text-fg-muted sm:justify-end">
               <input
@@ -234,7 +234,7 @@ export default function SettingsPage({ settings, onSave }) {
             sub
             id="item-set-diversify"
             title="Varied item set blocks"
-            description="Starting and core items are listed as their top 3 options. When on, an option with the same items as one above it in another order (1-2-3 and 3-2-1) is skipped, so each block buys something different."
+            description="Fills each block with different items instead of repeating the same ones in another order (for example 1-2-3 then 1-2-4, not 3-2-1)."
           >
             <label className="flex items-center gap-3 text-sm text-fg-muted sm:justify-end">
               <input
@@ -250,8 +250,8 @@ export default function SettingsPage({ settings, onSave }) {
 
           <SettingRow
             id="auto-runes"
-            title="Set the runes automatically"
-            description="In a champion select (Summoner's Rift, ARAM or URF; ARAM: Mayhem has no runes), put your champion's most played rune page in the League client and make it the current one, and again if you swap. It writes a page named after the app. The first time, if you have no free rune page, it takes your last one; after that it keeps using that page."
+            title="Set the runes"
+            description="In champion select, sets your champion’s most played rune page (Summoner’s Rift, ARAM and URF) and makes it your current page; ARAM: Mayhem has no runes. It uses a page named after the app. If every page slot is taken, the first time it replaces your last page and keeps using that one."
           >
             <label className="flex items-center gap-3 text-sm text-fg-muted sm:justify-end">
               <input
@@ -267,8 +267,8 @@ export default function SettingsPage({ settings, onSave }) {
 
           <SettingRow
             id="mayhem-chat-note"
-            title="Chat note after the champion select imports"
-            description="When the spells, item set and runes are set for your champion in a champion select, put one short 'celebration' line in the champion select chat that says what was set up (for example “[League Tool] Ashe - Summoner Spells ✔, Runes ✔, Item Set ✔”). Off by default. Check in a lobby with a friend whether anyone but you can see it before relying on it."
+            title="Chat note"
+            description="Adds one line to the champion select chat listing what was set up, for example “[League Tool] Ashe - Summoner Spells ✔, Runes ✔, Item Set ✔”. It shows as a message with no sender."
           >
             <label className="flex items-center gap-3 text-sm text-fg-muted sm:justify-end">
               <input
@@ -285,7 +285,7 @@ export default function SettingsPage({ settings, onSave }) {
           <SettingRow
             id="augment-recognition"
             title="Augment overlay"
-            description="In an ARAM: Mayhem game, keep looking at your main screen to read which augments you are offered, and show each one's tier and pick rate for your champion over the cards, with the combos they are part of. Click-through; it only reads the area of the cards and nothing is stored or sent anywhere; the game is not touched. The first time it downloads the text recogniser's language data (about 20 MB). The game must be visible on your main screen (borderless or windowed)."
+            description="In ARAM: Mayhem, reads your augment choices from the screen and shows each augment’s tier and pick rate over the cards, with the combos it is part of. Only the card area is read, and nothing is saved or sent. The first time, it downloads about 20 MB of text-recognition data. Needs the game in borderless or windowed mode on your main screen."
           >
             <label className="flex items-center gap-3 text-sm text-fg-muted sm:justify-end">
               <input
@@ -323,7 +323,7 @@ export default function SettingsPage({ settings, onSave }) {
       <SettingsGroup title="About">
         <SettingRow
           title="Remote data"
-          description="Match history and player lookup come from Riot's servers."
+          description="Match history and player lookup come from Riot’s servers."
         >
           <RemoteDataStatus status={sgp} onCheck={check} />
         </SettingRow>

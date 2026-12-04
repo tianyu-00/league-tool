@@ -12,9 +12,10 @@ All notable changes to this project are documented here. The format follows
 
 - The chat note (Settings > Champion select) now covers all three imports, in one message: after
   the champion select imports for a pick it sends a single "celebration" line saying what was set
-  up, e.g. "Set up for Ashe: summoner spells (Flash + Heal), item set, runes" (only what worked;
-  nothing if nothing did; again after a swap). The Use button for spells and the Import as item set
-  button still send their own line, and the runes line is only sent when the runes are set alone.
+  up, `[League Tool] Ashe - Summoner Spells ✔, Runes ✔, Item Set ✔` (only what worked, always in that
+  order; nothing if nothing did; again after a swap). The Use button for spells and the Import as
+  item set button still send a line of their own, in the same style, and the runes send theirs
+  only when set alone.
 
 ## [0.15.0] - 2026-12-04
 

@@ -173,7 +173,7 @@ describe('the chat note', () => {
     await t.service.importRunes(22, TARGET)
     expect(t.lcu.post).toHaveBeenCalledTimes(1)
     expect(t.lcu.post.mock.calls[0][1]).toEqual({
-      body: `Runes set: ${PAGE_PREFIX}Ashe`,
+      body: '[League Tool] Ashe - Runes ✔',
       type: 'celebration',
     })
     const quiet = setup({ chatNote: true })

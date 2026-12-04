@@ -247,7 +247,7 @@ export default function SettingsPage({ settings, onSave }) {
           <SettingRow
             id="mayhem-chat-note"
             title="Chat note after the champion select imports"
-            description="When the spells, item set and runes are set for your champion in a champion select, put one short 'celebration' line in the champion select chat that says what was set up (for example “Set up for Ashe: summoner spells (Flash + Heal), item set, runes”). Off by default. Check in a lobby with a friend whether anyone but you can see it before relying on it."
+            description="When the spells, item set and runes are set for your champion in a champion select, put one short 'celebration' line in the champion select chat that says what was set up (for example “[League Tool] Ashe - Summoner Spells ✔, Runes ✔, Item Set ✔”). Off by default. Check in a lobby with a friend whether anyone but you can see it before relying on it."
           >
             <label className="flex items-center gap-3 text-sm text-fg-muted sm:justify-end">
               <input

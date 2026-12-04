@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { createChatNote } from './chat-note.js'
+import { createChatNote, setupLine } from './chat-note.js'
 import { APP_NAME } from '@shared/app-info.js'
 
 /** @typedef {import('./game-data-service.js').GameDataService} GameDataService */
@@ -181,7 +181,7 @@ export function createItemSetService({ lcu, gameData, stats, settings }) {
       })
       if (set.blocks.length === 0) return fail('UNAVAILABLE', 'The build has no items.')
       await lcu.put(uri, { ...current, itemSets: replaceOwnSet(current.itemSets, set) })
-      if (announce) await note(`Item set imported: ${set.title}`)
+      if (announce) await note(setupLine(['items'], names[championId]))
       return { ok: true, title: set.title }
     } catch {
       return fail('FAILED', 'The League client did not accept the item set.')

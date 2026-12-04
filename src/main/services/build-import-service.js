@@ -1,5 +1,5 @@
 import { buildModeFor, opggPosition } from '@shared/modes.js'
-import { createChatNote } from './chat-note.js'
+import { createChatNote, setupLine } from './chat-note.js'
 
 /** @typedef {import('./champ-select-service.js').ChampSelectService} ChampSelectService */
 /** @typedef {import('./champ-select-service.js').ChampSelectState} ChampSelectState */
@@ -96,12 +96,11 @@ export function createBuildImportService({
 }) {
   const note = createChatNote({ lcu, settings })
 
-  /** "Flash + Ignite", as the client names them (the ids when the names cannot be had). */
-  async function spellNames(/** @type {number[]} */ ids) {
-    const names = await gameData.names('summoner-spell').catch(() => ({}))
-    return ids
-      .map((id) => /** @type {Record<number, string>} */ (names)[id] ?? String(id))
-      .join(' + ')
+  /** The champion's name in the client's language, for the line in the chat. */
+  async function championName(/** @type {number | null} */ championId) {
+    if (championId === null) return null
+    const names = await gameData.names('champion').catch(() => ({}))
+    return /** @type {Record<number, string>} */ (names)[championId] ?? null
   }
 
   const allowedSpells = async (/** @type {string} */ gameMode) =>
@@ -156,7 +155,7 @@ export function createBuildImportService({
         return { ok: true, changed: false } // already exactly this, on these keys
       }
       await lcu.patch(MY_SELECTION, next)
-      if (announce) await note(`Summoner spells set: ${await spellNames(pair)}`)
+      if (announce) await note(setupLine(['spells'], await championName(state.championId)))
       return { ok: true, changed: true }
     } catch {
       return fail('FAILED', 'The League client did not accept those summoner spells.')
@@ -175,7 +174,7 @@ export function createBuildImportService({
   /**
    * @param {number} championId
    * @param {Target} target
-   * @returns {Promise<string | null>}  What it set, for the one line in the chat; null if nothing.
+   * @returns {Promise<'spells' | null>}  What it set, for the one line in the chat; null if nothing.
    */
   async function autoSpells(championId, { mode, position }) {
     const [build, allowed] = await Promise.all([
@@ -194,7 +193,7 @@ export function createBuildImportService({
       log(`Could not set the recommended summoner spells: ${result.error.message}`)
       return null
     }
-    return `summoner spells (${await spellNames(best.ids)})`
+    return 'spells'
   }
 
   /** @param {ChampSelectState} state */
@@ -220,7 +219,7 @@ export function createBuildImportService({
     if (!target || champSelect.get().championId !== championId) return
     const key = `${championId}|${target.position ?? ''}`
     // What each started import comes to, for the one line that says what was set up.
-    /** @type {Promise<string | null>[]} */
+    /** @type {Promise<'spells' | 'runes' | 'items' | null>[]} */
     const started = []
     if (mayhemAutoSpells && key !== handledSpells) {
       handledSpells = key
@@ -242,7 +241,7 @@ export function createBuildImportService({
           )
           .then((result) => {
             if (!result.ok) log(`Could not import the item set: ${result.error.message}`)
-            return result.ok ? 'item set' : null
+            return result.ok ? 'items' : null
           }),
       )
     }
@@ -264,11 +263,7 @@ export function createBuildImportService({
     }
     // One line in the chat for everything this pick set up (none if nothing worked).
     const done = (await Promise.all(started)).filter((part) => part !== null)
-    if (done.length > 0) {
-      const names = await gameData.names('champion').catch(() => ({}))
-      const champion = /** @type {Record<number, string>} */ (names)[championId] ?? 'your champion'
-      await note(`Set up for ${champion}: ${done.join(', ')}`)
-    }
+    if (done.length > 0) await note(setupLine(done, await championName(championId)))
   }
   champSelect.onChange((state) => void maybeAuto(state))
   // Turning a setting on in the middle of a champion select applies to the current champion.

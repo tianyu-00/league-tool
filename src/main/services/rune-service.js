@@ -4,7 +4,7 @@
 /** @typedef {import('../lcu/client.js').LcuClient} LcuClient */
 
 import { APP_NAME } from '@shared/app-info.js'
-import { createChatNote } from './chat-note.js'
+import { createChatNote, setupLine } from './chat-note.js'
 
 /**
  * @template T
@@ -99,7 +99,7 @@ export function createRuneService({ lcu, gameData, stats, settings }) {
       }
       if (slot.kind === 'update') await lcu.put(`${PAGES_URI}/${slot.id}`, body)
       else await lcu.post(PAGES_URI, body)
-      if (announce) await note(`Runes set: ${title}`)
+      if (announce) await note(setupLine(['runes'], names[championId]))
       return { ok: true, title, page: slot.kind === 'update' ? slot.id : null }
     } catch {
       return fail('FAILED', 'The League client did not accept the rune page.')

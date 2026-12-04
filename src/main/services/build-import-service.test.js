@@ -456,7 +456,7 @@ describe('the one line in the chat', () => {
     expect(t.lcu.post.mock.calls[0][0]).toBe(ROOM)
     expect(posted(t.lcu)).toEqual([
       {
-        body: 'Set up for Zilean: summoner spells (Exhaust + Heal), item set, runes',
+        body: '[League Tool] Zilean - Summoner Spells ✔, Runes ✔, Item Set ✔',
         type: 'celebration',
       },
     ])
@@ -474,7 +474,7 @@ describe('the one line in the chat', () => {
     })
     some.champSelect(IN_RIFT)
     await vi.waitFor(() => expect(some.lcu.post).toHaveBeenCalledTimes(1))
-    expect(posted(some.lcu)[0].body).toBe('Set up for Zilean: runes')
+    expect(posted(some.lcu)[0].body).toBe('[League Tool] Zilean - Runes ✔')
 
     const none = setup({ autoItems: true, chatNote: true })
     none.itemSets.importItemSet.mockResolvedValue({
@@ -501,14 +501,14 @@ describe('the one line in the chat', () => {
     await vi.waitFor(() => expect(t.lcu.post).toHaveBeenCalledTimes(1))
     t.champSelect({ championId: 89 })
     await vi.waitFor(() => expect(t.lcu.post).toHaveBeenCalledTimes(2))
-    expect(posted(t.lcu)[1].body).toBe('Set up for Leona: item set')
+    expect(posted(t.lcu)[1].body).toBe('[League Tool] Leona - Item Set ✔')
   })
 
   it('the Use button on its own says which spells it set', async () => {
     const t = setup({ state: IN_RIFT, chatNote: true })
     await t.service.applySpells(FLASH, GHOST)
     expect(posted(t.lcu)).toEqual([
-      { body: 'Summoner spells set: Flash + Ghost', type: 'celebration' },
+      { body: '[League Tool] Zilean - Summoner Spells ✔', type: 'celebration' },
     ])
   })
 })

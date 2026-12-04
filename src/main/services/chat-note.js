@@ -1,7 +1,29 @@
+import { APP_NAME } from '@shared/app-info.js'
+
 /** @typedef {import('./settings-service.js').SettingsService} SettingsService */
 /** @typedef {import('../lcu/client.js').LcuClient} LcuClient */
 
 const CHAT_URI = '/lol-chat/v1/conversations'
+
+/** What each import is called in the line, in the order the line lists them. */
+export const SETUP_LABELS = Object.freeze({
+  spells: 'Summoner Spells',
+  runes: 'Runes',
+  items: 'Item Set',
+})
+
+/**
+ * The one line for what was set up: `[League Tool] Ashe - Summoner Spells ✔, Runes ✔, Item Set ✔`,
+ * only what worked, always in the same order.
+ *
+ * @param {(keyof typeof SETUP_LABELS)[]} done
+ * @param {string | null | undefined} champion  Whose build it is, when known.
+ */
+export function setupLine(done, champion) {
+  const order = /** @type {(keyof typeof SETUP_LABELS)[]} */ (Object.keys(SETUP_LABELS))
+  const parts = order.filter((key) => done.includes(key)).map((key) => `${SETUP_LABELS[key]} ✔`)
+  return `[${APP_NAME}] ${champion ? `${champion} - ` : ''}${parts.join(', ')}`
+}
 
 /**
  * A line in the champion select chat that something was set up, when the player asked for it

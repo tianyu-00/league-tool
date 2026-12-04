@@ -129,7 +129,7 @@ describe('importItemSet', () => {
     expect(on.lcu.post).toHaveBeenCalledTimes(1)
     expect(on.lcu.post).toHaveBeenCalledWith(
       '/lol-chat/v1/conversations/abc123@champ-select.eu1.pvp.net/messages',
-      { body: `Item set imported: ${SET_PREFIX}Zilean`, type: 'celebration' },
+      { body: '[League Tool] Zilean - Item Set ✔', type: 'celebration' },
     )
 
     const off = setup()

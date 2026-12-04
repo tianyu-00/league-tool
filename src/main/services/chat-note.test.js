@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { createChatNote } from './chat-note.js'
+import { createChatNote, setupLine } from './chat-note.js'
 
 const ROOMS = [
   { id: 'club@x.pvp.net', type: 'club' },
@@ -42,5 +42,19 @@ describe('the chat note', () => {
     await expect(t.note('x')).resolves.toBeUndefined()
     t.lcu.get.mockRejectedValue(new Error('down'))
     await expect(t.note('x')).resolves.toBeUndefined()
+  })
+})
+
+describe('the line', () => {
+  it('lists what was set up, with a tick, in the same order every time', () => {
+    expect(setupLine(['spells', 'runes', 'items'], 'Ashe')).toBe(
+      '[League Tool] Ashe - Summoner Spells ✔, Runes ✔, Item Set ✔',
+    )
+    expect(setupLine(['items', 'spells'], 'Ashe')).toBe(
+      '[League Tool] Ashe - Summoner Spells ✔, Item Set ✔',
+    )
+    expect(setupLine(['runes'], 'Ashe')).toBe('[League Tool] Ashe - Runes ✔')
+    // without a champion name it is just the list
+    expect(setupLine(['runes'], null)).toBe('[League Tool] Runes ✔')
   })
 })

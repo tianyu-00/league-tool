@@ -11,6 +11,9 @@ const POLL_MS = 1000
 const MAX_POLLS = 10
 // Phases in which the honor ballot can be there; the stats screen comes after it.
 const VOTE_PHASES = new Set(['WaitingForStats', 'PreEndOfGame', 'EndOfGame'])
+// The client can go from `PreEndOfGame` straight to the lobby without an `EndOfGame` (seen in a real
+// game, 2026-12-04), so going back is possible from either.
+const BACK_PHASES = new Set(['PreEndOfGame', 'EndOfGame'])
 
 /**
  * The two after-game clicks, for the player who turned them on: honoring one of their teammates
@@ -39,19 +42,31 @@ export function createAfterGameService({
 
   // ---- honor ----
   let voting = false
-  // The ballot was answered (or has nobody to honor): once per game.
+  // The votes were given (or there is nobody left to honor): once per game.
   let voted = false
 
   /**
-   * One teammate: any of the eligible allies that is a person, picked at random.
+   * Teammates that are people and not honored yet, in random order.
    *
    * @param {any} ballot
+   * @returns {{ puuid: string }[]}
    */
-  function pickAlly(ballot) {
-    const allies = Array.isArray(ballot?.eligibleAllies)
-      ? ballot.eligibleAllies.filter((p) => p && !p.botPlayer && typeof p.puuid === 'string')
+  function candidates(ballot) {
+    const honored = new Set(
+      Array.isArray(ballot?.honoredPlayers)
+        ? ballot.honoredPlayers.map((h) => h?.recipientPuuid)
+        : [],
+    )
+    const list = Array.isArray(ballot?.eligibleAllies)
+      ? ballot.eligibleAllies.filter(
+          (p) => p && !p.botPlayer && typeof p.puuid === 'string' && !honored.has(p.puuid),
+        )
       : []
-    return allies.length ? allies[Math.floor(random() * allies.length)] : null
+    for (let i = list.length - 1; i > 0; i--) {
+      const j = Math.floor(random() * (i + 1))
+      ;[list[i], list[j]] = [list[j], list[i]]
+    }
+    return list
   }
 
   const wantsVote = () => settings.get().autoHonor && VOTE_PHASES.has(phase() ?? '') && !voted
@@ -63,16 +78,18 @@ export function createAfterGameService({
       for (let poll = 0; poll < MAX_POLLS && wantsVote(); poll++) {
         try {
           const ballot = await lcu.get(BALLOT_URI)
-          if (Array.isArray(ballot?.honoredPlayers) && ballot.honoredPlayers.length > 0) {
-            voted = true // already answered, in the client
-            return
-          }
-          const ally = ballot?.gameId > 0 && ballot?.votePool?.votes > 0 ? pickAlly(ballot) : null
-          if (ally) {
-            await lcu.post(HONOR_URI, {
-              recipientPuuid: ally.puuid,
-              honorType: settings.get().autoHonorType,
-            })
+          const given = Array.isArray(ballot?.honoredPlayers) ? ballot.honoredPlayers.length : 0
+          const votes = ballot?.votePool?.votes ?? 0
+          // The ballot is there once it has a game and teammates.
+          if (ballot?.gameId > 0 && votes > 0 && ballot.eligibleAllies?.length > 0) {
+            // Every vote the client gave, each to a different teammate.
+            const chosen = candidates(ballot).slice(0, Math.max(0, votes - given))
+            for (const ally of chosen) {
+              await lcu.post(HONOR_URI, {
+                recipientPuuid: ally.puuid,
+                honorType: settings.get().autoHonorType,
+              })
+            }
             voted = true
             return
           }
@@ -95,11 +112,11 @@ export function createAfterGameService({
     if (returning) return
     returning = true
     try {
-      // A moment to look at the stats first (and for the post-game summary to load).
+      // A moment to look at the result first (and for the post-game summary to load).
       await wait(settings.get().autoPlayAgainDelay * 1000)
       // The honor vote comes first: wait while it is still being given (at most the vote's time).
       while (voting) await wait(POLL_MS)
-      if (!settings.get().autoPlayAgain || phase() !== 'EndOfGame') return
+      if (!settings.get().autoPlayAgain || !BACK_PHASES.has(phase() ?? '')) return
       returned = true
       await lcu.post(PLAY_AGAIN_URI)
     } catch (error) {
@@ -111,9 +128,10 @@ export function createAfterGameService({
 
   function evaluate() {
     if (!VOTE_PHASES.has(phase() ?? '')) voted = false
-    if (phase() !== 'EndOfGame') returned = false
+    if (!BACK_PHASES.has(phase() ?? '')) returned = false
     if (wantsVote()) void honor()
-    if (settings.get().autoPlayAgain && phase() === 'EndOfGame' && !returned) void playAgain()
+    if (settings.get().autoPlayAgain && BACK_PHASES.has(phase() ?? '') && !returned)
+      void playAgain()
   }
   clientState.onChange(evaluate)
   settings.onChange(evaluate)

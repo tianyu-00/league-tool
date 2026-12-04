@@ -6,6 +6,15 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.18.2] - 2026-12-04
+
+### Fixed
+
+- Honor a teammate gives every vote the client offers (2 in the first real game), each to a different
+  teammate, instead of only one.
+- Back to the lobby also works from the "Game ending" phase: in the first real game the client went
+  from there straight to the lobby and never showed the post-game phase, so it never ran.
+
 ## [0.18.1] - 2026-12-04
 
 ### Fixed

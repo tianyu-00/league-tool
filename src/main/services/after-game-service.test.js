@@ -33,7 +33,7 @@ function setup(overrides = {}, { phase = 'Lobby', wait = async () => {} } = {}) 
     clientState: { get: () => current, onChange: (fn) => (clientListeners.push(fn), () => {}) },
     settings: { get: () => values, onChange: (fn) => (settingsListeners.push(fn), () => {}) },
     wait,
-    random: () => 0.99, // the last one that is a person
+    random: () => 0.99, // keeps the order of the list
     log: vi.fn(),
   })
   return {
@@ -56,12 +56,32 @@ describe('honoring after the game', () => {
     t.phase('PreEndOfGame')
     await vi.waitFor(() => expect(t.lcu.post).toHaveBeenCalledTimes(1))
     expect(t.lcu.post).toHaveBeenCalledWith('/lol-honor/v1/honor', {
-      recipientPuuid: 'ally-b',
+      recipientPuuid: 'ally-a',
       honorType: 'COOL',
     })
     t.phase('EndOfGame')
     await new Promise((r) => setTimeout(r, 10))
     expect(t.lcu.post).toHaveBeenCalledTimes(1)
+  })
+
+  it('gives every vote the client has, each to a different teammate', async () => {
+    const t = setup({ autoHonor: true })
+    t.ballot(async () => ({ ...BALLOT, votePool: { votes: 2 } }))
+    t.phase('PreEndOfGame')
+    await vi.waitFor(() => expect(t.lcu.post).toHaveBeenCalledTimes(2))
+    expect(t.lcu.post.mock.calls.map((c) => c[1].recipientPuuid)).toEqual(['ally-a', 'ally-b'])
+  })
+
+  it('gives only the votes that are left, to teammates not honored yet', async () => {
+    const t = setup({ autoHonor: true })
+    t.ballot(async () => ({
+      ...BALLOT,
+      votePool: { votes: 2 },
+      honoredPlayers: [{ recipientPuuid: 'ally-a', honorType: 'HEART' }],
+    }))
+    t.phase('PreEndOfGame')
+    await vi.waitFor(() => expect(t.lcu.post).toHaveBeenCalledTimes(1))
+    expect(t.lcu.post.mock.calls[0][1].recipientPuuid).toBe('ally-b')
   })
 
   it('waits for the ballot to fill, and does nothing when it is off or already answered', async () => {
@@ -124,6 +144,15 @@ describe('going back to the lobby after the game', () => {
     release()
     await vi.waitFor(() => expect(t.lcu.post).toHaveBeenCalledWith('/lol-lobby/v2/play-again'))
     t.phase('EndOfGame')
+    await new Promise((r) => setTimeout(r, 10))
+    expect(t.lcu.post).toHaveBeenCalledTimes(1)
+  })
+
+  it('also goes back from PreEndOfGame, when the client never reaches EndOfGame', async () => {
+    const t = setup({ autoPlayAgain: true, autoPlayAgainDelay: 0 })
+    t.phase('PreEndOfGame')
+    await vi.waitFor(() => expect(t.lcu.post).toHaveBeenCalledWith('/lol-lobby/v2/play-again'))
+    t.phase('EndOfGame') // the same game: not again
     await new Promise((r) => setTimeout(r, 10))
     expect(t.lcu.post).toHaveBeenCalledTimes(1)
   })

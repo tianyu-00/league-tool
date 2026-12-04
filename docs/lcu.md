@@ -286,3 +286,9 @@ votePool: { votes, ... } }`; empty (`gameId` 0) when there is no vote. An eligib
   `WaitingForStats`, `PreEndOfGame` and `EndOfGame`.
 - `POST /lol-lobby/v2/play-again` (no body) is the "Play again" button; `.../play-again-decline`
   exists too. Not verified against a real game yet.
+- First real game (2026-12-04, watcher log): `WaitingForStats` and `PreEndOfGame` came at the same
+  moment; the ballot filled within 0.2 s of `PreEndOfGame` with `votePool.votes: 2` and the four
+  teammates (names in the client's language). `POST /lol-honor/v1/honor` with `HEART` worked: the
+  ballot's `honoredPlayers` then held one `{ honorType: 'HEART', ... }` and `votes` stayed 2 (so
+  the votes left are `votes` minus `honoredPlayers`). The client then went `PreEndOfGame` -> `Lobby`
+  42 s later with no `EndOfGame` (the player's own click). After the game `votes` went back to 1.

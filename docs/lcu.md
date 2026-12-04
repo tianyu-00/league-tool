@@ -277,8 +277,11 @@ From the client's own API description (`POST /help`) and live calls:
 votePool: { votes, ... } }`; empty (`gameId` 0) when there is no vote. An eligible player has
   `puuid`, `summonerId`, `summonerName`, `championName`, `championId`, `role`, `botPlayer`.
   `GET /lol-honor-v2/v1/config` has `SecondsToVote: 40`.
-- `POST /lol-honor-v2/v1/honor-player` takes `{ summonerId, puuid, honorType, gameId }` (types seen
-  in the client's help). The `honorType` values (`COOL`, `SHOTCALLER`, `HEART`) and the phase in
+- `POST /lol-honor/v1/honor` (the owner's pointer) takes `{ recipientPuuid, honorType }`; the
+  ballot's `honoredPlayers` have the same shape, and the config has `ceremonyV3Enabled: true`, so
+  this is the vote the app sends. The older `POST /lol-honor-v2/v1/honor-player` takes
+  `{ summonerId, puuid, honorType, gameId }`. `POST /lol-honor/v1/ballot` exists (no body, answers
+  a string; `GET` is 405) and is not used. The `honorType` values (`COOL`, `SHOTCALLER`, `HEART`) and the phase in
   which the ballot fills are NOT verified against a real vote yet; the app polls the ballot in
   `WaitingForStats`, `PreEndOfGame` and `EndOfGame`.
 - `POST /lol-lobby/v2/play-again` (no body) is the "Play again" button; `.../play-again-decline`

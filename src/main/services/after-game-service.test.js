@@ -55,11 +55,9 @@ describe('honoring after the game', () => {
     const t = setup({ autoHonor: true, autoHonorType: 'COOL' })
     t.phase('PreEndOfGame')
     await vi.waitFor(() => expect(t.lcu.post).toHaveBeenCalledTimes(1))
-    expect(t.lcu.post).toHaveBeenCalledWith('/lol-honor-v2/v1/honor-player', {
-      gameId: 77,
+    expect(t.lcu.post).toHaveBeenCalledWith('/lol-honor/v1/honor', {
+      recipientPuuid: 'ally-b',
       honorType: 'COOL',
-      puuid: 'ally-b',
-      summonerId: 3,
     })
     t.phase('EndOfGame')
     await new Promise((r) => setTimeout(r, 10))

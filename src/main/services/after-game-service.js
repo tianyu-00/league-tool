@@ -3,7 +3,8 @@
 /** @typedef {import('../lcu/client.js').LcuClient} LcuClient */
 
 const BALLOT_URI = '/lol-honor-v2/v1/ballot'
-const HONOR_URI = '/lol-honor-v2/v1/honor-player'
+// The vote the current client uses (its ballot shows votes as `{ recipientPuuid, honorType }`).
+const HONOR_URI = '/lol-honor/v1/honor'
 const PLAY_AGAIN_URI = '/lol-lobby/v2/play-again'
 // The honor vote is open for about 40 seconds (the client's own `SecondsToVote`).
 const POLL_MS = 1000
@@ -69,10 +70,8 @@ export function createAfterGameService({
           const ally = ballot?.gameId > 0 && ballot?.votePool?.votes > 0 ? pickAlly(ballot) : null
           if (ally) {
             await lcu.post(HONOR_URI, {
-              gameId: ballot.gameId,
+              recipientPuuid: ally.puuid,
               honorType: settings.get().autoHonorType,
-              puuid: ally.puuid,
-              summonerId: ally.summonerId,
             })
             voted = true
             return

@@ -11,8 +11,7 @@ const AFTER_GAME = new Set(['WaitingForStats', 'PreEndOfGame', 'EndOfGame'])
  * Starts the next match for the player who turned that on: the "Find match" click, once, in the
  * lobby they are back in after a game. It acts only in the lobby; it never starts a queue in a
  * lobby the player opened themselves, never when they are not the leader or the client says the
- * queue cannot start, and it stops after the number of games in a row the player allowed, so it
- * cannot play on for good. Switching it off and on again starts the count over.
+ * queue cannot start. It starts one queue per lobby, so it never queues twice in a row.
  *
  * @param {{
  *   lcu: Pick<LcuClient, 'get' | 'post'>,
@@ -36,22 +35,12 @@ export function createAutoQueueService({
   // A lobby after a game is waiting for its one start.
   let armed = false
   let starting = false
-  // Games started by this feature since it was switched on.
-  let started = 0
-  let wasOn = settings.get().autoStartMatch
-
   async function start() {
     if (starting) return
     starting = true
     try {
       await wait(settings.get().autoStartDelay * 1000)
-      const { autoStartMatch, autoStartLimit } = settings.get()
-      if (!autoStartMatch || !armed || phase() !== 'Lobby') return
-      if (started >= autoStartLimit) {
-        armed = false
-        log(`Not starting another match: ${autoStartLimit} in a row were started automatically.`)
-        return
-      }
+      if (!settings.get().autoStartMatch || !armed || phase() !== 'Lobby') return
       const lobby = await lcu.get(LOBBY_URI)
       // Only a member the client lets start (the leader), and only when the client allows the
       // lobby to start (a queue is chosen, no restriction such as a queue penalty).
@@ -63,7 +52,6 @@ export function createAutoQueueService({
         return
       }
       armed = false
-      started++
       await lcu.post(SEARCH_URI)
     } catch (error) {
       armed = false
@@ -76,8 +64,6 @@ export function createAutoQueueService({
   function evaluate() {
     const now = phase()
     const on = settings.get().autoStartMatch
-    if (on && !wasOn) started = 0 // switched on again: a fresh count
-    wasOn = on
     if (now !== previous) {
       if (now === 'Lobby' && previous !== null && AFTER_GAME.has(previous)) armed = true
       else if (now !== 'Lobby') armed = false

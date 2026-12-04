@@ -25,7 +25,7 @@ export const AUTOMATIONS = [
   {
     key: 'autoStartMatch',
     label: 'Start the next match',
-    note: 'Starts the queue in the lobby after a game, up to a set number of games in a row.',
+    note: 'Starts the queue in the lobby after a game.',
   },
   {
     key: 'mayhemAutoItems',

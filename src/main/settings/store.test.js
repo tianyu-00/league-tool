@@ -78,7 +78,6 @@ describe('settings store', () => {
       autoPlayAgainDelay: 5,
       autoStartMatch: false,
       autoStartDelay: 5,
-      autoStartLimit: 3,
       autoRunes: false,
       champSelectAutoOpen: true,
       augmentRecognition: false,
@@ -110,9 +109,6 @@ describe('settings store', () => {
     ['accept delay too long', { autoAcceptDelay: 30 }],
     ['unknown honor', { autoHonorType: 'BEST' }],
     ['honor delay too long', { autoHonorDelay: 60 }],
-    ['no games allowed', { autoStartLimit: 0 }],
-    ['too many games in a row', { autoStartLimit: 100 }],
-    ['half a game', { autoStartLimit: 1.5 }],
     ['play again delay too long', { autoPlayAgainDelay: 90 }],
     ['non-object', 'EUW'],
   ])('rejects a patch with %s and leaves settings unchanged', async (_, patch) => {

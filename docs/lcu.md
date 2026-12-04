@@ -338,5 +338,5 @@ selections: [rewardId] }` (the client's help gives these three fields; a bulk ca
   `canStartActivity` (the client's own "the queue can start": a queue chosen, no restriction),
   `restrictions[]`, `warnings[]`, `gameConfig`, and `localMember` with `isLeader` and
   `allowedStartActivity`. The app starts only when `canStartActivity` is true and the local member
-  may start, in the lobby that follows `WaitingForStats`/`PreEndOfGame`/`EndOfGame`, and it counts
-  the games it started (limit set by the player).
+  may start, in the lobby that follows `WaitingForStats`/`PreEndOfGame`/`EndOfGame`, once per
+  lobby (the owner chose no limit on games in a row).

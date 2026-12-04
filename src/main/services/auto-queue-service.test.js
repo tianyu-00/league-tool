@@ -9,7 +9,7 @@ const SEARCH = '/lol-lobby/v2/lobby/matchmaking/search'
 
 function setup(initial = {}, { phase = 'InProgress', lobby = LEADER } = {}) {
   let current = { phase }
-  let values = { autoStartMatch: true, autoStartDelay: 0, autoStartLimit: 2, ...initial }
+  let values = { autoStartMatch: true, autoStartDelay: 0, ...initial }
   const clientListeners = []
   const settingsListeners = []
   let reply = lobby
@@ -92,21 +92,14 @@ describe('starting the next match', () => {
     expect(blocked.log).toHaveBeenCalled()
   })
 
-  it('stops after the games in a row it was allowed, and starts over when switched on again', async () => {
-    const t = setup({ autoStartLimit: 2 })
-    await t.afterGame()
-    t.phase('Matchmaking')
-    t.phase('InProgress')
-    await t.afterGame()
-    expect(t.lcu.post).toHaveBeenCalledTimes(2)
-    t.phase('InProgress')
-    await t.afterGame() // the third: over the limit
-    expect(t.lcu.post).toHaveBeenCalledTimes(2)
-    t.set({ autoStartMatch: false })
-    t.set({ autoStartMatch: true })
-    t.phase('InProgress')
-    await t.afterGame()
-    expect(t.lcu.post).toHaveBeenCalledTimes(3)
+  it('starts again in the lobby after the next game (no limit)', async () => {
+    const t = setup()
+    for (let game = 1; game <= 4; game++) {
+      await t.afterGame()
+      t.phase('Matchmaking')
+      t.phase('InProgress')
+      expect(t.lcu.post).toHaveBeenCalledTimes(game)
+    }
   })
 
   it('does not start if the player leaves the lobby during the delay', async () => {
@@ -119,7 +112,7 @@ describe('starting the next match', () => {
       lcu,
       clientState: { get: () => current, onChange: (fn) => (listeners.push(fn), () => {}) },
       settings: {
-        get: () => ({ autoStartMatch: true, autoStartDelay: 5, autoStartLimit: 3 }),
+        get: () => ({ autoStartMatch: true, autoStartDelay: 5 }),
         onChange: () => () => {},
       },
       wait: (ms) => (calls.push(ms), new Promise((r) => (release = r))),

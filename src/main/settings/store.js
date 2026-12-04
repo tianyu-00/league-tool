@@ -36,9 +36,8 @@ import { DEFAULT_UI_SCALE, UI_SCALE_VALUES } from '@shared/ui-scale.js'
  *   Off by default.
  * @property {number} autoPlayAgainDelay  Seconds to wait on the stats screen first (0 to 30).
  * @property {boolean} autoStartMatch  After a game, once back in the lobby, start the next queue
- *   (only as the leader, and only up to `autoStartLimit` games in a row). Off by default.
+ *   (only as the leader, once per lobby). Off by default.
  * @property {number} autoStartDelay  Seconds to wait in the lobby first (0 to 30). 5 by default.
- * @property {number} autoStartLimit  How many games in a row it may start (1 to 20). 3 by default.
  * @property {boolean} autoRunes  In a champion select, put the champion's most played rune page in
  *   the client by itself. Off by default.
  * @property {boolean} augmentRecognition  In an ARAM: Mayhem game, read the augment choice off the
@@ -69,7 +68,6 @@ export const DEFAULT_SETTINGS = Object.freeze({
   autoPlayAgainDelay: 5,
   autoStartMatch: false,
   autoStartDelay: 5,
-  autoStartLimit: 3,
   autoRunes: false,
   champSelectAutoOpen: true,
   augmentRecognition: false,
@@ -102,7 +100,6 @@ const fields = {
   autoPlayAgainDelay: z.number().min(0).max(30),
   autoStartMatch: z.boolean(),
   autoStartDelay: z.number().min(0).max(30),
-  autoStartLimit: z.number().int().min(1).max(20),
   autoRunes: z.boolean(),
   champSelectAutoOpen: z.boolean(),
   augmentRecognition: z.boolean(),

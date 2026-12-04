@@ -1,4 +1,5 @@
 import { buildModeFor, opggPosition } from '@shared/modes.js'
+import { createChatNote } from './chat-note.js'
 
 /** @typedef {import('./champ-select-service.js').ChampSelectService} ChampSelectService */
 /** @typedef {import('./champ-select-service.js').ChampSelectState} ChampSelectState */
@@ -73,9 +74,9 @@ export function placeSpells([a, b], current, flashKey = 'keep') {
  * in the game.
  *
  * @param {{
- *   lcu: Pick<LcuClient, 'get' | 'patch'>,
+ *   lcu: Pick<LcuClient, 'get' | 'patch' | 'post'>,
  *   champSelect: Pick<ChampSelectService, 'get' | 'onChange'>,
- *   gameData: Pick<GameDataService, 'spellsForMode'>,
+ *   gameData: Pick<GameDataService, 'spellsForMode' | 'names'>,
  *   stats: Pick<StatsClient, 'opgg'>,
  *   settings: Pick<SettingsService, 'get' | 'onChange'>,
  *   itemSets?: Pick<import('./item-set-service.js').ItemSetService, 'importItemSet'>,
@@ -93,6 +94,16 @@ export function createBuildImportService({
   runes,
   log = (message) => console.warn(message),
 }) {
+  const note = createChatNote({ lcu, settings })
+
+  /** "Flash + Ignite", as the client names them (the ids when the names cannot be had). */
+  async function spellNames(/** @type {number[]} */ ids) {
+    const names = await gameData.names('summoner-spell').catch(() => ({}))
+    return ids
+      .map((id) => /** @type {Record<number, string>} */ (names)[id] ?? String(id))
+      .join(' + ')
+  }
+
   const allowedSpells = async (/** @type {string} */ gameMode) =>
     new Set(await gameData.spellsForMode(gameMode))
 
@@ -117,9 +128,10 @@ export function createBuildImportService({
 
   /**
    * @param {[number, number]} pair
+   * @param {boolean} [announce]  Say so in the champion select chat (when that is turned on).
    * @returns {Promise<Result<{ changed: boolean }>>}
    */
-  async function apply(pair) {
+  async function apply(pair, announce = true) {
     const state = champSelect.get()
     const mode = buildModeFor(state.queueId)
     if (!state.active || !mode) {
@@ -144,6 +156,7 @@ export function createBuildImportService({
         return { ok: true, changed: false } // already exactly this, on these keys
       }
       await lcu.patch(MY_SELECTION, next)
+      if (announce) await note(`Summoner spells set: ${await spellNames(pair)}`)
       return { ok: true, changed: true }
     } catch {
       return fail('FAILED', 'The League client did not accept those summoner spells.')
@@ -159,7 +172,11 @@ export function createBuildImportService({
   /** @type {string | null} */
   let handledRunes = null
 
-  /** @param {number} championId @param {Target} target */
+  /**
+   * @param {number} championId
+   * @param {Target} target
+   * @returns {Promise<string | null>}  What it set, for the one line in the chat; null if nothing.
+   */
   async function autoSpells(championId, { mode, position }) {
     const [build, allowed] = await Promise.all([
       stats.opgg.getBuild(championId, { mode: mode.opgg, position }),
@@ -168,11 +185,16 @@ export function createBuildImportService({
     const best = build.summonerSpells.find(
       (option) => option.ids.length === 2 && option.ids.every((id) => allowed.has(id)),
     )
-    if (!best) return
+    if (!best) return null
     // The champion may have changed while the build loaded.
-    if (champSelect.get().championId !== championId) return
-    const result = await apply(/** @type {[number, number]} */ (best.ids))
-    if (!result.ok) log(`Could not set the recommended summoner spells: ${result.error.message}`)
+    if (champSelect.get().championId !== championId) return null
+    // The one line in the chat is sent by the caller, for everything set at once.
+    const result = await apply(/** @type {[number, number]} */ (best.ids), false)
+    if (!result.ok) {
+      log(`Could not set the recommended summoner spells: ${result.error.message}`)
+      return null
+    }
+    return `summoner spells (${await spellNames(best.ids)})`
   }
 
   /** @param {ChampSelectState} state */
@@ -197,32 +219,55 @@ export function createBuildImportService({
     // The champion select may have moved on while the role was looked up.
     if (!target || champSelect.get().championId !== championId) return
     const key = `${championId}|${target.position ?? ''}`
+    // What each started import comes to, for the one line that says what was set up.
+    /** @type {Promise<string | null>[]} */
+    const started = []
     if (mayhemAutoSpells && key !== handledSpells) {
       handledSpells = key
-      autoSpells(championId, target).catch((error) =>
-        log(`Could not load the recommended summoner spells: ${error?.message ?? error}`),
+      started.push(
+        autoSpells(championId, target).catch((error) => {
+          log(`Could not load the recommended summoner spells: ${error?.message ?? error}`)
+          return null
+        }),
       )
     }
     if (itemSets && mayhemAutoItems && key !== handledItems) {
       handledItems = key
-      itemSets
-        .importItemSet(championId, {
-          opgg: target.mode.opgg,
-          position: target.position,
-          mapId: target.mode.mapId,
-        })
-        .then((result) => {
-          if (!result.ok) log(`Could not import the item set: ${result.error.message}`)
-        })
+      started.push(
+        itemSets
+          .importItemSet(
+            championId,
+            { opgg: target.mode.opgg, position: target.position, mapId: target.mode.mapId },
+            { announce: false },
+          )
+          .then((result) => {
+            if (!result.ok) log(`Could not import the item set: ${result.error.message}`)
+            return result.ok ? 'item set' : null
+          }),
+      )
     }
     // A mode without runes (ARAM: Mayhem) has none to set.
     if (runes && autoRunes && target.mode.runes && key !== handledRunes) {
       handledRunes = key
-      runes
-        .importRunes(championId, { opgg: target.mode.opgg, position: target.position })
-        .then((result) => {
-          if (!result.ok) log(`Could not set the runes: ${result.error.message}`)
-        })
+      started.push(
+        runes
+          .importRunes(
+            championId,
+            { opgg: target.mode.opgg, position: target.position },
+            { announce: false },
+          )
+          .then((result) => {
+            if (!result.ok) log(`Could not set the runes: ${result.error.message}`)
+            return result.ok ? 'runes' : null
+          }),
+      )
+    }
+    // One line in the chat for everything this pick set up (none if nothing worked).
+    const done = (await Promise.all(started)).filter((part) => part !== null)
+    if (done.length > 0) {
+      const names = await gameData.names('champion').catch(() => ({}))
+      const champion = /** @type {Record<number, string>} */ (names)[championId] ?? 'your champion'
+      await note(`Set up for ${champion}: ${done.join(', ')}`)
     }
   }
   champSelect.onChange((state) => void maybeAuto(state))

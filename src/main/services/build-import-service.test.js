@@ -54,6 +54,8 @@ function setup({
   auto = false,
   autoItems = false,
   autoRunes = false,
+  chatNote = false,
+  rooms = [{ id: 'abc@champ-select.eu1.pvp.net', type: 'championSelect' }],
   flashKey = 'keep',
   current = { spell1Id: 32, spell2Id: FLASH },
 } = {}) {
@@ -62,8 +64,9 @@ function setup({
   const champListeners = []
   const settingsListeners = []
   const lcu = {
-    get: vi.fn(async () => current),
+    get: vi.fn(async (uri) => (uri === '/lol-chat/v1/conversations' ? rooms : current)),
     patch: vi.fn(async () => ({})),
+    post: vi.fn(async () => ({})),
   }
   const stats = { opgg: { getBuild: vi.fn(async () => BUILD) } }
   const log = vi.fn()
@@ -75,10 +78,23 @@ function setup({
       get: () => champState,
       onChange: (fn) => (champListeners.push(fn), () => {}),
     },
-    gameData: { spellsForMode: vi.fn(async (gameMode) => spellsFor(gameMode)) },
+    gameData: {
+      spellsForMode: vi.fn(async (gameMode) => spellsFor(gameMode)),
+      names: vi.fn(async (kind) =>
+        kind === 'champion'
+          ? { 26: 'Zilean', 89: 'Leona' }
+          : { 3: 'Exhaust', 4: 'Flash', 6: 'Ghost', 7: 'Heal' },
+      ),
+    },
     stats,
     settings: {
-      get: () => ({ mayhemAutoSpells: enabled, mayhemAutoItems: autoItems, autoRunes, flashKey }),
+      get: () => ({
+        mayhemAutoSpells: enabled,
+        mayhemAutoItems: autoItems,
+        autoRunes,
+        mayhemChatNote: chatNote,
+        flashKey,
+      }),
       onChange: (fn) => (settingsListeners.push(fn), () => {}),
     },
     itemSets,
@@ -332,25 +348,26 @@ describe('the builds in every mode', () => {
     const rift = setup({ autoItems: true })
     rift.champSelect(IN_RIFT)
     await flush()
-    expect(rift.itemSets.importItemSet).toHaveBeenCalledWith(26, {
-      opgg: 'ranked',
-      position: 'support',
-      mapId: 11,
-    })
+    expect(rift.itemSets.importItemSet).toHaveBeenCalledWith(
+      26,
+      { opgg: 'ranked', position: 'support', mapId: 11 },
+      { announce: false },
+    )
     const aram = setup({ autoItems: true })
     aram.champSelect({ ...IN_MAYHEM, queueId: 450, mayhem: false })
     await flush()
-    expect(aram.itemSets.importItemSet).toHaveBeenCalledWith(26, {
-      opgg: 'aram',
-      position: null,
-      mapId: 12,
-    })
+    expect(aram.itemSets.importItemSet).toHaveBeenCalledWith(
+      26,
+      { opgg: 'aram', position: null, mapId: 12 },
+      { announce: false },
+    )
     const mayhem = setup({ autoItems: true })
     mayhem.champSelect(IN_MAYHEM)
     await flush()
     expect(mayhem.itemSets.importItemSet).toHaveBeenCalledWith(
       26,
       expect.objectContaining({ mapId: 12 }),
+      { announce: false },
     )
   })
 
@@ -363,12 +380,20 @@ describe('the builds in every mode', () => {
     const rift = setup({ autoRunes: true })
     rift.champSelect(IN_RIFT)
     await vi.waitFor(() => expect(rift.runes.importRunes).toHaveBeenCalledTimes(1))
-    expect(rift.runes.importRunes).toHaveBeenCalledWith(26, { opgg: 'ranked', position: 'support' })
+    expect(rift.runes.importRunes).toHaveBeenCalledWith(
+      26,
+      { opgg: 'ranked', position: 'support' },
+      { announce: false },
+    )
 
     const aram = setup({ autoRunes: true })
     aram.champSelect({ ...IN_MAYHEM, queueId: 450, mayhem: false })
     await vi.waitFor(() => expect(aram.runes.importRunes).toHaveBeenCalledTimes(1))
-    expect(aram.runes.importRunes).toHaveBeenCalledWith(26, { opgg: 'aram', position: null })
+    expect(aram.runes.importRunes).toHaveBeenCalledWith(
+      26,
+      { opgg: 'aram', position: null },
+      { announce: false },
+    )
 
     const mayhem = setup({ autoRunes: true })
     mayhem.champSelect(IN_MAYHEM) // Mayhem has no runes
@@ -384,11 +409,11 @@ describe('the builds in every mode', () => {
     }))
     champSelect({ ...IN_RIFT, players: [me('')] })
     await vi.waitFor(() => expect(itemSets.importItemSet).toHaveBeenCalledTimes(1))
-    expect(itemSets.importItemSet).toHaveBeenCalledWith(26, {
-      opgg: 'ranked',
-      position: 'adc',
-      mapId: 11,
-    })
+    expect(itemSets.importItemSet).toHaveBeenCalledWith(
+      26,
+      { opgg: 'ranked', position: 'adc', mapId: 11 },
+      { announce: false },
+    )
     expect(calls(stats.opgg.getBuild)[0]).toEqual([26, { mode: 'ranked', position: 'top' }])
   })
 
@@ -412,5 +437,78 @@ describe('the builds in every mode', () => {
     expect(t.stats.opgg.getBuild).not.toHaveBeenCalled()
     expect(t.itemSets.importItemSet).not.toHaveBeenCalled()
     expect(t.runes.importRunes).not.toHaveBeenCalled()
+  })
+})
+
+describe('the one line in the chat', () => {
+  const posted = (lcu) => lcu.post.mock.calls.map(([, body]) => body)
+  const ROOM = '/lol-chat/v1/conversations/abc@champ-select.eu1.pvp.net/messages'
+
+  it('says what was set up in a single message, however many things were', async () => {
+    const t = setup({ auto: true, autoItems: true, autoRunes: true, chatNote: true })
+    t.stats.opgg.getBuild.mockResolvedValue({
+      summonerSpells: [option([EXHAUST, HEAL])],
+    })
+    t.champSelect(IN_RIFT)
+    await vi.waitFor(() => expect(t.lcu.post).toHaveBeenCalledTimes(1))
+    await flush()
+    expect(t.lcu.post).toHaveBeenCalledTimes(1) // one send, not one per import
+    expect(t.lcu.post.mock.calls[0][0]).toBe(ROOM)
+    expect(posted(t.lcu)).toEqual([
+      {
+        body: 'Set up for Zilean: summoner spells (Exhaust + Heal), item set, runes',
+        type: 'celebration',
+      },
+    ])
+    // the others do not send their own lines when called for this
+    for (const call of t.itemSets.importItemSet.mock.calls)
+      expect(call[2]).toEqual({ announce: false })
+    for (const call of t.runes.importRunes.mock.calls) expect(call[2]).toEqual({ announce: false })
+  })
+
+  it('names only what worked, and sends nothing when nothing did', async () => {
+    const some = setup({ autoItems: true, autoRunes: true, chatNote: true })
+    some.itemSets.importItemSet.mockResolvedValue({
+      ok: false,
+      error: { code: 'FAILED', message: 'no' },
+    })
+    some.champSelect(IN_RIFT)
+    await vi.waitFor(() => expect(some.lcu.post).toHaveBeenCalledTimes(1))
+    expect(posted(some.lcu)[0].body).toBe('Set up for Zilean: runes')
+
+    const none = setup({ autoItems: true, chatNote: true })
+    none.itemSets.importItemSet.mockResolvedValue({
+      ok: false,
+      error: { code: 'FAILED', message: 'no' },
+    })
+    none.champSelect(IN_RIFT)
+    await flush()
+    await flush()
+    expect(none.lcu.post).not.toHaveBeenCalled()
+  })
+
+  it('sends nothing when the chat note is off', async () => {
+    const t = setup({ auto: true, autoItems: true, autoRunes: true })
+    t.champSelect(IN_RIFT)
+    await flush()
+    await flush()
+    expect(t.lcu.post).not.toHaveBeenCalled()
+  })
+
+  it('says it again after a swap, once for each pick', async () => {
+    const t = setup({ autoItems: true, chatNote: true })
+    t.champSelect(IN_RIFT)
+    await vi.waitFor(() => expect(t.lcu.post).toHaveBeenCalledTimes(1))
+    t.champSelect({ championId: 89 })
+    await vi.waitFor(() => expect(t.lcu.post).toHaveBeenCalledTimes(2))
+    expect(posted(t.lcu)[1].body).toBe('Set up for Leona: item set')
+  })
+
+  it('the Use button on its own says which spells it set', async () => {
+    const t = setup({ state: IN_RIFT, chatNote: true })
+    await t.service.applySpells(FLASH, GHOST)
+    expect(posted(t.lcu)).toEqual([
+      { body: 'Summoner spells set: Flash + Ghost', type: 'celebration' },
+    ])
   })
 })

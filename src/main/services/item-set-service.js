@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { createChatNote } from './chat-note.js'
 import { APP_NAME } from '@shared/app-info.js'
 
 /** @typedef {import('./game-data-service.js').GameDataService} GameDataService */
@@ -28,7 +29,6 @@ export const DEFAULT_TARGET = Object.freeze({
   mapId: HOWLING_ABYSS,
 })
 /** The sets this app wrote start with this; every other set belongs to the player. */
-const CHAT_URI = '/lol-chat/v1/conversations'
 export const SET_PREFIX = `${APP_NAME} - `
 
 const fail = (/** @type {string} */ code, /** @type {string} */ message) => ({
@@ -138,27 +138,7 @@ export function replaceOwnSet(existing, set) {
  * }} deps
  */
 export function createItemSetService({ lcu, gameData, stats, settings }) {
-  /**
-   * Puts a line in the champion select chat that the set was imported (when the player asked for
-   * it). Nothing is sent outside a champion select, where there is no such chat; a failure here
-   * never fails the import.
-   *
-   * @param {string} title
-   */
-  async function announce(title) {
-    try {
-      if (!settings.get().mayhemChatNote) return
-      const rooms = await lcu.get(CHAT_URI)
-      const room = Array.isArray(rooms) ? rooms.find((r) => r?.type === 'championSelect') : null
-      if (typeof room?.id !== 'string' || !/^[\w.@-]+$/.test(room.id)) return
-      await lcu.post(`${CHAT_URI}/${room.id}/messages`, {
-        body: `Item set imported: ${title}`,
-        type: 'celebration',
-      })
-    } catch {
-      // the chat is a courtesy
-    }
-  }
+  const note = createChatNote({ lcu, settings })
 
   // The client replaces the whole list, so two imports must not read and write at the same time.
   /** @type {Promise<unknown>} */
@@ -167,9 +147,10 @@ export function createItemSetService({ lcu, gameData, stats, settings }) {
   /**
    * @param {number} championId
    * @param {ImportTarget} target
+   * @param {boolean} announce  Say so in the champion select chat (when that is turned on).
    * @returns {Promise<Result<{ title: string }>>}
    */
-  async function run(championId, target) {
+  async function run(championId, target, announce) {
     let build
     try {
       build = await stats.opgg.getBuild(championId, {
@@ -200,7 +181,7 @@ export function createItemSetService({ lcu, gameData, stats, settings }) {
       })
       if (set.blocks.length === 0) return fail('UNAVAILABLE', 'The build has no items.')
       await lcu.put(uri, { ...current, itemSets: replaceOwnSet(current.itemSets, set) })
-      await announce(set.title)
+      if (announce) await note(`Item set imported: ${set.title}`)
       return { ok: true, title: set.title }
     } catch {
       return fail('FAILED', 'The League client did not accept the item set.')
@@ -211,13 +192,15 @@ export function createItemSetService({ lcu, gameData, stats, settings }) {
     /**
      * @param {unknown} championId
      * @param {ImportTarget} [target]  The build data and the map; normal ARAM's by default.
+     * @param {{ announce?: boolean }} [options]  announce: put a line in the champion select chat
+     *   (when the player turned that on); false when the caller sends one line for several imports.
      * @returns {Promise<Result<{ title: string }>>}
      */
-    importItemSet(championId, target = DEFAULT_TARGET) {
+    importItemSet(championId, target = DEFAULT_TARGET, { announce = true } = {}) {
       if (!Number.isInteger(championId) || /** @type {number} */ (championId) < 1) {
         return Promise.resolve(fail('INVALID_INPUT', 'Invalid champion.'))
       }
-      const result = queue.then(() => run(/** @type {number} */ (championId), target))
+      const result = queue.then(() => run(/** @type {number} */ (championId), target, announce))
       queue = result.catch(() => {})
       return result
     },

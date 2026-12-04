@@ -52,9 +52,16 @@ function setup({
   pages = [page(1, 'Ranked'), page(2, 'Aram')],
   canAdd = false,
   runes = [RUNES],
+  chatNote = false,
 } = {}) {
   const lcu = {
-    get: vi.fn(async (uri) => (uri.endsWith('/inventory') ? { canAddCustomPage: canAdd } : pages)),
+    get: vi.fn(async (uri) =>
+      uri.endsWith('/inventory')
+        ? { canAddCustomPage: canAdd }
+        : uri === '/lol-chat/v1/conversations'
+          ? [{ id: 'abc@champ-select.eu1.pvp.net', type: 'championSelect' }]
+          : pages,
+    ),
     put: vi.fn(async () => ({})),
     post: vi.fn(async () => ({})),
   }
@@ -63,6 +70,7 @@ function setup({
     lcu,
     stats,
     gameData: { names: async () => ({ 22: 'Ashe', 99: 'A very long champion name here' }) },
+    settings: { get: () => ({ mayhemChatNote: chatNote }) },
   })
   return { service, lcu, stats }
 }
@@ -156,5 +164,23 @@ describe('importRunes', () => {
     })
     await Promise.all([t.service.importRunes(22, TARGET), t.service.importRunes(99, TARGET)])
     expect(order).toEqual(['start', 'end', 'start', 'end'])
+  })
+})
+
+describe('the chat note', () => {
+  it('says the runes were set when asked to, and not when the caller sends one line itself', async () => {
+    const t = setup({ chatNote: true })
+    await t.service.importRunes(22, TARGET)
+    expect(t.lcu.post).toHaveBeenCalledTimes(1)
+    expect(t.lcu.post.mock.calls[0][1]).toEqual({
+      body: `Runes set: ${PAGE_PREFIX}Ashe`,
+      type: 'celebration',
+    })
+    const quiet = setup({ chatNote: true })
+    await quiet.service.importRunes(22, TARGET, { announce: false })
+    expect(quiet.lcu.post).not.toHaveBeenCalled()
+    const off = setup()
+    await off.service.importRunes(22, TARGET)
+    expect(off.lcu.post).not.toHaveBeenCalled()
   })
 })

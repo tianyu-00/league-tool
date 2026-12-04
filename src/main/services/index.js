@@ -66,7 +66,7 @@ export async function createServices({ userDataDir, openPath, capture }) {
   const players = createPlayerService({ lcu })
   const stats = createStatsClient()
   const itemSets = createItemSetService({ lcu, gameData, stats, settings })
-  const runes = createRuneService({ lcu, gameData, stats })
+  const runes = createRuneService({ lcu, gameData, stats, settings })
   const augments = createAugmentService({
     lcu,
     clientState,

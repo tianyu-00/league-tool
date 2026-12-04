@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.19.2] - 2026-12-04
+
+### Changed
+
+- The delays can have decimals (for example 0.5 or 1.25 seconds; rounded to 0.01).
+
 ## [0.19.1] - 2026-12-04
 
 ### Changed

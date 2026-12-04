@@ -494,8 +494,8 @@ function RemoteDataStatus({ status, onCheck }) {
 }
 
 /**
- * A whole number of seconds, typed in. A number above the maximum becomes the maximum; an empty
- * or half-typed box goes back to the last valid number when it loses focus.
+ * A number of seconds, typed in, with decimals (rounded to 0.01). A number above the maximum becomes
+ * the maximum; an empty or half-typed box goes back to the last valid number when it loses focus.
  *
  * @param {{ id: string, value: number, max: number, onChange: (value: number) => void }} props
  */
@@ -507,15 +507,17 @@ function SecondsInput({ id, value, max, onChange }) {
       <input
         id={id}
         type="number"
-        inputMode="numeric"
+        inputMode="decimal"
         min={0}
         max={max}
-        step={1}
+        step={0.1}
         value={text ?? String(value)}
         onChange={(e) => {
           setText(e.target.value)
           const n = Number(e.target.value)
-          if (e.target.value !== '' && Number.isInteger(n) && n >= 0) onChange(Math.min(n, max))
+          if (e.target.value !== '' && Number.isFinite(n) && n >= 0) {
+            onChange(Math.min(Math.round(n * 100) / 100, max))
+          }
         }}
         onBlur={() => setText(null)}
         className={`${CONTROL} w-24`}

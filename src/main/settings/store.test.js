@@ -55,6 +55,7 @@ describe('settings store', () => {
       sidebarCollapsed: true,
       mayhemAutoSpells: true,
       flashKey: 'D',
+      autoAcceptDelay: 1.5, // a delay can have decimals
     })
 
     const reloaded = await createSettingsStore({ filePath }).load()
@@ -69,7 +70,7 @@ describe('settings store', () => {
       mayhemChatNote: false,
       postGameAutoOpen: true,
       autoAcceptMatch: false,
-      autoAcceptDelay: 0,
+      autoAcceptDelay: 1.5,
       autoHonor: false,
       autoHonorType: 'HEART',
       autoHonorDelay: 0,

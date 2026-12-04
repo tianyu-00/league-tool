@@ -1,5 +1,10 @@
 import { describe, expect, it, vi } from 'vitest'
-import { createMatchRosterService, gamePlayers, parseGameTeams } from './match-roster-service.js'
+import {
+  createMatchRosterService,
+  gamePlayers,
+  parseGameTeams,
+  parseLivePlayers,
+} from './match-roster-service.js'
 
 const csPlayer = (cellId, team, over = {}) => ({
   cellId,
@@ -61,6 +66,38 @@ const SESSION = {
   },
 }
 
+// The game's own player list (Live Client Data): names as the game shows them. Shaped like a real
+// one; names invented. The player list names everyone on both teams.
+const live = (riotId, championName, team, over = {}) => {
+  const [gameName, tagLine] = riotId.split('#')
+  return {
+    rawChampionName: `game_character_displayname_${championName}`,
+    riotId,
+    riotIdGameName: gameName,
+    riotIdTagLine: tagLine,
+    summonerName: gameName,
+    championName,
+    team,
+    isBot: false,
+    ...over,
+  }
+}
+const LIVE = [
+  live('Name0#EUW', 'Yuumi', 'CHAOS'),
+  live('Name1#EUW', 'Katarina', 'CHAOS'),
+  live('Foe One#EUW', 'Irelia', 'ORDER'),
+  live('Foe Two#EUW', 'Ziggs', 'ORDER'),
+  live('Bot Bard#', 'Bard', 'ORDER', { isBot: true }),
+]
+const CHAMPION_NAMES = {
+  201: 'Irelia',
+  202: 'Ziggs',
+  203: 'Bard',
+  310: 'Yuumi',
+  311: 'Katarina',
+  399: 'Stranger',
+}
+
 function setup(initial = {}) {
   let cs = {
     active: false,
@@ -77,15 +114,25 @@ function setup(initial = {}) {
   const pgListeners = []
   const clientListeners = []
   const lcu = { get: vi.fn(async () => SESSION) }
+  const liveApi = { get: vi.fn(async () => LIVE) }
+  const findPlayer = vi.fn(async (riotId) => ({ puuid: `looked-up-${riotId}` }))
   const service = createMatchRosterService({
     champSelect: { get: () => cs, onChange: (fn) => (csListeners.push(fn), () => {}) },
     postGame: { get: () => pg, onChange: (fn) => (pgListeners.push(fn), () => {}) },
     clientState: { get: () => client, onChange: (fn) => (clientListeners.push(fn), () => {}) },
     lcu,
+    live: liveApi,
+    championNames: async () => CHAMPION_NAMES,
+    championAliases: async () =>
+      Object.entries(CHAMPION_NAMES).map(([id, alias]) => ({ id: Number(id), alias })),
+    findPlayer,
+    wait: async () => {},
   })
   return {
     service,
     lcu,
+    liveApi,
+    findPlayer,
     champSelect(next) {
       cs = { ...cs, ...next }
       for (const fn of csListeners) fn(cs)
@@ -165,6 +212,7 @@ describe('the match roster', () => {
 
   it('shows the game: your team as the champion select named it, the other team by champion only', async () => {
     const t = setup()
+    t.liveApi.get.mockRejectedValue(new Error('404')) // the game API does not answer yet
     t.champSelect(CS)
     t.champSelect({ active: false, players: [] })
     t.phase('InProgress')
@@ -193,6 +241,7 @@ describe('the match roster', () => {
 
   it('reads the session once per game phase, and knows you when the app started mid-game', async () => {
     const t = setup()
+    t.liveApi.get.mockRejectedValue(new Error('404'))
     t.phase('InProgress')
     await vi.waitFor(() => expect(t.service.get().source).toBe('game'))
     t.phase('InProgress')
@@ -236,5 +285,140 @@ describe('parseGameTeams and gamePlayers', () => {
     expect(gamePlayers([], teams, null).filter((p) => p.team === 'theirs')).toEqual(
       expect.arrayContaining([expect.objectContaining({ puuid: null, kind: 'hidden' })]),
     )
+  })
+})
+
+describe('naming the players the game names', () => {
+  /** The named players of one team, as [champion, name] pairs. */
+  const named = (roster, team) =>
+    roster.players
+      .filter((p) => p.team === team && p.kind === 'player')
+      .map((p) => [p.championId, p.gameName])
+
+  it('names the other team from the game’s own player list, by champion', async () => {
+    const t = setup()
+    t.champSelect(CS)
+    t.champSelect({ active: false, players: [] })
+    t.phase('InProgress')
+    await vi.waitFor(() => expect(named(t.service.get(), 'theirs')).toHaveLength(2))
+    expect(named(t.service.get(), 'theirs')).toEqual([
+      [201, 'Foe One'],
+      [202, 'Foe Two'],
+    ])
+    // looked up by the name the game shows, and the answer's id is what the page then uses
+    expect(t.findPlayer).toHaveBeenCalledWith('Foe One#EUW')
+    expect(t.service.get().players.find((p) => p.gameName === 'Foe One')).toMatchObject({
+      puuid: 'looked-up-Foe One#EUW',
+      tagLine: 'EUW',
+    })
+    // a bot stays a bot, and is never looked up; your own team is as the champion select had it
+    expect(
+      t.service
+        .get()
+        .players.filter((p) => p.team === 'theirs')
+        .map((p) => p.kind),
+    ).toEqual(['player', 'player', 'bot'])
+    expect(t.findPlayer).not.toHaveBeenCalledWith(expect.stringContaining('Bot Bard'))
+    expect(t.findPlayer).not.toHaveBeenCalledWith('Name0#EUW') // you: already known
+  })
+
+  it('finds the champion by its English key when its name repeats in the game’s language', async () => {
+    const t = setup()
+    // two champions share one name in this language (it happens), but their keys differ
+    t.liveApi.get.mockResolvedValue([
+      live('Foe One#EUW', 'Irelia', 'ORDER', { championName: 'Shared' }),
+      live('Foe Two#EUW', 'Ziggs', 'ORDER', { championName: 'Shared' }),
+    ])
+    t.phase('InProgress')
+    await vi.waitFor(() => expect(named(t.service.get(), 'theirs')).toHaveLength(2))
+    expect(named(t.service.get(), 'theirs')).toEqual([
+      [201, 'Foe One'],
+      [202, 'Foe Two'],
+    ])
+  })
+
+  it('leaves a player the game does not name (no tag, or just the champion’s name)', async () => {
+    const t = setup()
+    t.liveApi.get.mockResolvedValue([
+      live('Foe One#EUW', 'Irelia', 'ORDER'),
+      // a player hiding their name: the game shows the champion's name, no tag
+      {
+        riotId: 'Ziggs',
+        riotIdGameName: 'Ziggs',
+        riotIdTagLine: '',
+        championName: 'Ziggs',
+        team: 'ORDER',
+      },
+    ])
+    t.phase('InProgress')
+    await vi.waitFor(() => expect(named(t.service.get(), 'theirs')).toHaveLength(1))
+    await new Promise((r) => setTimeout(r, 10))
+    expect(t.service.get().players.find((p) => p.championId === 202)).toMatchObject({
+      kind: 'hidden',
+      puuid: null,
+      gameName: null,
+    })
+    expect(t.findPlayer).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not guess when two unnamed players have the same champion, or a lookup fails', async () => {
+    const t = setup()
+    t.findPlayer.mockImplementation(async (riotId) => {
+      if (riotId.startsWith('Foe One')) throw new Error('unknown')
+      return { puuid: 'p' }
+    })
+    t.phase('InProgress')
+    await vi.waitFor(() => expect(named(t.service.get(), 'theirs')).toHaveLength(1))
+    expect(named(t.service.get(), 'theirs')).toEqual([[202, 'Foe Two']]) // One failed
+    // two unnamed with one champion: ambiguous
+    const twins = setup()
+    twins.lcu.get.mockResolvedValue({
+      gameData: {
+        queue: { id: 2400 },
+        teamOne: [entry('a', 201), entry('b', 201)],
+        teamTwo: [entry('p0', 310)],
+      },
+    })
+    twins.phase('InProgress')
+    await new Promise((r) => setTimeout(r, 20))
+    expect(twins.service.get().players.filter((p) => p.kind === 'player')).toHaveLength(1) // you only
+  })
+
+  it('asks the game again until it answers, and stops when the game phase ends', async () => {
+    const t = setup()
+    let tries = 0
+    t.liveApi.get.mockImplementation(async () => {
+      if (++tries < 4) throw new Error('404')
+      return LIVE
+    })
+    t.phase('InProgress')
+    await vi.waitFor(() => expect(named(t.service.get(), 'theirs')).toHaveLength(2))
+    expect(tries).toBe(4)
+
+    // a game phase that ends before the game answers: nothing is named afterwards
+    const gone = setup()
+    gone.liveApi.get.mockImplementation(async () => {
+      gone.phase('None')
+      throw new Error('404')
+    })
+    gone.phase('InProgress')
+    await new Promise((r) => setTimeout(r, 20))
+    expect(gone.findPlayer).not.toHaveBeenCalled()
+  })
+})
+
+describe('parseLivePlayers', () => {
+  it('keeps only the players the game names with a consistent Riot ID', () => {
+    const got = parseLivePlayers([
+      live('A#1', 'Irelia', 'ORDER'),
+      live('B#2', 'Ziggs', 'ORDER', { isBot: true }),
+      live('C#3', 'Bard', 'CHAOS', { riotId: 'someone else#9' }), // does not agree with its parts
+      { riotIdGameName: 'Udyr', riotIdTagLine: 'X', championName: 'Udyr', team: 'CHAOS' }, // the champion's name
+      { riotIdGameName: 'NoTag', riotIdTagLine: '', championName: 'Zeri', team: 'CHAOS' },
+      live('D#4', 'Yuumi', 'CHAOS'),
+    ])
+    expect(got.map((p) => p.gameName)).toEqual(['A', 'D'])
+    expect(parseLivePlayers(null)).toEqual([])
+    expect(parseLivePlayers({})).toEqual([])
   })
 })

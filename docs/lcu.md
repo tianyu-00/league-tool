@@ -93,6 +93,16 @@ How the local League client API (LCU) behaves, as verified against a live Window
   `queueId: 3270`. A bench swap is one `Update`: the player's `myTeam[].championId` becomes the
   bench champion's and `benchChampions` gets the old one (8 swaps in 30 s, all delivered in
   order). `trades` stayed empty (trades with teammates not tried).
+- Live Client Data `GET https://127.0.0.1:2999/liveclientdata/playerlist` (verified 2026-12-03,
+  matchmade Mayhem): answers a few seconds into loading, then lists all ten players with
+  `riotId` (`name#tag`), `riotIdGameName`, `riotIdTagLine`, `summonerName`, `championName` (in the
+  game's language; **not unique**: two champions can share one), `rawChampionName`
+  (`game_character_displayname_<English key>`, matches the client's champion `alias` for all ten),
+  `team` (`ORDER` or `CHAOS`), `isBot`, items, runes, spells and level. Every player was named
+  (nobody in the game used streamer mode, so how a hidden player shows is not seen: the app
+  accepts only a Riot ID with a tag that is not just the champion's name). The order changes with
+  the scoreboard; names and teams stay. The in-game session (`gameData.teamOne/Two`) has ids but no
+  names, so it is not used to name anyone.
 - Live Client Data API (`https://127.0.0.1:2999/liveclientdata/allgamedata`, Riot's in-game API,
   self-signed TLS): 404 for the first seconds of loading, then `{ activePlayer, allPlayers, events,
 gameData }`. `gameData.gameMode` is `"KIWI"` in Mayhem. It has no augment data at all (no fields

@@ -78,8 +78,11 @@ Steps:
 3. [done] In game: recorded the gameflow session during a real game (`docs/lcu.md`): both teams
    with champions and ids but no names. The roster takes the champions (your team keeps its
    names, the other team is champion only); no ids of the other team are used. Tested, checked
-   on the real session. Still to see: the whole sequence live in the app (champion select, in
-   game, after).
+   on the real session. 4. [done] Names in game: the game's own Live Client Data player list names everyone once loading
+   passes (checked on a real recording: 10 of 10, champions matched by English key). Used only for
+   players the game names; a player hiding their name (no tag, or just the champion's name) stays
+   unnamed. Not seen: a streamer-mode player in the list, and the whole sequence live in the app
+   (champion select, in game with names, after).
 
 Open items carried over:
 

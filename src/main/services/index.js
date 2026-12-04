@@ -1,6 +1,7 @@
 // Service layer: the only place that combines LCU + SGP and the only API the
 // IPC handlers use. Add services here as features land.
 import { join } from 'node:path'
+import { createLiveClient } from '../live/client.js'
 import { createLcuClient } from '../lcu/client.js'
 import { LcuConnection } from '../lcu/connection.js'
 import { findCredentials } from '../lcu/lockfile.js'
@@ -74,7 +75,16 @@ export async function createServices({ userDataDir, openPath, capture }) {
 
   const mayhem = createMayhemService({ stats, gameData })
   const postGame = createPostGameService({ lcu, clientState })
-  const matchRoster = createMatchRosterService({ champSelect, postGame, clientState, lcu })
+  const matchRoster = createMatchRosterService({
+    champSelect,
+    postGame,
+    clientState,
+    lcu,
+    live: createLiveClient(),
+    championNames: () => gameData.names('champion'),
+    championAliases: () => gameData.champions(),
+    findPlayer: (riotId) => players.lookupPlayer(riotId),
+  })
   const overlay = createOverlayService({ augments, champSelect, mayhem, gameData })
 
   return {

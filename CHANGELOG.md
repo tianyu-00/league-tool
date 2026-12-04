@@ -19,9 +19,11 @@ All notable changes to this project are documented here. The format follows
   (record, KDA, most played champions, record in this mode) and their last 3 games in detail
   (champion, result, KDA, summoner spells, items, augments or runes). A Refresh button loads
   everyone again, and the page asks again 20 and 60 seconds after a game, when the new game is not
-  in everyone's history yet. During the game your team keeps the names the champion select gave,
-  and the other team shows by champion only (the client names nobody in a running game; the names
-  come once the game is over).
+  in everyone's history yet. During the game your team keeps the names the champion select gave.
+  The other team shows by champion, and as soon as the game itself shows their names (a few
+  seconds into the loading screen, from the game's own Live Client Data list) their cards fill in
+  too. A player who hides their name (streamer mode) stays unnamed; the list from champion select
+  never names the other team, and nothing is looked up for them before the game shows them.
 
 ## [0.11.0] - 2026-12-03
 

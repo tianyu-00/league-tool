@@ -34,6 +34,7 @@ src/main/            Electron main process
   lcu/               LCU client: lockfile, REST, websocket, event parsing
   sgp/               SGP client: auth/tokens, region->server map, cache, rate limit, zod schemas
   stats/             third-party stats (OP.GG, arammayhem.com): client, cache, zod schemas
+  live/              the game's own Live Client Data API (local, only while a game runs)
   vision/            reading the augment choice off the League window: capture, OCR, matching
   overlay/           the in-game overlay window (transparent, click-through, always on top)
   services/          service layer combining LCU + SGP; the only API IPC handlers use

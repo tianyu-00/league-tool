@@ -84,6 +84,26 @@ describe('honoring after the game', () => {
   })
 })
 
+describe('honor before the lobby', () => {
+  it('waits for the honor vote before going back', async () => {
+    const t = setup(
+      { autoHonor: true, autoPlayAgain: true, autoPlayAgainDelay: 0 },
+      { wait: (ms) => new Promise((r) => setTimeout(r, ms ? 2 : 0)) },
+    )
+    let ready = false
+    t.ballot(async () => (ready ? BALLOT : { ...BALLOT, gameId: 0, eligibleAllies: [] }))
+    t.phase('EndOfGame')
+    await new Promise((r) => setTimeout(r, 20))
+    expect(t.lcu.post).not.toHaveBeenCalled() // still waiting for the ballot
+    ready = true
+    await vi.waitFor(() => expect(t.lcu.post).toHaveBeenCalledTimes(2))
+    expect(t.lcu.post.mock.calls.map((c) => c[0])).toEqual([
+      '/lol-honor/v1/honor',
+      '/lol-lobby/v2/play-again',
+    ])
+  })
+})
+
 describe('going back to the lobby after the game', () => {
   it('waits the delay on the stats screen, then plays again once', async () => {
     let release

@@ -97,6 +97,8 @@ export function createAfterGameService({
     try {
       // A moment to look at the stats first (and for the post-game summary to load).
       await wait(settings.get().autoPlayAgainDelay * 1000)
+      // The honor vote comes first: wait while it is still being given (at most the vote's time).
+      while (voting) await wait(POLL_MS)
       if (!settings.get().autoPlayAgain || phase() !== 'EndOfGame') return
       returned = true
       await lcu.post(PLAY_AGAIN_URI)

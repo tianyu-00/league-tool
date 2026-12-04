@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.18.1] - 2026-12-04
+
+### Fixed
+
+- Back to the lobby waits for the honor vote to be given first (at most the vote's own time).
+
 ## [0.18.0] - 2026-12-04
 
 ### Added

@@ -292,7 +292,7 @@ function PlayerCard({
                 {/* Two games show; the rest scroll. The heights are two games and the gap between
                     them: a game is 5.375 rem on a narrow card (two rows of icons) and 4.125 rem on a
                     wide one (see RecentGame). */}
-                <ul className="max-h-[11.125rem] snap-y snap-mandatory [scrollbar-width:thin] space-y-1.5 overflow-y-auto @[18rem]:max-h-[8.625rem]">
+                <ul className="max-h-[11.125rem] snap-y snap-mandatory space-y-1.5 overflow-y-auto @[18rem]:max-h-[8.625rem]">
                   {recent.map((line) => (
                     <RecentGame key={line.matchId} line={line} />
                   ))}

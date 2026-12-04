@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.12.7] - 2026-12-03
+
+### Changed
+
+- Every scroll bar in the app (the pages, the champion list, the games lists in the cards) is now
+  one slim, rounded bar that floats in a narrow gutter and lightens when you point at it.
+
 ## [0.12.6] - 2026-12-03
 
 ### Changed

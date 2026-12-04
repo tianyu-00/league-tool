@@ -6,6 +6,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.19.1] - 2026-12-04
+
+### Changed
+
+- The three delays (accept the match, honor, back to the lobby) are typed in as a number of seconds
+  instead of picked from a list. The longest are 8, 35 and 30 seconds. The honor delay now goes up to
+  35 (it was 10).
+
 ## [0.19.0] - 2026-12-04
 
 ### Added

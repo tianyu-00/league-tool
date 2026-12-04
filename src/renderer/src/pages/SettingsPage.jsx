@@ -201,21 +201,14 @@ export default function SettingsPage({ settings, onSave }) {
             disabled={!autoAccept}
             id="auto-accept-delay"
             title="Delay"
-            description="How long to wait after a match is found before accepting it. You can still accept it yourself in the meantime."
+            description="Seconds to wait after a match is found before accepting it (0 to 8). You can still accept it yourself in the meantime."
           >
-            <select
+            <SecondsInput
               id="auto-accept-delay"
               value={acceptDelay}
-              onChange={(e) => setAcceptDelay(Number(e.target.value))}
-              className={CONTROL}
-            >
-              <option value={0}>No delay</option>
-              {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
-                <option key={n} value={n}>
-                  {n} second{n === 1 ? '' : 's'}
-                </option>
-              ))}
-            </select>
+              max={8}
+              onChange={setAcceptDelay}
+            />
           </SettingRow>
 
           <SettingRow
@@ -261,20 +254,14 @@ export default function SettingsPage({ settings, onSave }) {
             disabled={!autoHonor}
             id="auto-honor-delay"
             title="Delay"
-            description="How long to wait after the honor vote appears before giving the honors."
+            description="Seconds to wait after the honor vote appears before giving the honors (0 to 35)."
           >
-            <select
+            <SecondsInput
               id="auto-honor-delay"
               value={honorDelay}
-              onChange={(e) => setHonorDelay(Number(e.target.value))}
-              className={CONTROL}
-            >
-              {[0, 1, 2, 3, 5, 10].map((n) => (
-                <option key={n} value={n}>
-                  {n === 0 ? 'No delay' : `${n} second${n === 1 ? '' : 's'}`}
-                </option>
-              ))}
-            </select>
+              max={35}
+              onChange={setHonorDelay}
+            />
           </SettingRow>
 
           <SettingRow
@@ -299,20 +286,14 @@ export default function SettingsPage({ settings, onSave }) {
             disabled={!playAgain}
             id="auto-play-again-delay"
             title="Delay"
-            description="How long to stay on the post-game screen before going back."
+            description="Seconds to wait after the game before going back (0 to 30). It goes back after the honors."
           >
-            <select
+            <SecondsInput
               id="auto-play-again-delay"
               value={playAgainDelay}
-              onChange={(e) => setPlayAgainDelay(Number(e.target.value))}
-              className={CONTROL}
-            >
-              {[0, 3, 5, 10, 15, 30].map((n) => (
-                <option key={n} value={n}>
-                  {n === 0 ? 'No delay' : `${n} seconds`}
-                </option>
-              ))}
-            </select>
+              max={30}
+              onChange={setPlayAgainDelay}
+            />
           </SettingRow>
 
           <SettingRow
@@ -508,6 +489,38 @@ function RemoteDataStatus({ status, onCheck }) {
       {status.state === 'error' && status.error && (
         <p className="text-xs text-danger">{status.error}</p>
       )}
+    </div>
+  )
+}
+
+/**
+ * A whole number of seconds, typed in. A number above the maximum becomes the maximum; an empty
+ * or half-typed box goes back to the last valid number when it loses focus.
+ *
+ * @param {{ id: string, value: number, max: number, onChange: (value: number) => void }} props
+ */
+function SecondsInput({ id, value, max, onChange }) {
+  // What is being typed; null when not editing, so the box shows the saved number.
+  const [text, setText] = useState(/** @type {string | null} */ (null))
+  return (
+    <div className="flex items-center gap-2 sm:justify-end">
+      <input
+        id={id}
+        type="number"
+        inputMode="numeric"
+        min={0}
+        max={max}
+        step={1}
+        value={text ?? String(value)}
+        onChange={(e) => {
+          setText(e.target.value)
+          const n = Number(e.target.value)
+          if (e.target.value !== '' && Number.isInteger(n) && n >= 0) onChange(Math.min(n, max))
+        }}
+        onBlur={() => setText(null)}
+        className={`${CONTROL} w-24`}
+      />
+      <span className="text-sm text-fg-muted">seconds</span>
     </div>
   )
 }

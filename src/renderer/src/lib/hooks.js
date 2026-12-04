@@ -17,6 +17,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
  * @property {number} autoAcceptDelay
  * @property {boolean} autoHonor
  * @property {'COOL' | 'SHOTCALLER' | 'HEART'} autoHonorType
+ * @property {number} autoHonorDelay
  * @property {boolean} autoPlayAgain
  * @property {number} autoPlayAgainDelay
  * @property {boolean} autoRunes

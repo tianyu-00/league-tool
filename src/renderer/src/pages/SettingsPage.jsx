@@ -28,6 +28,7 @@ export default function SettingsPage({ settings, onSave }) {
   const [acceptDelay, setAcceptDelay] = useState(settings.autoAcceptDelay)
   const [autoHonor, setAutoHonor] = useState(settings.autoHonor)
   const [honorType, setHonorType] = useState(settings.autoHonorType)
+  const [honorDelay, setHonorDelay] = useState(settings.autoHonorDelay)
   const [playAgain, setPlayAgain] = useState(settings.autoPlayAgain)
   const [playAgainDelay, setPlayAgainDelay] = useState(settings.autoPlayAgainDelay)
   const [autoRunes, setAutoRunes] = useState(settings.autoRunes)
@@ -53,6 +54,7 @@ export default function SettingsPage({ settings, onSave }) {
     acceptDelay !== settings.autoAcceptDelay ||
     autoHonor !== settings.autoHonor ||
     honorType !== settings.autoHonorType ||
+    honorDelay !== settings.autoHonorDelay ||
     playAgain !== settings.autoPlayAgain ||
     playAgainDelay !== settings.autoPlayAgainDelay ||
     autoRunes !== settings.autoRunes ||
@@ -76,6 +78,7 @@ export default function SettingsPage({ settings, onSave }) {
       autoAcceptDelay: acceptDelay,
       autoHonor,
       autoHonorType: honorType,
+      autoHonorDelay: honorDelay,
       autoPlayAgain: playAgain,
       autoPlayAgainDelay: playAgainDelay,
       autoRunes,
@@ -250,6 +253,27 @@ export default function SettingsPage({ settings, onSave }) {
               <option value="HEART">Heart</option>
               <option value="COOL">Cool</option>
               <option value="SHOTCALLER">Shot caller</option>
+            </select>
+          </SettingRow>
+
+          <SettingRow
+            sub
+            disabled={!autoHonor}
+            id="auto-honor-delay"
+            title="Delay"
+            description="How long to wait after the honor vote appears before giving the honors."
+          >
+            <select
+              id="auto-honor-delay"
+              value={honorDelay}
+              onChange={(e) => setHonorDelay(Number(e.target.value))}
+              className={CONTROL}
+            >
+              {[0, 1, 2, 3, 5, 10].map((n) => (
+                <option key={n} value={n}>
+                  {n === 0 ? 'No delay' : `${n} second${n === 1 ? '' : 's'}`}
+                </option>
+              ))}
             </select>
           </SettingRow>
 

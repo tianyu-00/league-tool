@@ -30,6 +30,8 @@ import { DEFAULT_UI_SCALE, UI_SCALE_VALUES } from '@shared/ui-scale.js'
  * @property {boolean} autoHonor  After a game, honor one of the player's teammates (picked at random)
  *   in the client's vote. Off by default.
  * @property {'COOL' | 'SHOTCALLER' | 'HEART'} autoHonorType  The honor to give.
+ * @property {number} autoHonorDelay  Seconds to wait after the honor vote appears before honoring
+ *   (0 to 10). 0 by default.
  * @property {boolean} autoPlayAgain  After a game, go back to the lobby ("Play again") by itself.
  *   Off by default.
  * @property {number} autoPlayAgainDelay  Seconds to wait on the stats screen first (0 to 30).
@@ -58,6 +60,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   autoAcceptDelay: 0,
   autoHonor: false,
   autoHonorType: 'HEART',
+  autoHonorDelay: 0,
   autoPlayAgain: false,
   autoPlayAgainDelay: 5,
   autoRunes: false,
@@ -87,6 +90,7 @@ const fields = {
   autoAcceptDelay: z.number().int().min(0).max(8),
   autoHonor: z.boolean(),
   autoHonorType: z.enum(['COOL', 'SHOTCALLER', 'HEART']),
+  autoHonorDelay: z.number().int().min(0).max(10),
   autoPlayAgain: z.boolean(),
   autoPlayAgainDelay: z.number().int().min(0).max(30),
   autoRunes: z.boolean(),

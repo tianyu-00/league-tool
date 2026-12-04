@@ -75,6 +75,7 @@ export function createAfterGameService({
     if (voting) return
     voting = true
     try {
+      let waited = false
       for (let poll = 0; poll < MAX_POLLS && wantsVote(); poll++) {
         try {
           const ballot = await lcu.get(BALLOT_URI)
@@ -82,6 +83,13 @@ export function createAfterGameService({
           const votes = ballot?.votePool?.votes ?? 0
           // The ballot is there once it has a game and teammates.
           if (ballot?.gameId > 0 && votes > 0 && ballot.eligibleAllies?.length > 0) {
+            // The player's delay, once the ballot is there; then the ballot is read again.
+            const delay = settings.get().autoHonorDelay
+            if (!waited && delay > 0) {
+              waited = true
+              await wait(delay * 1000)
+              continue
+            }
             // Every vote the client gave, each to a different teammate.
             const chosen = candidates(ballot).slice(0, Math.max(0, votes - given))
             for (const ally of chosen) {

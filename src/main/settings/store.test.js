@@ -72,6 +72,7 @@ describe('settings store', () => {
       autoAcceptDelay: 0,
       autoHonor: false,
       autoHonorType: 'HEART',
+      autoHonorDelay: 0,
       autoPlayAgain: false,
       autoPlayAgainDelay: 5,
       autoRunes: false,
@@ -104,6 +105,7 @@ describe('settings store', () => {
     ['unknown flash key', { flashKey: 'Q' }],
     ['accept delay too long', { autoAcceptDelay: 30 }],
     ['unknown honor', { autoHonorType: 'BEST' }],
+    ['honor delay too long', { autoHonorDelay: 60 }],
     ['play again delay too long', { autoPlayAgainDelay: 90 }],
     ['non-object', 'EUW'],
   ])('rejects a patch with %s and leaves settings unchanged', async (_, patch) => {

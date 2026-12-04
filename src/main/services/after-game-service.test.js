@@ -17,6 +17,7 @@ function setup(overrides = {}, { phase = 'Lobby', wait = async () => {} } = {}) 
   let values = {
     autoHonor: false,
     autoHonorType: 'HEART',
+    autoHonorDelay: 0,
     autoPlayAgain: false,
     autoPlayAgainDelay: 5,
     ...overrides,
@@ -62,6 +63,26 @@ describe('honoring after the game', () => {
     t.phase('EndOfGame')
     await new Promise((r) => setTimeout(r, 10))
     expect(t.lcu.post).toHaveBeenCalledTimes(1)
+  })
+
+  it('waits the chosen delay once the ballot is there, then honors', async () => {
+    let release
+    const waits = []
+    const t = setup(
+      { autoHonor: true, autoHonorDelay: 3 },
+      {
+        wait: (ms) => {
+          waits.push(ms)
+          return ms === 3000 ? new Promise((r) => (release = r)) : Promise.resolve()
+        },
+      },
+    )
+    t.phase('PreEndOfGame')
+    await new Promise((r) => setTimeout(r, 10))
+    expect(waits).toEqual([3000])
+    expect(t.lcu.post).not.toHaveBeenCalled()
+    release()
+    await vi.waitFor(() => expect(t.lcu.post).toHaveBeenCalledTimes(1))
   })
 
   it('gives every vote the client has, each to a different teammate', async () => {

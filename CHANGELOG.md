@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-04
+
+### Added
+
+- A delay for honoring (Settings > Automation, under Honor a teammate): no delay, or 1 to 10 seconds
+  after the honor vote appears. Back to the lobby still waits for the honors.
+
 ## [0.18.2] - 2026-12-04
 
 ### Fixed

@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import {
   createMatchRosterService,
   gamePlayers,
+  keepKnownNames,
   parseGameTeams,
   parseLivePlayers,
 } from './match-roster-service.js'
@@ -420,5 +421,30 @@ describe('parseLivePlayers', () => {
     expect(got.map((p) => p.gameName)).toEqual(['A', 'D'])
     expect(parseLivePlayers(null)).toEqual([])
     expect(parseLivePlayers({})).toEqual([])
+  })
+})
+
+describe('keepKnownNames', () => {
+  const p = (team, championId, kind, name = null) => ({
+    team,
+    kind,
+    isMe: false,
+    championId,
+    position: null,
+    puuid: name && `id-${name}`,
+    gameName: name,
+    tagLine: name && 'EUW',
+  })
+  it('keeps a name the game gave when the finished game hides that player', () => {
+    const before = [p('theirs', 5, 'player', 'Foe'), p('theirs', 6, 'hidden')]
+    const after = [p('theirs', 5, 'hidden'), p('theirs', 6, 'hidden')]
+    const merged = keepKnownNames(before, after)
+    expect(merged[0]).toMatchObject({ kind: 'player', gameName: 'Foe', puuid: 'id-Foe' })
+    expect(merged[1]).toMatchObject({ kind: 'hidden', gameName: null })
+  })
+  it('does not guess when two players share a champion', () => {
+    const before = [p('theirs', 5, 'player', 'A'), p('theirs', 5, 'hidden')]
+    const after = [p('theirs', 5, 'hidden'), p('theirs', 5, 'hidden')]
+    expect(keepKnownNames(before, after).every((x) => x.kind === 'hidden')).toBe(true)
   })
 })

@@ -25,6 +25,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- The Current match page kept the other team's names only until the game ended: the finished
+  game's list replaced them with players the client hides. A player the game had named stays named
+  (when the champion tells them apart).
 - A settings switch that would not turn back during a Mayhem game: after each change the app resized
   the native title bar buttons of every window, including the augment overlay, which has none, so
   the save was reported as failed (and the switch stayed put) although the file was written. Only the

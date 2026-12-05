@@ -167,6 +167,30 @@ export function parseLivePlayers(raw) {
   return entries
 }
 
+/**
+ * The finished game's list, keeping the names the match already had. The client's end-of-game list
+ * leaves out players it hides, but the game itself may have named them (see `addNames`): such a
+ * player stays named when exactly one player of the same team on the old list has the same
+ * champion and a name. Anyone else stays as the client gives them.
+ *
+ * @param {RosterPlayer[]} previous
+ * @param {RosterPlayer[]} players
+ * @returns {RosterPlayer[]}
+ */
+export function keepKnownNames(previous, players) {
+  return players.map((p) => {
+    if (p.kind !== 'hidden' || p.championId === null) return p
+    const same = (/** @type {RosterPlayer} */ q) =>
+      q.team === p.team && q.championId === p.championId
+    const named = previous.filter((q) => same(q) && q.kind === 'player' && q.puuid)
+    const unnamed = players.filter((q) => same(q))
+    // Only when it is not a guess: one named player there, and one player with that champion here.
+    if (named.length !== 1 || unnamed.length !== 1 || previous.filter(same).length !== 1) return p
+    const { puuid, gameName, tagLine } = named[0]
+    return { ...p, kind: 'player', puuid, gameName, tagLine }
+  })
+}
+
 /** @param {ChampSelectPlayer} p @returns {RosterPlayer} */
 const fromChampSelect = (p) => ({
   team: p.team,
@@ -239,7 +263,7 @@ export function createMatchRosterService({
         : Number.isInteger(Number(summary.queueType)) && Number(summary.queueType) > 0
           ? Number(summary.queueType)
           : (MODE_QUEUE[summary.mode] ?? null)
-    set({ source: 'after', queueId, players: summary.players })
+    set({ source: 'after', queueId, players: keepKnownNames(state.players, summary.players) })
   }
 
   // The game: read the session once per time the client enters a game phase (a reconnect too).

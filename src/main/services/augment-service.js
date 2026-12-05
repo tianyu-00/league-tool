@@ -78,6 +78,7 @@ const sameOffer = (a, b) =>
  *   reader: Pick<NameReader, 'prepare' | 'read' | 'close'>,
  *   paused?: () => boolean,
  *   intervalMs?: number,
+ *   fastIntervalMs?: number,
  *   measureName?: (bitmap: import('@shared/vision/geometry.js').Bitmap, region: import('@shared/vision/geometry.js').Region) => number,
  *   log?: (message: string) => void,
  *   debug?: (message: string, data?: unknown) => void,
@@ -92,6 +93,7 @@ export function createAugmentService({
   reader,
   paused = () => false,
   intervalMs = 1000,
+  fastIntervalMs = 300,
   measureName = textWidth,
   log = (message) => console.warn(message),
   debug = () => {},
@@ -119,7 +121,7 @@ export function createAugmentService({
     emitter.emit('change', state)
   }
 
-  /** @type {ReturnType<typeof setInterval> | null} */
+  /** @type {ReturnType<typeof setTimeout> | null} */
   let timer = null
   // Bumped whenever watching starts or stops, so a picture that finishes late is dropped.
   let run = 0
@@ -293,14 +295,29 @@ export function createAugmentService({
     }
   }
 
+  // Looks again soon while cards are on screen, so a reroll shows and a pick clears quickly; at a
+  // relaxed pace otherwise.
+  function schedule() {
+    const cardsShown = state.offer !== null || lastFullCards > 0
+    timer = setTimeout(
+      async () => {
+        await tick()
+        if (timer) schedule()
+      },
+      cardsShown ? fastIntervalMs : intervalMs,
+    )
+    timer.unref?.()
+  }
+
   function stopWatching() {
     run++
-    if (timer) clearInterval(timer)
+    if (timer) clearTimeout(timer)
     timer = null
     readSignature = null
     readsLeft = 0
     emptyPictures = 0
     quietProbes = 0
+    lastFullCards = -1
     captureFailing = false
     reader.close().catch(() => {})
   }
@@ -332,8 +349,7 @@ export function createAugmentService({
     if (mine !== run) return
     if (problem) return set({ status: 'unavailable', reason: problem, offer: null })
     set({ status: 'watching', reason: null })
-    timer = setInterval(tick, intervalMs)
-    timer.unref?.()
+    schedule()
   }
 
   clientState.onChange(() => void evaluate())
@@ -351,7 +367,7 @@ export function createAugmentService({
       emitter.on('change', listener)
       return () => emitter.off('change', listener)
     },
-    /** Take one picture now (the timer does this once a second); for tests. */
+    /** Take one picture now (the timer does this every second, faster while cards are shown); for tests. */
     tick,
     stop: stopWatching,
   }

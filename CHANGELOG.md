@@ -21,6 +21,8 @@ All notable changes to this project are documented here. The format follows
   and none at all while the window is being dragged or resized.
 - The augment overlay showing nothing when the app was started or restarted during a game: it only
   learned your champion in champion select. It now also asks the game who plays which champion.
+- The augment overlay now looks again every 0.3 seconds while cards are on screen (it was every
+  second), so a reroll shows sooner and the overlay hides sooner after a pick.
 - Debug mode records what the augment overlay sees and why it shows or not.
 
 ## [0.29.0] - 2026-12-05

@@ -19,6 +19,8 @@ function setup({
   locale = 'zh_CN',
   screen = () => frame({ cards: 3, seed: 1 }),
   paused = () => false,
+  intervalMs = 1e9, // the test takes the pictures itself
+  fastIntervalMs = 1e9,
   texts = [['拯救', '弹球', '高压锅']],
 } = {}) {
   let current = { phase }
@@ -57,7 +59,8 @@ function setup({
     paused,
     reader,
     measureName: () => measure(),
-    intervalMs: 1e9, // the test takes the pictures itself
+    intervalMs,
+    fastIntervalMs,
     log: vi.fn(),
   })
   return {
@@ -321,6 +324,17 @@ describe('reading the offer', () => {
     moving = false
     await t.service.tick()
     expect(t.capture).toHaveBeenCalled()
+  })
+
+  it('looks again sooner while cards are on screen than while there are none', async () => {
+    const cards = setup({ intervalMs: 300, fastIntervalMs: 10 })
+    const none = setup({ screen: () => frame({ cards: 0 }), intervalMs: 300, fastIntervalMs: 10 })
+    await cards.status('watching')
+    await none.status('watching')
+    await new Promise((r) => setTimeout(r, 500))
+    cards.service.stop()
+    none.service.stop()
+    expect(cards.capture.mock.calls.length).toBeGreaterThan(none.capture.mock.calls.length * 2)
   })
 
   it('reports a window it cannot capture, and carries on when it can again', async () => {

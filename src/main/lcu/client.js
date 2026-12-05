@@ -36,9 +36,13 @@ const lcuAgent = new https.Agent({ rejectUnauthorized: false, keepAlive: true })
  * REST client for the LCU. Credentials are swapped in and out by the connection manager; with
  * none set, every request fails with NOT_CONNECTED.
  *
- * @param {{ timeoutMs?: number }} [options]
+ * @param {{
+ *   timeoutMs?: number,
+ *   onTraffic?: (traffic: LcuTraffic) => void,
+ * }} [options]  onTraffic: told about every request once it is over (the debug log). It gets the
+ *   body sent and the body received; it must never throw into the request (errors are dropped).
  */
-export function createLcuClient({ timeoutMs = 10_000 } = {}) {
+export function createLcuClient({ timeoutMs = 10_000, onTraffic } = {}) {
   /** @type {LcuCredentials | null} */
   let credentials = null
 
@@ -50,7 +54,7 @@ export function createLcuClient({ timeoutMs = 10_000 } = {}) {
    * @returns {Promise<any>} Parsed JSON (null for an empty body), or with `raw`
    *   `{ data: Buffer, contentType: string | null }`.
    */
-  function request(method, path, body, { raw = false } = {}) {
+  function send(method, path, body, { raw = false } = {}, meta = {}) {
     const creds = credentials
     if (!creds) {
       return Promise.reject(new LcuError('LCU not connected', { code: 'NOT_CONNECTED', path }))
@@ -86,6 +90,7 @@ export function createLcuClient({ timeoutMs = 10_000 } = {}) {
         res.on('end', () => {
           const bytes = Buffer.concat(chunks)
           const status = res.statusCode ?? 0
+          meta.status = status
           if (raw) {
             if (status < 200 || status >= 300) {
               const message = `LCU ${method} ${path} failed with ${status}`
@@ -132,6 +137,54 @@ export function createLcuClient({ timeoutMs = 10_000 } = {}) {
     })
   }
 
+  /**
+   * One request. When a traffic hook is set, it hears the outcome: method, path, status, how long
+   * it took, what was sent and what came back (or the error).
+   *
+   * @param {string} method
+   * @param {string} path
+   * @param {unknown} [body]
+   * @param {{ raw?: boolean }} [options]
+   * @returns {Promise<any>}
+   */
+  function request(method, path, body, options) {
+    if (!onTraffic) return send(method, path, body, options)
+    const started = Date.now()
+    /** @type {{ status?: number }} */
+    const meta = {}
+    /** @param {Partial<LcuTraffic>} outcome */
+    const report = (outcome) => {
+      try {
+        onTraffic({
+          method,
+          path,
+          ms: Date.now() - started,
+          request: body,
+          raw: options?.raw === true,
+          ...meta,
+          ...outcome,
+        })
+      } catch {
+        // the log must never break a request
+      }
+    }
+    return send(method, path, body, options, meta).then(
+      (data) => {
+        // An image or other file: its size, not its bytes.
+        report({
+          response: options?.raw
+            ? { bytes: data.data.length, contentType: data.contentType }
+            : data,
+        })
+        return data
+      },
+      (error) => {
+        report({ status: error?.status ?? meta.status, error: error?.message ?? String(error) })
+        throw error
+      },
+    )
+  }
+
   return {
     /** @param {LcuCredentials | null} next */
     setCredentials(next) {
@@ -156,5 +209,17 @@ export function createLcuClient({ timeoutMs = 10_000 } = {}) {
     delete: (path) => request('DELETE', path),
   }
 }
+
+/**
+ * @typedef {Object} LcuTraffic
+ * @property {string} method
+ * @property {string} path
+ * @property {number} ms
+ * @property {boolean} raw  A file (an image): the answer is its size, and the log skips these.
+ * @property {number} [status]  The HTTP status, when there was an answer.
+ * @property {unknown} [request]  The body that was sent.
+ * @property {unknown} [response]  The body that came back (a file: its size).
+ * @property {string} [error]  Why it failed.
+ */
 
 /** @typedef {ReturnType<typeof createLcuClient>} LcuClient */

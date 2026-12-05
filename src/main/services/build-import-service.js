@@ -82,6 +82,7 @@ export function placeSpells([a, b], current, flashKey = 'keep') {
  *   itemSets?: Pick<import('./item-set-service.js').ItemSetService, 'importItemSet'>,
  *   runes?: Pick<RuneService, 'importRunes'>,
  *   log?: (message: string) => void,
+ *   debug?: (message: string, data?: unknown) => void,
  * }} deps
  */
 export function createBuildImportService({
@@ -93,6 +94,7 @@ export function createBuildImportService({
   itemSets,
   runes,
   log = (message) => console.warn(message),
+  debug = () => {},
 }) {
   const note = createChatNote({ lcu, settings })
 
@@ -207,6 +209,13 @@ export function createBuildImportService({
     if (state.phase && CLOSED_PHASES.has(state.phase)) return
     const { mayhemAutoSpells, mayhemAutoItems, autoRunes } = settings.get()
     if (!mayhemAutoSpells && !mayhemAutoItems && !autoRunes) return
+    debug('Champion select: checking the automatic imports', {
+      championId: state.championId,
+      queueId: state.queueId,
+      spells: mayhemAutoSpells,
+      itemSet: mayhemAutoItems,
+      runes: autoRunes,
+    })
     const championId = state.championId
     let target
     try {
@@ -218,6 +227,17 @@ export function createBuildImportService({
     // The champion select may have moved on while the role was looked up.
     if (!target || champSelect.get().championId !== championId) return
     const key = `${championId}|${target.position ?? ''}`
+    debug('Champion select: the target', {
+      key,
+      mode: target.mode.gameMode,
+      data: target.mode.opgg,
+      position: target.position,
+      alreadyDone: {
+        spells: handledSpells === key,
+        itemSet: handledItems === key,
+        runes: handledRunes === key,
+      },
+    })
     // What each started import comes to, for the one line that says what was set up.
     /** @type {Promise<'spells' | 'runes' | 'items' | null>[]} */
     const started = []
@@ -263,6 +283,7 @@ export function createBuildImportService({
     }
     // One line in the chat for everything this pick set up (none if nothing worked).
     const done = (await Promise.all(started)).filter((part) => part !== null)
+    debug('Champion select: imports finished', { started: started.length, done })
     if (done.length > 0) await note(setupLine(done, await championName(championId)))
   }
   champSelect.onChange((state) => void maybeAuto(state))

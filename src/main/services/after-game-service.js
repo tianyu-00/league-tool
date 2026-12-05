@@ -28,6 +28,7 @@ const BACK_PHASES = new Set(['PreEndOfGame', 'EndOfGame'])
  *   wait?: (ms: number) => Promise<void>,
  *   random?: () => number,
  *   log?: (message: string) => void,
+ *   debug?: (message: string, data?: unknown) => void,
  * }} deps
  */
 export function createAfterGameService({
@@ -37,6 +38,7 @@ export function createAfterGameService({
   wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
   random = Math.random,
   log = (message) => console.warn(message),
+  debug = () => {},
 }) {
   const phase = () => clientState.get().phase
 
@@ -74,6 +76,7 @@ export function createAfterGameService({
   async function honor() {
     if (voting) return
     voting = true
+    debug('Honor: looking for the ballot', { phase: phase() })
     try {
       let waited = false
       for (let poll = 0; poll < MAX_POLLS && wantsVote(); poll++) {
@@ -92,6 +95,13 @@ export function createAfterGameService({
             }
             // Every vote the client gave, each to a different teammate.
             const chosen = candidates(ballot).slice(0, Math.max(0, votes - given))
+            debug('Honor: the ballot is open', {
+              votes,
+              alreadyGiven: given,
+              teammates: ballot.eligibleAllies.length,
+              chosen: chosen.map((ally) => ally.puuid),
+              honorType: settings.get().autoHonorType,
+            })
             for (const ally of chosen) {
               await lcu.post(HONOR_URI, {
                 recipientPuuid: ally.puuid,
@@ -99,6 +109,7 @@ export function createAfterGameService({
               })
             }
             voted = true
+            debug('Honor: done')
             return
           }
         } catch (error) {
@@ -123,9 +134,16 @@ export function createAfterGameService({
       // A moment to look at the result first (and for the post-game summary to load).
       await wait(settings.get().autoPlayAgainDelay * 1000)
       // The honor vote comes first: wait while it is still being given (at most the vote's time).
+      if (voting) debug('Back to the lobby: waiting for the honor vote first')
       while (voting) await wait(POLL_MS)
-      if (!settings.get().autoPlayAgain || !BACK_PHASES.has(phase() ?? '')) return
+      if (!settings.get().autoPlayAgain || !BACK_PHASES.has(phase() ?? '')) {
+        debug('Back to the lobby: not going back (turned off, or the screen changed)', {
+          phase: phase(),
+        })
+        return
+      }
       returned = true
+      debug('Back to the lobby: going back', { phase: phase() })
       await lcu.post(PLAY_AGAIN_URI)
     } catch (error) {
       log(`Could not go back to the lobby: ${/** @type {Error} */ (error)?.message ?? error}`)

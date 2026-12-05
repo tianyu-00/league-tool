@@ -38,6 +38,7 @@ src/main/            Electron main process
   vision/            reading the augment choice off the League window: capture, OCR, matching
   overlay/           the in-game overlay window (transparent, click-through, always on top)
   services/          service layer combining LCU + SGP; the only API IPC handlers use
+  debug/             debug log (opt-in): logger, redaction of credentials, traced fetch (docs/debug-log.md)
   update/            update check: latest GitHub release, version compare (see docs/releases.md)
   settings/          settings file: zod schema, defaults, validated updates, atomic writes
 src/preload/         contextBridge API exposed as `window.api`
@@ -64,6 +65,9 @@ Path aliases: `@shared` -> `src/shared` (all targets), `@` -> `src/renderer/src`
   of the display the game is on (only the card areas are read; never stored or sent) and a
   separate overlay window are fine. No augment win rates (tiers, scores
   and pick rates only).
+- The debug log (`src/main/debug`) records only while debug mode is on, and never a credential:
+  anything it keeps goes through `redact.js` (keys, token-looking strings, credential addresses),
+  with a test for each new case. Services explain decisions with an injected `debug(message, data)`.
 - Third-party stats (OP.GG, arammayhem.com) live in `src/main/stats` and follow the SGP rules: zod
   at the boundary, normalised shapes, cache and rate limiter, graceful failure; credit the source
   in the README (not in the UI).

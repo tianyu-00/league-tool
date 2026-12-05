@@ -44,6 +44,7 @@ function describe(error) {
  *   schedule?: (fn: () => void, ms: number) => unknown,
  *   startDelayMs?: number,
  *   log?: (message: string) => void,
+ *   debug?: (message: string, data?: unknown) => void,
  * }} deps
  */
 export function createUpdateService({
@@ -54,6 +55,7 @@ export function createUpdateService({
   schedule = setTimeout,
   startDelayMs = 5000,
   log = (message) => console.warn(message),
+  debug = () => {},
 }) {
   const emitter = new EventEmitter()
   /** @type {UpdateState} */
@@ -77,8 +79,10 @@ export function createUpdateService({
 
   async function run() {
     set({ status: 'checking', error: null })
+    debug('Update check: asking GitHub for the latest release', { running: currentVersion })
     try {
       const found = await client.latest()
+      debug('Update check: GitHub answered', found)
       if (found.kind === 'none') {
         set({ status: 'ready', latest: null, available: false, none: true, checkedAt: now() })
       } else {

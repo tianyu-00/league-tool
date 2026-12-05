@@ -56,6 +56,7 @@ Work top to bottom. Details for the active item live in PLAN.md.
 - [x] Rewards page (rewards, missions, event hub)
 - [x] Bench and champion pick panel for ARAM and ARAM: Mayhem
 - [x] Update check, and a release workflow (push `main` to `publish`)
+- [x] Debug mode and a Log page (what was sent and received, why an automation acted)
 - [x] Dodge button: tried and removed (the client does not allow leaving a matchmade ARAM: Mayhem
       champion select; what was found is in PLAN.md)
 
@@ -72,7 +73,6 @@ Work top to bottom. Details for the active item live in PLAN.md.
 ## Next
 
 - [ ] First test of Start the next match on a real queue
-- [ ] Log page: app events shown in the app and kept in a file, so an installed copy has them
 - [ ] Champion picker: tolerate typos
 - [ ] Post-game: both-teams damage and healing comparison
 - [ ] Augment overlay: offers of 1 or 2 cards, windowed games, an app started mid-game

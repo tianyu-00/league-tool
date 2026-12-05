@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { appendEntries } from './log.js'
 
 /** @typedef {'disconnected' | 'connecting' | 'connected'} ConnectionStatus */
 
@@ -14,6 +15,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
  * @property {boolean} mayhemChatNote
  * @property {boolean} postGameAutoOpen
  * @property {boolean} checkUpdatesOnStart
+ * @property {boolean} debugMode
  * @property {number} togetherThreshold
  * @property {boolean} autoAcceptMatch
  * @property {number} autoAcceptDelay
@@ -609,4 +611,42 @@ export function useUpdate() {
   }, [])
   const check = useCallback(() => window.api.checkForUpdates(), [])
   return { state, check }
+}
+
+/**
+ * The debug log's entries of this run (the last 3000), kept current as they arrive in batches, and a
+ * function that empties the list. Empty while debug mode is off.
+ */
+export function useDebugLog() {
+  const [entries, setEntries] = useState(/** @type {import('./log.js').LogEntry[]} */ ([]))
+  useEffect(() => {
+    let active = true
+    // Entries that arrive before the first read resolves are newer than it: the read goes first
+    // in the list, then they follow (an entry has a rising id, so a repeat is dropped).
+    const early = /** @type {import('./log.js').LogEntry[][]} */ ([])
+    let loaded = false
+    const offEntries = window.api.onLogEntries((batch) => {
+      if (!active) return
+      if (!loaded) early.push(batch)
+      else setEntries((current) => appendEntries(current, batch))
+    })
+    const offCleared = window.api.onLogCleared(() => {
+      early.length = 0
+      setEntries([])
+    })
+    window.api.getLogEntries().then((first) => {
+      if (!active) return
+      loaded = true
+      const lastId = first.at(-1)?.id ?? 0
+      const rest = early.flat().filter((entry) => entry.id > lastId)
+      setEntries(appendEntries(first, rest))
+    })
+    return () => {
+      active = false
+      offEntries()
+      offCleared()
+    }
+  }, [])
+  const clear = useCallback(() => window.api.clearLog(), [])
+  return { entries, clear }
 }

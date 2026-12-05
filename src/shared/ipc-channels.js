@@ -12,6 +12,16 @@ export const IPC = Object.freeze({
   SETTINGS_GET: 'settings:get',
   /** invoke(patch) -> { ok: true, settings } | { ok: false, issues: string[] } */
   SETTINGS_UPDATE: 'settings:update',
+  /** invoke -> LogEntry[]: the debug log's entries of this run (see debug/logger.js) */
+  LOG_ENTRIES: 'log:entries',
+  /** main -> renderer push: LogEntry[], new entries in batches */
+  LOG_PUSHED: 'log:pushed',
+  /** main -> renderer push: the list was cleared */
+  LOG_CLEARED: 'log:cleared',
+  /** invoke -> void: empty the list (the files are kept) */
+  LOG_CLEAR: 'log:clear',
+  /** invoke -> string: opens the folder with the log files; an error text, or '' */
+  LOG_OPEN_FOLDER: 'log:open-folder',
   /** invoke -> UpdateState: what the update check knows (see update-service.js) */
   UPDATE_STATE: 'update:state',
   /** main -> renderer push, same payload as UPDATE_STATE */

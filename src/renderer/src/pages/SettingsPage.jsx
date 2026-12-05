@@ -24,6 +24,7 @@ export default function SettingsPage({ settings, onSave }) {
   const [chatNote, setChatNote] = useState(settings.mayhemChatNote)
   const [autoOpen, setAutoOpen] = useState(settings.postGameAutoOpen)
   const [checkOnStart, setCheckOnStart] = useState(settings.checkUpdatesOnStart)
+  const [debugMode, setDebugMode] = useState(settings.debugMode)
   const [together, setTogether] = useState(settings.togetherThreshold)
   const [csOpen, setCsOpen] = useState(settings.champSelectAutoOpen)
   const [autoAccept, setAutoAccept] = useState(settings.autoAcceptMatch)
@@ -54,6 +55,7 @@ export default function SettingsPage({ settings, onSave }) {
     chatNote !== settings.mayhemChatNote ||
     autoOpen !== settings.postGameAutoOpen ||
     checkOnStart !== settings.checkUpdatesOnStart ||
+    debugMode !== settings.debugMode ||
     together !== settings.togetherThreshold ||
     csOpen !== settings.champSelectAutoOpen ||
     autoAccept !== settings.autoAcceptMatch ||
@@ -82,6 +84,7 @@ export default function SettingsPage({ settings, onSave }) {
       mayhemChatNote: chatNote,
       postGameAutoOpen: autoOpen,
       checkUpdatesOnStart: checkOnStart,
+      debugMode,
       togetherThreshold: together,
       champSelectAutoOpen: csOpen,
       autoAcceptMatch: autoAccept,
@@ -219,6 +222,23 @@ export default function SettingsPage({ settings, onSave }) {
                 className="size-4 accent-accent"
               />
               {checkOnStart ? 'On' : 'Off'}
+            </label>
+          </SettingRow>
+
+          <SettingRow
+            id="debug-mode"
+            title="Debug mode"
+            description="Records what the app sends to and gets from the League client and the servers, and why each automation acts, on the Log page and in a file. The log has names and ids; passwords and tokens are hidden. It stays on this computer. Nothing is recorded while this is off."
+          >
+            <label className="flex items-center gap-3 text-sm text-fg-muted sm:justify-end">
+              <input
+                id="debug-mode"
+                type="checkbox"
+                checked={debugMode}
+                onChange={(e) => setDebugMode(e.target.checked)}
+                className="size-4 accent-accent"
+              />
+              {debugMode ? 'On' : 'Off'}
             </label>
           </SettingRow>
         </SettingsGroup>

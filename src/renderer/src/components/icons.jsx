@@ -103,6 +103,18 @@ export function PostGameIcon(props) {
   )
 }
 
+export function LogIcon(props) {
+  return (
+    <Icon {...props}>
+      <path d="M6 3h9l4 4v14H6z" />
+      <path d="M15 3v4h4" />
+      <path d="M9 12h7" />
+      <path d="M9 15.5h7" />
+      <path d="M9 19h4" />
+    </Icon>
+  )
+}
+
 export function RewardsIcon(props) {
   return (
     <Icon {...props}>

@@ -8,6 +8,34 @@ import { IPC } from '@shared/ipc-channels.js'
 const api = {
   getAppInfo: () => ipcRenderer.invoke(IPC.APP_GET_INFO),
 
+  /** The debug log's entries of this run, oldest first. @returns {Promise<any[]>} */
+  getLogEntries: () => ipcRenderer.invoke(IPC.LOG_ENTRIES),
+
+  /**
+   * New debug log entries, in batches.
+   *
+   * @param {(entries: any[]) => void} callback
+   * @returns {() => void} unsubscribe
+   */
+  onLogEntries(callback) {
+    const listener = (_event, entries) => callback(entries)
+    ipcRenderer.on(IPC.LOG_PUSHED, listener)
+    return () => ipcRenderer.removeListener(IPC.LOG_PUSHED, listener)
+  },
+
+  /** @param {() => void} callback @returns {() => void} unsubscribe */
+  onLogCleared(callback) {
+    const listener = () => callback()
+    ipcRenderer.on(IPC.LOG_CLEARED, listener)
+    return () => ipcRenderer.removeListener(IPC.LOG_CLEARED, listener)
+  },
+
+  /** Empties the Log page's list (the files are kept). */
+  clearLog: () => ipcRenderer.invoke(IPC.LOG_CLEAR),
+
+  /** Opens the folder with the debug log files. @returns {Promise<string>} an error text, or '' */
+  openLogFolder: () => ipcRenderer.invoke(IPC.LOG_OPEN_FOLDER),
+
   /**
    * What the update check knows: `{ status, current, latest, available, none, checkedAt, error }`.
    *

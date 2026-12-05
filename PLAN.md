@@ -161,6 +161,25 @@ a notice and a link). `docs/releases.md` has what the app asks and how to publis
   was made by hand. The builds are unsigned (Windows SmartScreen warns) and use the default
   Electron icon.
 
+## Debug mode and the Log page (2026-12-05, at the owner's request)
+
+Debug mode records what the app sends and receives and why the automations act, to a Log page and a
+file (`docs/debug-log.md`). Decided with the owner: nothing is recorded unless debug mode is on;
+when on, the League client's requests and events with their bodies and payloads, the automations'
+reasoning, the page's calls and the remote requests ("what was sent, what was received").
+
+- [done] `debug/` (logger with a memory list and a rotating file, redaction, a traced `fetch`),
+  hooks in the League client, its event stream, the remote clients, the IPC and the automations;
+  `LogPage`, a Debug marker in the title bar, the setting.
+- Seen live (the League client running): off records nothing and creates no folder; on records
+  League client requests, GitHub, the page's calls and the automations; the lockfile password and
+  every JWT-looking string were absent from memory and the file. The first live run found the
+  client's session-token event carrying the token as a bare string, which key-based hiding missed;
+  it is now hidden by pattern and by address (tests). That event was not seen again in the later
+  runs, so the live check of that exact fix is not done.
+- Not seen: a whole champion select and game recorded, and how the file behaves at its 5 MB rotation
+  in real use (the rotation is tested).
+
 ## Dodge: tried and removed (2026-12-05)
 
 A Dodge button on the Current match page was built, tested live and then removed (the repo is back
@@ -188,11 +207,6 @@ Open items carried over:
 - The Home page is the former Match history page (renamed 0.12.10). The M5 "Profile and stats views"
   item is covered by it: anything more about a player is added to Home when it is wanted, not as a
   new page.
-- A Log page (the owner wants a dedicated page for it): app events shown in the app, and a log
-  file so an installed copy keeps them. First events to record: the after-game phases the client
-  goes through, the fallback to the match history record being used (and for which game), and
-  which source a post-game summary came from. Today only "no end-of-game numbers" is logged, to
-  the console.
 - Packaging: `asarUnpack` for the text recogniser is set, but the installed app was never run to
   check it reads augments (the installer is built by the release workflow).
 - Missions in the Rewards page were never claimable to test; the Event hub's own claim call never ran

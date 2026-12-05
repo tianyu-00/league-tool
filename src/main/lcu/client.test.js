@@ -53,6 +53,38 @@ describe('LCU client', () => {
     await expect(client.delete('/empty')).resolves.toBeNull()
   })
 
+  it('tells the traffic hook what was sent and what came back, and never the password', async () => {
+    const heard = []
+    const client = connectedClient({ onTraffic: (t) => heard.push(t) })
+    await client.post('/echo', { a: 1 })
+    await client.get('/missing').catch(() => {})
+    await client.get('/json')
+    expect(heard).toHaveLength(3)
+    expect(heard[0]).toMatchObject({
+      method: 'POST',
+      path: '/echo',
+      status: 200,
+      request: { a: 1 },
+      response: { a: 1 },
+    })
+    expect(heard[0].ms).toBeGreaterThanOrEqual(0)
+    // a refusal: the status and the client's own words
+    expect(heard[1]).toMatchObject({ method: 'GET', path: '/missing', status: 404 })
+    expect(heard[1].error).toContain('Not found')
+    expect(heard[2].response).toEqual({ phase: 'Lobby' })
+    expect(JSON.stringify(heard)).not.toContain('secret') // the lockfile password
+  })
+
+  it('is not disturbed by a traffic hook that throws', async () => {
+    const client = connectedClient({
+      onTraffic: () => {
+        throw new Error('the log is broken')
+      },
+    })
+    await expect(client.get('/json')).resolves.toEqual({ phase: 'Lobby' })
+    await expect(client.get('/missing')).rejects.toMatchObject({ code: 'HTTP', status: 404 })
+  })
+
   it('fails with NOT_CONNECTED when no credentials are set', async () => {
     await expect(createLcuClient().get('/json')).rejects.toMatchObject({ code: 'NOT_CONNECTED' })
   })

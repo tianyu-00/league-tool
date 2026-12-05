@@ -1,6 +1,7 @@
 import {
   ChampSelectIcon,
   HomeIcon,
+  LogIcon,
   MayhemIcon,
   PostGameIcon,
   RewardsIcon,
@@ -13,6 +14,7 @@ export const PAGES = [
   { id: 'match', label: 'Current match', Icon: ChampSelectIcon },
   { id: 'postgame', label: 'Post-game', Icon: PostGameIcon },
   { id: 'rewards', label: 'Rewards', Icon: RewardsIcon },
+  { id: 'log', label: 'Log', Icon: LogIcon },
   { id: 'settings', label: 'Settings', Icon: SettingsIcon },
 ]
 

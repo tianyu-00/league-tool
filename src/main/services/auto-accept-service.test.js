@@ -13,6 +13,7 @@ function setup({ on = true, phase = 'Lobby', delay = 0, wait = async () => {} } 
   const clientListeners = []
   const settingsListeners = []
   let reply = async () => OPEN
+  const notes = []
   const lcu = {
     get: vi.fn(async () => reply()),
     post: vi.fn(async () => ({})),
@@ -26,9 +27,11 @@ function setup({ on = true, phase = 'Lobby', delay = 0, wait = async () => {} } 
     },
     wait,
     log: vi.fn(),
+    debug: (message) => notes.push(message),
   })
   return {
     lcu,
+    notes,
     reply: (fn) => (reply = fn),
     phase(next) {
       current = { phase: next }
@@ -40,6 +43,20 @@ function setup({ on = true, phase = 'Lobby', delay = 0, wait = async () => {} } 
     },
   }
 }
+
+describe('the auto accept, for the debug log', () => {
+  it('says why it did or did not act', async () => {
+    const off = setup({ on: false })
+    off.phase('ReadyCheck')
+    off.phase('ReadyCheck') // the same ready check: said once
+    expect(off.notes).toEqual(['Ready check seen, but "Accept the match" is off: not accepting'])
+
+    const on = setup({ delay: 2 })
+    on.phase('ReadyCheck')
+    await vi.waitFor(() => expect(on.lcu.post).toHaveBeenCalledTimes(1))
+    expect(on.notes).toEqual(['Ready check: will accept', 'Ready check: accepted the match'])
+  })
+})
 
 describe('the auto accept', () => {
   it('waits the chosen delay before accepting', async () => {

@@ -19,6 +19,7 @@ const MAX_POLLS = 60
  *   settings: Pick<SettingsService, 'get' | 'onChange'>,
  *   wait?: (ms: number) => Promise<void>,
  *   log?: (message: string) => void,
+ *   debug?: (message: string, data?: unknown) => void,
  * }} deps
  */
 export function createAutoAcceptService({
@@ -27,11 +28,14 @@ export function createAutoAcceptService({
   settings,
   wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
   log = (message) => console.warn(message),
+  debug = () => {},
 }) {
   // One loop per ready check: the phase `ReadyCheck` lasts as long as the check does.
   let running = false
   // The check already answered, so a change of setting or state does not answer it twice.
   let answered = false
+  // The setting being off was already noted for this ready check.
+  let notedOff = false
 
   const active = () =>
     settings.get().autoAcceptMatch && clientState.get().phase === 'ReadyCheck' && !answered
@@ -42,6 +46,7 @@ export function createAutoAcceptService({
     try {
       // The player may want a moment before the match is accepted (they can answer it themselves).
       const delay = settings.get().autoAcceptDelay
+      debug('Ready check: will accept', { delaySeconds: delay })
       if (delay > 0) await wait(delay * 1000)
       for (let poll = 0; poll < MAX_POLLS && active(); poll++) {
         try {
@@ -49,11 +54,13 @@ export function createAutoAcceptService({
           // Only a check that is open and that the player has not answered themselves.
           if (check?.state === 'InProgress' && check?.playerResponse === 'None') {
             await lcu.post(ACCEPT_URI)
+            debug('Ready check: accepted the match', { check })
             answered = true
             return
           }
           // They answered it (or it ended): nothing more to do for this check.
           if (check?.playerResponse && check.playerResponse !== 'None') {
+            debug('Ready check: already answered, nothing to do', { check })
             answered = true
             return
           }
@@ -71,7 +78,13 @@ export function createAutoAcceptService({
   }
 
   function evaluate() {
-    if (clientState.get().phase !== 'ReadyCheck') answered = false
+    if (clientState.get().phase !== 'ReadyCheck') {
+      answered = false
+      notedOff = false
+    } else if (!settings.get().autoAcceptMatch && !notedOff) {
+      notedOff = true
+      debug('Ready check seen, but "Accept the match" is off: not accepting')
+    }
     if (active()) void accept()
   }
   clientState.onChange(evaluate)

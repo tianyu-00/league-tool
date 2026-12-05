@@ -25,6 +25,7 @@ function setup(overrides = {}, { phase = 'Lobby', wait = async () => {} } = {}) 
   const clientListeners = []
   const settingsListeners = []
   let ballot = async () => BALLOT
+  const notes = []
   const lcu = {
     get: vi.fn(async () => ballot()),
     post: vi.fn(async () => ({})),
@@ -36,9 +37,11 @@ function setup(overrides = {}, { phase = 'Lobby', wait = async () => {} } = {}) 
     wait,
     random: () => 0.99, // keeps the order of the list
     log: vi.fn(),
+    debug: (message, data) => notes.push([message, data]),
   })
   return {
     lcu,
+    notes,
     ballot: (fn) => (ballot = fn),
     phase(next) {
       current = { phase: next }
@@ -50,6 +53,32 @@ function setup(overrides = {}, { phase = 'Lobby', wait = async () => {} } = {}) 
     },
   }
 }
+
+describe('the after-game steps, for the debug log', () => {
+  it('records the ballot it saw and who it chose', async () => {
+    const t = setup({ autoHonor: true })
+    t.phase('PreEndOfGame')
+    await vi.waitFor(() => expect(t.lcu.post).toHaveBeenCalledTimes(1))
+    const open = t.notes.find(([message]) => message === 'Honor: the ballot is open')
+    expect(open[1]).toMatchObject({ votes: 1, alreadyGiven: 0, teammates: 3, chosen: ['ally-a'] })
+    expect(t.notes.map(([message]) => message)).toEqual([
+      'Honor: looking for the ballot',
+      'Honor: the ballot is open',
+      'Honor: done',
+    ])
+  })
+
+  it('says why it did not go back to the lobby', async () => {
+    const t = setup({ autoPlayAgain: true, autoPlayAgainDelay: 0 })
+    t.phase('EndOfGame')
+    t.set({ autoPlayAgain: false }) // turned off during the wait
+    await new Promise((r) => setTimeout(r, 10))
+    expect(
+      t.notes.some(([message]) => message.startsWith('Back to the lobby: not going back')),
+    ).toBe(true)
+    expect(t.lcu.post).not.toHaveBeenCalled()
+  })
+})
 
 describe('honoring after the game', () => {
   it('honors one teammate who is a person, once, with the chosen honor', async () => {

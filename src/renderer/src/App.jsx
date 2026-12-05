@@ -9,6 +9,7 @@ import { AUTOMATIONS } from '@/lib/automations.js'
 import { gameStarted } from '@/lib/gameflow.js'
 import { SELF, initialTabs, tabsReducer } from '@/lib/tabs.js'
 import CurrentMatchPage from '@/pages/CurrentMatchPage.jsx'
+import LogPage from '@/pages/LogPage.jsx'
 import MatchHistoryPage from '@/pages/MatchHistoryPage.jsx'
 import MayhemPage from '@/pages/MayhemPage.jsx'
 import PostGamePage from '@/pages/PostGamePage.jsx'
@@ -16,7 +17,8 @@ import RewardsPage from '@/pages/RewardsPage.jsx'
 import SettingsPage from '@/pages/SettingsPage.jsx'
 
 /** @param {Record<string, any>} settings */
-const automationKey = (settings) => AUTOMATIONS.map((a) => (settings[a.key] ? 1 : 0)).join('')
+const automationKey = (settings) =>
+  AUTOMATIONS.map((a) => (settings[a.key] ? 1 : 0)).join('') + (settings.debugMode ? 'd' : '')
 
 export default function App() {
   const [page, setPage] = useState('history')
@@ -146,11 +148,25 @@ export default function App() {
         }}
         onCloseTab={(id) => dispatch({ type: 'close', id })}
         actions={
-          <AutomationMenu
-            settings={settings}
-            onChange={update}
-            onOpenSettings={() => navigate('settings')}
-          />
+          <>
+            {/* While debug mode records, it says so wherever you are. */}
+            {settings.debugMode && (
+              <button
+                type="button"
+                onClick={() => navigate('log')}
+                title="Debug mode is recording. Open the log."
+                className="no-drag flex h-7 shrink-0 items-center gap-1.5 rounded-md border border-warn/50 px-2 text-xs font-medium text-warn hover:bg-warn/10 focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+              >
+                <span className="size-1.5 animate-pulse rounded-full bg-warn" aria-hidden="true" />
+                Debug
+              </button>
+            )}
+            <AutomationMenu
+              settings={settings}
+              onChange={update}
+              onOpenSettings={() => navigate('settings')}
+            />
+          </>
         }
       />
       <div className="flex min-h-0 flex-1">
@@ -202,6 +218,12 @@ export default function App() {
             )}
             {page === 'postgame' && <PostGamePage />}
             {page === 'rewards' && <RewardsPage />}
+            {page === 'log' && (
+              <LogPage
+                debugMode={settings.debugMode}
+                onDebugMode={(on) => update({ debugMode: on })}
+              />
+            )}
             {/* Keyed by the automations, so the page shows a switch that was turned in the title bar
                 (turning one there drops edits not saved yet here). */}
             {page === 'settings' && (

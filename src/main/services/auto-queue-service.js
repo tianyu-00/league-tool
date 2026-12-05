@@ -19,6 +19,7 @@ const AFTER_GAME = new Set(['WaitingForStats', 'PreEndOfGame', 'EndOfGame'])
  *   settings: Pick<SettingsService, 'get' | 'onChange'>,
  *   wait?: (ms: number) => Promise<void>,
  *   log?: (message: string) => void,
+ *   debug?: (message: string, data?: unknown) => void,
  * }} deps
  */
 export function createAutoQueueService({
@@ -27,6 +28,7 @@ export function createAutoQueueService({
   settings,
   wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
   log = (message) => console.warn(message),
+  debug = () => {},
 }) {
   const phase = () => clientState.get().phase
   // The phase before the current one, to tell a lobby after a game from any other lobby.
@@ -39,19 +41,34 @@ export function createAutoQueueService({
     if (starting) return
     starting = true
     try {
+      debug('Start the next match: back in the lobby after a game, waiting', {
+        delaySeconds: settings.get().autoStartDelay,
+      })
       await wait(settings.get().autoStartDelay * 1000)
-      if (!settings.get().autoStartMatch || !armed || phase() !== 'Lobby') return
+      if (!settings.get().autoStartMatch || !armed || phase() !== 'Lobby') {
+        debug('Start the next match: not starting (turned off, or left the lobby)', {
+          phase: phase(),
+        })
+        return
+      }
       const lobby = await lcu.get(LOBBY_URI)
       // Only a member the client lets start (the leader), and only when the client allows the
       // lobby to start (a queue is chosen, no restriction such as a queue penalty).
       const member = lobby?.localMember
       const mayStart = member?.allowedStartActivity ?? member?.isLeader
+      debug('Start the next match: the lobby', {
+        canStartActivity: lobby?.canStartActivity,
+        mayStart,
+        queueId: lobby?.gameConfig?.queueId,
+        restrictions: lobby?.restrictions,
+      })
       if (!mayStart || lobby?.canStartActivity !== true) {
         armed = false
         log('Not starting the match: the lobby cannot start a queue right now.')
         return
       }
       armed = false
+      debug('Start the next match: starting the queue')
       await lcu.post(SEARCH_URI)
     } catch (error) {
       armed = false

@@ -6,6 +6,24 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.29.0] - 2026-12-05
+
+### Added
+
+- Debug mode (Settings > General, or the switch on the Log page) and a Log page. While it is on, the
+  app records what it sends to and receives from the League client (every request with its body and
+  answer, and every event the client pushes), the calls to GitHub, OP.GG and Riot's servers, what
+  the page asked the app for, and why each automation did or did not act (accepting the match, the
+  honor vote, going back to the lobby, starting the queue, the champion select imports, the update
+  check). The Log page shows it as it happens, with filters by source and level, a search, Pause,
+  Copy, Clear and Open folder; a "Debug" marker shows in the title bar while it records. The
+  entries are also written to `%APPDATA%\League Tool\logs\debug.log` (rotating, 5 files of 5 MB).
+  Off by default, and while it is off nothing is recorded or written.
+- Credentials are hidden before anything is kept: values under keys like token, password and jwt,
+  strings that look like a token (a JWT, `Bearer ...`) wherever they are, and the data of addresses
+  that serve credentials. The log does hold names and ids. What it records and what it hides:
+  `docs/debug-log.md`.
+
 ## [0.28.2] - 2026-12-05
 
 ### Changed

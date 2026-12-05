@@ -8,9 +8,6 @@ import { IPC } from '@shared/ipc-channels.js'
 const api = {
   getAppInfo: () => ipcRenderer.invoke(IPC.APP_GET_INFO),
 
-  /** Brings the app window in front of other windows (used when a page opens by itself). */
-  bringToFront: () => ipcRenderer.invoke(IPC.APP_BRING_TO_FRONT),
-
   /** @returns {Promise<{ status: string, summoner: object | null, phase: string | null }>} */
   getClientState: () => ipcRenderer.invoke(IPC.CLIENT_STATE),
 

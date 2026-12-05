@@ -66,16 +66,11 @@ export default function App() {
     wasInChampSelect.current = champSelect.active
   }, [champSelect.active, settings?.champSelectAutoOpen])
 
-  // When the match itself starts, the page comes up and the window is brought in front of the
-  // League client and the game.
+  // When the match itself starts, the Current match page comes up.
   const lastPhase = useRef(/** @type {string | null} */ (null))
   useEffect(() => {
     if (gameStarted(lastPhase.current, phase) && settings?.champSelectAutoOpen !== false) {
       setPage('match')
-      console.info(
-        '[auto-open] the match started: opening Current match and bringing the window forward',
-      )
-      void window.api.bringToFront()
     }
     lastPhase.current = phase
   }, [phase, settings?.champSelectAutoOpen])
@@ -91,8 +86,6 @@ export default function App() {
       settings?.postGameAutoOpen !== false
     ) {
       setPage('postgame')
-      console.info('[auto-open] the game ended: opening Post-game and bringing the window forward')
-      void window.api.bringToFront()
     }
     seenGames.current = postGame.seq
   }, [postGame.loaded, postGame.seq, settings?.postGameAutoOpen])

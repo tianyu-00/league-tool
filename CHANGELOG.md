@@ -6,6 +6,15 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.25.0] - 2026-12-05
+
+### Removed
+
+- The app no longer tries to bring its window in front of the League client or the game when a page
+  opens by itself (a match starting, a game ending). The pages still open by themselves; the
+  window stays where it is. Windows does not let a background app take the front from a borderless
+  game, and the attempts did not work in practice.
+
 ## [0.24.1] - 2026-12-05
 
 ### Fixed

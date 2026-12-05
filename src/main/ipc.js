@@ -1,7 +1,6 @@
 import { app, BrowserWindow, ipcMain } from 'electron'
 import { IPC } from '@shared/ipc-channels.js'
 import { SettingsValidationError } from './settings/store.js'
-import { bringToFrontSoon } from './window-front.js'
 
 /** @typedef {import('./services/index.js').Services} Services */
 
@@ -13,12 +12,6 @@ import { bringToFrontSoon } from './window-front.js'
  */
 export function registerIpc(services) {
   ipcMain.handle(IPC.APP_GET_INFO, () => ({ version: app.getVersion() }))
-
-  // The window that asks (the app's own) comes in front of the League client or the game.
-  ipcMain.handle(IPC.APP_BRING_TO_FRONT, (event) => {
-    const win = BrowserWindow.fromWebContents(event.sender)
-    if (win) bringToFrontSoon(win, { log: (message) => console.log(`[front] ${message}`) })
-  })
 
   ipcMain.handle(IPC.CLIENT_STATE, () => services.clientState.get())
   services.clientState.onChange((state) => {

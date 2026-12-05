@@ -4,8 +4,6 @@
  */
 export const IPC = Object.freeze({
   APP_GET_INFO: 'app:get-info',
-  /** invoke() -> void. Brings the app window in front of other windows (a page opened by itself). */
-  APP_BRING_TO_FRONT: 'app:bring-to-front',
   /** invoke -> { status, summoner, phase } (ClientState) */
   CLIENT_STATE: 'client:state',
   /** main -> renderer push, same payload as CLIENT_STATE */

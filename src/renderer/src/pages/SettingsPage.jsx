@@ -162,7 +162,7 @@ export default function SettingsPage({ settings, onSave }) {
           <SettingRow
             id="post-game-auto-open"
             title="Open the post-game summary automatically"
-            description="When your game ends, shows the Post-game page and brings the app in front of the League client. You can always open it from the sidebar."
+            description="When your game ends, shows the Post-game page. You can always open it from the sidebar."
           >
             <label className="flex items-center gap-3 text-sm text-fg-muted sm:justify-end">
               <input
@@ -179,7 +179,7 @@ export default function SettingsPage({ settings, onSave }) {
           <SettingRow
             id="champ-select-auto-open"
             title="Open Current match automatically"
-            description="Shows the Current match page when champion select starts, and brings the app in front of the game when the match loads. If this is off, the page is still in the sidebar, with a dot during champion select."
+            description="Shows the Current match page when champion select starts and when the match loads. If this is off, the page is still in the sidebar, with a dot during champion select."
           >
             <label className="flex items-center gap-3 text-sm text-fg-muted sm:justify-end">
               <input

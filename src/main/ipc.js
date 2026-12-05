@@ -123,6 +123,7 @@ export function registerIpc(services) {
       return { ok: true, settings: await services.settings.update(patch) }
     } catch (error) {
       if (error instanceof SettingsValidationError) return { ok: false, issues: error.issues }
+      console.warn('Could not save settings:', /** @type {Error} */ (error)?.message ?? error)
       return { ok: false, issues: ['Could not save settings.'] }
     }
   })

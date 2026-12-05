@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -45,6 +45,14 @@ describe('settings store', () => {
     const corrupt = join(dir, 'corrupt.json')
     await writeFile(corrupt, '{"installDir": "C:\\', 'utf8')
     expect(await createSettingsStore({ filePath: corrupt }).load()).toEqual(DEFAULT_SETTINGS)
+  })
+
+  it('keeps the old settings when a save fails, so the app and the file agree', async () => {
+    await mkdir(filePath, { recursive: true }) // a folder where the file goes: the save cannot work
+    const store = createSettingsStore({ filePath })
+    await store.load()
+    await expect(store.update({ autoStartMatch: true })).rejects.toThrow()
+    expect(store.get().autoStartMatch).toBe(false)
   })
 
   it('saves an update and loads it back in a fresh store', async () => {

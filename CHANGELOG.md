@@ -6,6 +6,16 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.29.1] - 2026-12-05
+
+### Fixed
+
+- A settings switch that would not turn back: when saving the settings file failed (seen during a
+  game: Windows refused to replace the file), the app kept the new value in
+  memory while the window kept showing the old one, so every click sent the same change again.
+  The save is now tried again a few times, then written to the file directly, and if that fails too
+  nothing changes, so the app and the file agree. The reason is printed in the app's console.
+
 ## [0.29.0] - 2026-12-05
 
 ### Added

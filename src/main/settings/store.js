@@ -1,4 +1,4 @@
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
 import { z } from 'zod'
 import { REGION_CODES } from '@shared/regions.js'
@@ -182,7 +182,29 @@ export function createSettingsStore({ filePath }) {
     const temp = `${filePath}.tmp`
     await mkdir(dirname(filePath), { recursive: true })
     await writeFile(temp, `${JSON.stringify(settings, null, 2)}\n`, 'utf8')
-    await rename(temp, filePath)
+    // Windows can refuse to rename over a file another program has open (a virus scanner, a
+    // backup tool, an anti-cheat while a game runs): try again a few times, then write the file
+    // itself, which is not atomic but is better than losing the change.
+    for (let attempt = 1; ; attempt++) {
+      try {
+        await rename(temp, filePath)
+        return
+      } catch (error) {
+        if (attempt < 6) {
+          await new Promise((resolve) => setTimeout(resolve, 40 * attempt))
+          continue
+        }
+        console.warn('Settings: could not replace the file, writing it directly:', error?.message)
+        await writeFile(
+          filePath,
+          `${JSON.stringify(settings, null, 2)}
+`,
+          'utf8',
+        )
+        await rm(temp, { force: true })
+        return
+      }
+    }
   }
 
   return {
@@ -207,12 +229,20 @@ export function createSettingsStore({ filePath }) {
      * @throws {SettingsValidationError} store and file are left unchanged.
      */
     async update(patch) {
-      const next = { ...current, ...validatePatch(patch) }
+      const patched = validatePatch(patch)
+      const before = current
+      const next = { ...current, ...patched }
       current = next
       // Serialise writes so concurrent updates cannot race on the temp file.
       const done = writing.then(() => write(next))
       writing = done.catch(() => {})
-      await done
+      try {
+        await done
+      } catch (error) {
+        // Not saved: the settings stay as they were, so what the app uses is what the file holds.
+        if (current === next) current = before
+        throw error
+      }
       return next
     },
   }

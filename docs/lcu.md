@@ -341,10 +341,17 @@ selections: [rewardId] }` (the client's help gives these three fields; a bulk ca
   may start, in the lobby that follows `WaitingForStats`/`PreEndOfGame`/`EndOfGame`, once per
   lobby (the owner chose no limit on games in a row).
 
-## Bench swap (name checked 2026-12-04; the call itself not run)
+## Bench swap (seen working 2026-12-05, custom ARAM: Mayhem games)
 
 - `POST /lol-champ-select/v1/session/bench/swap/{championId}` (no body; `championId` is an int) is
   the client's own bench click. The session's `benchChampions: [{ championId }]` is the bench and
   `benchEnabled` says the mode has one. The app swaps only on the player's click, and only for a
   champion that is on the bench in its own copy of the session. Swaps with teammates
   (`.../champion-swaps/{id}/request`) exist too and are not used.
+- Seen with a watcher (2026-12-05): a swap changes the player's `myTeam[].championId` and swaps it
+  with the bench entry in one session update. The bench entries are only `{ championId,
+  isPriority }` (`isPriority` was never set) and the session has no cooldown field. The client's
+  own swaps were 3.1 to 3.6 s apart (its cooldown); swaps from the app were accepted 0.16 to
+  0.4 s apart with no refusal in a custom game, so the cooldown is the client's screen, not its
+  server. The owner decided the panel does not imitate the cooldown. Whether a matchmade queue's
+  server refuses faster swaps was not seen.

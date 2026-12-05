@@ -10,10 +10,6 @@ import { createServices } from './services/index.js'
 import { createScreenCapture } from './vision/capture.js'
 
 /** @param {number} uiScale  Interface size from the settings. */
-// When the window was last moved or resized: the augment overlay takes no screen pictures while
-// it is, so dragging stays smooth.
-let lastWindowChange = 0
-
 function createWindow(uiScale) {
   const win = new BrowserWindow({
     width: 1280,
@@ -56,7 +52,6 @@ function createWindow(uiScale) {
   }
 
   // Never let the app window navigate away or spawn windows; open links externally.
-  for (const event of ['move', 'resize']) win.on(event, () => (lastWindowChange = Date.now()))
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (url.startsWith('https://')) shell.openExternal(url)
     return { action: 'deny' }
@@ -79,7 +74,6 @@ app.whenReady().then(async () => {
     openPath: (path) => shell.openPath(path),
     capture: createScreenCapture({ desktopCapturer, screen }),
     appVersion: app.getVersion(),
-    windowMoving: () => Date.now() - lastWindowChange < 1500,
   })
   registerIpc(services)
   services.update.start()

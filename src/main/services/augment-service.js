@@ -73,7 +73,6 @@ const sameOffer = (a, b) =>
  *   settings: Pick<SettingsService, 'get' | 'onChange'>,
  *   capture: () => Promise<Frame | null>,
  *   reader: Pick<NameReader, 'prepare' | 'read' | 'close'>,
- *   paused?: () => boolean,
  *   intervalMs?: number,
  *   measureName?: (bitmap: import('@shared/vision/geometry.js').Bitmap, region: import('@shared/vision/geometry.js').Region) => number,
  *   log?: (message: string) => void,
@@ -86,7 +85,6 @@ export function createAugmentService({
   settings,
   capture,
   reader,
-  paused = () => false,
   intervalMs = 1000,
   measureName = textWidth,
   log = (message) => console.warn(message),
@@ -195,9 +193,7 @@ export function createAugmentService({
   }
 
   async function tick() {
-    // While paused (the app's window is being dragged), no picture is taken: a full screen
-    // capture every second makes the window stutter.
-    if (!timer || busy || paused()) return
+    if (!timer || busy) return
     busy = true
     const mine = run
     try {

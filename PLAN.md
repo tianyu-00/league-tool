@@ -1,7 +1,8 @@
 # Current plan
 
 No active plan. The ARAM Mayhem milestone shipped in 0.6.0 (see CHANGELOG.md); its data sources
-and findings are in `docs/stats-sources.md` and `docs/augment-recognition.md`.
+and findings are in `docs/stats-sources.md` and `docs/augment-recognition.md`. What is left is in
+TODO.md (the release polish of M6, the Log page) and the open items near the end of this file.
 
 ## M5: Post-game summary (started 2026-12-03)
 
@@ -32,10 +33,11 @@ Steps:
    matchmade game fills the field, or build a both-teams comparison of the totals.
 5. Live check: the first real game end found the retry too short (fixed, 0.10.1) and the client
    stuck in `PreEndOfGame` (fallback to the match history record, 0.10.2, checked on the real
-   record); the real
-   timeline was checked against the game record. Still to see: the page opening by itself at a real
-   EndOfGame and the `loading` state with the fix. Later: a matchmade game (XP, IP, remake, early surrender), both
-   teams' table, a history of past games.
+   record); the real timeline was checked against the game record. Seen since (2026-12-05): the
+   page opening by itself after real games. In the games watched that day the client went
+   `PreEndOfGame` -> `Lobby` with no `EndOfGame`, so the match history record is the usual source.
+   Later: a matchmade game's XP and IP, a remake or early surrender, both teams' table, a history
+   of past games.
 
 ## M5: Champ select information view (started 2026-12-03)
 
@@ -53,8 +55,9 @@ last 3 games, "often together" highlighting and a link to their history. Players
    sidebar item with a dot, auto-open with a setting. Checked in the running app with a fake
    roster built from real recent teammates (rows, ranks, records, hidden team, no overflow).
 4. [mostly done] Live check (real matchmade Mayhem): human teammates came as `VISIBLE` with name and
-   puuid, the other team `HIDDEN`; the page opened by itself and stayed. Not seen: the "often
-   together" badge on a real roster, and how a player with a private history looks.
+   puuid, the other team `HIDDEN`; the page opened by itself and stayed. Not seen: how a player
+   with a private history looks. "Often together" needs 3 shared games by default (0.24.0), a
+   setting from 2 to 10.
 
 ## M5: Current match page (decided with the owner, 2026-12-03)
 
@@ -88,21 +91,31 @@ Steps:
 
 Lobby-side helpers, each an opt-in setting under Settings > Automation, none acting in the game.
 
-1. [done, not seen live] Accept the match automatically (`auto-accept-service`).
+1. [done, works (owner)] Accept the match automatically (`auto-accept-service`), with a delay
+   setting (0 to 8 s, decimals allowed). The client keeps playing its own match-found sound; that
+   is the client's, not something the app can stop.
 2. [done] An Automations button in the title bar with a switch for each automation
    (`lib/automations.js` lists them; a new automation is a new row there).
-3. [done, not seen in a real champion select] The build automations (spells, item set, runes)
+3. [done, seen in real Mayhem champion selects (owner), Summoner's Rift not seen] The build
+   automations (spells, item set, runes)
    work in every mode OP.GG has data for, not only ARAM: Mayhem (`@shared/modes.js`): Summoner's
    Rift by role, ARAM, URF, Mayhem (ARAM data, no runes). Rune write checked live and restored.
 4. [done] Champion info is mode-aware (switch for Mayhem, ARAM, Summoner's Rift with a role, URF;
    follows the champion select's champion, mode and role; runes panel with Use buttons).
-5. [done, not seen in a real game] Honor a teammate (random, not a bot; Heart/Cool/Shot caller) and
-   back to the lobby (Play again after a delay) (`after-game-service`, 0.18.0). The ballot's
-   `honorType` values and the phase it fills in are unverified (`docs/lcu.md`).
+5. [done, seen in real games 2026-12-05] Honor a teammate (random, not a bot; a vote for every vote
+   the client gives (a game with 3 votes used all 3); Heart/Cool/Shot caller) and back to the lobby (Play again after
+   a delay) (`after-game-service`, 0.18.2). The vote went out within a second (0.4 to 0.8 s) of the
+   ballot appearing in `PreEndOfGame`, and the return followed. Delays for both are typed in (0 to 35 and
+   0 to 30 s). Only `HEART` was seen; `COOL` and `SHOTCALLER` are unverified (`docs/lcu.md`).
 6. [done, not run on a real queue] Start the next match (`auto-queue-service`, 0.21.0): only in the
    lobby after a game, as the member who may start, when the client says the lobby can start, once
    per lobby, after a delay. The owner chose no limit on games in a row. Endpoint and field names
-   were checked on the client; the POST itself was not run.
+   were checked on the client; the POST itself was not run. This is the first thing to try on a
+   real queue.
+7. [done] The title bar panel is a compact list, one line each, grouped by when the automation
+   acts (Match found, Champion select, In the game, After the game); what it does shows on hover
+   or keyboard focus. Settings shows the same switches with their options (delays, honor type,
+   Flash key) as sub-settings, greyed out while the parent is off.
 
 ## Rewards page (started 2026-12-04, at the owner's request)
 
@@ -125,6 +138,9 @@ owner chose no auto-swap and no tier-based picking.
 - The start of the champion select offers 2 or 3 champions (`subset-champion-list`); the panel
   shows them with a Pick button (`pick-service`, `pickPending`/`choices` in the state), then the
   bench. The owner reported the pick and the swaps worked as expected (2026-12-05).
+- The client's own screen greys the bench for about 3 s after a swap. Its session has no field for
+  that and its server did not refuse faster swaps from the app (0.16 to 0.4 s apart in a custom
+  game). The owner chose not to imitate the cooldown.
 - [done, swaps worked in the owner's custom games] `bench` in the champ select state,
   `bench-service`, IPC `bench:swap`, `BenchPanel` (`docs/lcu.md`, "Bench swap").
 
@@ -136,11 +152,36 @@ version exists, with a link to the release page. No download or install by itsel
 a notice and a link). `docs/releases.md` has what the app asks and how to publish a release.
 
 - [done, seen live] `update/` (version compare, GitHub client), `update-service`, the Settings
-  rows, a dot on Settings. The check read the owner's published release (v0.27.0) and said "Up to
-  date". The "available" state was not seen yet: it needs a release newer than the running app.
-- Releases are made by pushing to the `publish` branch (`.github/workflows/release.yml`, 0.28.0).
-  The workflow itself has not run yet (it needs a push): its steps were run by hand and the
-  workflow file parses; the first `publish` push is its real test.
+  rows, a dot on Settings. The check read the owner's published releases: it said "Up to date" on
+  the current version and "Version 0.28.0 is available" with a Download button when the owner ran
+  it as 0.27.1.
+- Releases are made by pushing `main` to the `publish` branch (`.github/workflows/release.yml`,
+  `docs/releases.md`). It ran for the first time on 2026-12-05: v0.28.0 was published in about 2.5
+  minutes with `League-Tool-Setup-<version>.exe` and `League-Tool-<version>-portable.zip`. v0.27.0
+  was made by hand. The builds are unsigned (Windows SmartScreen warns) and use the default
+  Electron icon.
+
+## Dodge: tried and removed (2026-12-05)
+
+A Dodge button on the Current match page was built, tested live and then removed (the repo is back
+at the state before it). What was found, for the next time the question comes up:
+
+- The champion select session says whether it can be left: `showQuitButton`. It is `true` in a
+  custom game and `false` in a matchmade ARAM: Mayhem (queue 2400).
+- `POST /lol-lobby-team-builder/champ-select/v1/session/quit` leaves a custom game's champion select
+  and returns to the lobby (no penalty). In a matchmade ARAM: Mayhem it answers 400 "Current champ
+  select does not allow quitting".
+- `POST /lol-lobby/v1/lobby/custom/cancel-champ-select` also ends a custom game's champion select
+  but closes the whole lobby (main menu, stale "looking for a match" banner).
+- `POST /lol-gameflow/v1/session/dodge` answers "accepted", but the client's log says "Received
+  invalid dodge data" and nothing happens (a valid body is the client's own dodge notification, a
+  local record, not a request to leave).
+- The older `POST /lol-login/v1/session/invoke` (LCDS `quitV2`) answers 404 on client 16.23, in a
+  champion select too. A `service-proxy-async-requests` route exists; its body is unknown.
+- The client's own log (`Logs/LeagueClient Logs`) records the effects ("Detected PARTY dodge",
+  "Detected STRANGER dodge" when someone else leaves) but not the requests its own screens make.
+- Nothing the client offers lets a matchmade ARAM: Mayhem champion select be left. Other matchmade
+  queues were not tried.
 
 Open items carried over:
 
@@ -152,11 +193,15 @@ Open items carried over:
   goes through, the fallback to the match history record being used (and for which game), and
   which source a post-game summary came from. Today only "no end-of-game numbers" is logged, to
   the console.
-- Packaging: `asarUnpack` for the text recogniser is set, but check the packaged app reads augments.
+- Packaging: `asarUnpack` for the text recogniser is set, but the installed app was never run to
+  check it reads augments (the installer is built by the release workflow).
+- Missions in the Rewards page were never claimable to test; the Event hub's own claim call never ran
+  by itself (claiming the rewards cleared it first).
+- The typed-in champion picker has no typo tolerance.
+- A both-teams damage and healing comparison for the Post-game page.
 - Augment offers of 1 or 2 cards were never seen and are ignored.
 - Starting the app mid-game has no champion, so the overlay shows nothing.
 - Windowed (not borderless) games are not supported by the overlay.
-- A normal-game mode for the Champion info page.
 
 ## Decision: names in the client's language
 

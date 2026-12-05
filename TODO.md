@@ -43,12 +43,38 @@ Work top to bottom. Details for the active item live in PLAN.md.
 
 ## M5 — Features (one at a time, no gameplay automation)
 
-- [ ] Champ select information view (e.g. teammates' history/ranks)
-- [ ] Post-game summary
-- [x] Profile and stats views
+- [x] Champ select information view (shipped as the Current match page: both teams, ranks, records,
+      "often together")
+- [x] Post-game summary
+- [x] Profile and stats views (the Home page)
+
+## After M5 (built at the owner's request; details in PLAN.md)
+
+- [x] Automation tools: accept the match, honor a teammate, back to the lobby, set spells, item set
+      and runes, start the next match; a compact title bar panel and Settings > Automation
+- [x] Champion info for every mode (Mayhem, ARAM, Summoner's Rift, URF), with runes
+- [x] Rewards page (rewards, missions, event hub)
+- [x] Bench and champion pick panel for ARAM and ARAM: Mayhem
+- [x] Update check, and a release workflow (push `main` to `publish`)
+- [x] Dodge button: tried and removed (the client does not allow leaving a matchmade ARAM: Mayhem
+      champion select; what was found is in PLAN.md)
 
 ## M6 — Polish and release
 
-- [ ] Pick a real project name and rename (app-info, package.json, electron-builder.yml)
+- [ ] Pick a real project name and rename (app-info, package.json, electron-builder.yml, `REPO` in
+      app-info.js)
 - [ ] App icon, tray, window state persistence
-- [ ] Windows installer build and smoke test
+- [x] Windows installer build (made by the release workflow)
+- [ ] Install the built app and smoke test it, including the augment text recogniser in the
+      packaged copy
+- [ ] Optional: sign the installer (Windows SmartScreen warns about the unsigned one)
+
+## Next
+
+- [ ] First test of Start the next match on a real queue
+- [ ] Log page: app events shown in the app and kept in a file, so an installed copy has them
+- [ ] Champion picker: tolerate typos
+- [ ] Post-game: both-teams damage and healing comparison
+- [ ] Augment overlay: offers of 1 or 2 cards, windowed games, an app started mid-game
+- [ ] Rewards: try the missions claim and the Event hub's own claim when something is claimable
+- [ ] Optional: faster reconnect backoff (M1 saw 7-15 s)

@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.28.2] - 2026-12-05
+
+### Changed
+
+- The update check's answer in Settings > About is in the same text size as the description above it.
+
 ## [0.28.1] - 2026-12-05
 
 ### Changed

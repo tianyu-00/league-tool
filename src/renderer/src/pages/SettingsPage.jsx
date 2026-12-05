@@ -564,7 +564,7 @@ function UpdatesRow() {
       title="Updates"
       description="Looks for a newer version on GitHub. It only tells you and links to the download; nothing is installed for you."
       note={
-        <p role="status" className="mt-2 text-sm">
+        <p role="status" className="mt-2 text-xs">
           <span className={tone}>{text}</span>
           {lastChecked && (
             <span className="ml-3 text-xs text-fg-subtle tabular-nums">{lastChecked}</span>

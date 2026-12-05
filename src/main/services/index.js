@@ -46,11 +46,19 @@ import { createUpdateService } from './update-service.js'
  *   openPath: (path: string) => Promise<string>,
  *   capture: () => Promise<import('../vision/capture.js').Frame | null>,
  *   appVersion: string,
+ *   windowMoving?: () => boolean,
  * }} options
  *   userDataDir: Electron's `app.getPath('userData')`; openPath: Electron's `shell.openPath`;
- *   capture: a picture of the display the game is on; appVersion: Electron's `app.getVersion()`.
+ *   capture: a picture of the display the game is on; appVersion: Electron's `app.getVersion()`;
+ *   windowMoving: whether the app's window is being dragged or resized.
  */
-export async function createServices({ userDataDir, openPath, capture, appVersion }) {
+export async function createServices({
+  userDataDir,
+  openPath,
+  capture,
+  appVersion,
+  windowMoving = () => false,
+}) {
   const store = createSettingsStore({ filePath: join(userDataDir, 'settings.json') })
   await store.load()
   const settings = createSettingsService({ store })
@@ -145,6 +153,7 @@ export async function createServices({ userDataDir, openPath, capture, appVersio
     gameData,
     settings,
     capture,
+    paused: windowMoving,
     reader: createNameReader({ cachePath: join(userDataDir, 'tessdata-4.0.0') }),
   })
 

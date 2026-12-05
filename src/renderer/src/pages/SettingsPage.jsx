@@ -529,19 +529,17 @@ export default function SettingsPage({ settings, onSave }) {
             {version ? `v${version}` : '…'}
           </p>
         </SettingRow>
-        <SettingRow
-          title="Updates"
-          description="Looks for a newer version on GitHub. It only tells you and links to the download; nothing is installed for you."
-        >
-          <UpdateStatus />
-        </SettingRow>
+        <UpdatesRow />
       </SettingsGroup>
     </section>
   )
 }
 
-/** The update check: what it found, a Check button and, when there is one, the Download link. */
-function UpdateStatus() {
+/**
+ * The update check: its answer under the description on the left (where there is room), and on
+ * the right the Download button, when a newer version exists, next to Check for updates.
+ */
+function UpdatesRow() {
   const { state, check } = useUpdate()
   const checking = state.status === 'checking'
   const checkedAt = state.checkedAt ? new Date(state.checkedAt).toLocaleTimeString() : null
@@ -557,16 +555,23 @@ function UpdateStatus() {
     text = `Version ${state.latest.version} is available.`
     tone = 'text-ok'
   } else if (state.status === 'ready') {
-    text = 'Up to date'
+    text = 'Up to date.'
   }
-  // When the answer was read, under the verdict (not for a check that is running or failed).
+  // When the answer was read (not for a check that is running or failed).
   const lastChecked = state.status === 'ready' && checkedAt ? `Last checked ${checkedAt}` : null
   return (
-    <div className="space-y-3 sm:text-right">
-      <p role="status" className="flex flex-col">
-        <span className={`text-sm ${tone}`}>{text}</span>
-        {lastChecked && <span className="text-xs text-fg-subtle tabular-nums">{lastChecked}</span>}
-      </p>
+    <SettingRow
+      title="Updates"
+      description="Looks for a newer version on GitHub. It only tells you and links to the download; nothing is installed for you."
+      note={
+        <p role="status" className="mt-2 text-sm">
+          <span className={tone}>{text}</span>
+          {lastChecked && (
+            <span className="ml-3 text-xs text-fg-subtle tabular-nums">{lastChecked}</span>
+          )}
+        </p>
+      }
+    >
       <div className="flex flex-wrap items-center gap-2 sm:justify-end">
         {state.available && state.latest && (
           <a
@@ -587,7 +592,7 @@ function UpdateStatus() {
           Check for updates
         </button>
       </div>
-    </div>
+    </SettingRow>
   )
 }
 
@@ -681,9 +686,9 @@ function SettingsGroup({ title, children }) {
  * One setting: title and description on the left, its control on the right. Without an `id`
  * the row is read-only (no control to label), e.g. the version. A `sub` row belongs to the one
  * above it: indented, with an arrow pointing at it; `disabled` (its parent is off) greys it out and
- * locks the control.
+ * locks the control. `note` is a line under the description (the update check's answer).
  */
-function SettingRow({ id, title, description, children, sub = false, disabled = false }) {
+function SettingRow({ id, title, description, note, children, sub = false, disabled = false }) {
   const Title = id ? 'label' : 'div'
   return (
     <div
@@ -698,6 +703,7 @@ function SettingRow({ id, title, description, children, sub = false, disabled = 
             {title}
           </Title>
           <p className="mt-0.5 text-xs text-fg-subtle">{description}</p>
+          {note}
         </div>
       </div>
       <fieldset disabled={disabled} className="m-0 w-full min-w-0 shrink-0 border-0 p-0 sm:w-72">

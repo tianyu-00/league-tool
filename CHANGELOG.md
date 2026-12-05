@@ -10,9 +10,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
-- The update check in Settings > About is less cramped when a newer version exists: "Version X is
-  available." on one line, the last checked time under it, and the Download button next to Check for
-  updates.
+- The update check in Settings > About is less cramped: its answer ("Up to date.", "Version X is
+  available.") and the last checked time are on the wide left side under the description, and the
+  Download button sits next to Check for updates on the right.
 
 ## [0.28.0] - 2026-12-05
 

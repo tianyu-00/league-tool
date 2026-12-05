@@ -20,6 +20,8 @@ All notable changes to this project are documented here. The format follows
 - The on/off boxes are now capsule switches, in the title bar panel, Settings and the Log page.
 - The notes in the title bar panel switch instantly from one row to the next, with no lag when
   the pointer moves quickly between them.
+- A switch now flips the moment it is clicked, instead of after the app has saved it (it flips
+  back if the save is refused).
 
 ### Fixed
 

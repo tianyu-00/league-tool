@@ -82,9 +82,20 @@ export function useSettings() {
     }
   }, [])
 
+  // The change shows at once and main's answer confirms it (or, if it is refused, undoes it), so a
+  // switch does not wait for the round trip. Only the latest answer is applied, so two quick
+  // changes do not undo each other.
+  const latest = useRef(0)
   const update = useCallback(async (/** @type {Partial<Settings>} */ patch) => {
+    const mine = ++latest.current
+    /** @type {Settings | null} */
+    let before = null
+    setSettings((now) => {
+      before = now
+      return now ? { ...now, ...patch } : now
+    })
     const result = await window.api.updateSettings(patch)
-    if (result.ok) setSettings(result.settings)
+    if (mine === latest.current) setSettings(result.ok ? result.settings : before)
     return result
   }, [])
 

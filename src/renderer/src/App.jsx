@@ -195,7 +195,12 @@ export default function App() {
               </div>
             ))}
             {page === 'mayhem' && <MayhemPage />}
-            {page === 'match' && <CurrentMatchPage onOpenPlayer={openPlayer} />}
+            {page === 'match' && (
+              <CurrentMatchPage
+                onOpenPlayer={openPlayer}
+                togetherThreshold={settings.togetherThreshold}
+              />
+            )}
             {page === 'postgame' && <PostGamePage />}
             {page === 'rewards' && <RewardsPage />}
             {/* Keyed by the automations, so the page shows a switch that was turned in the title bar

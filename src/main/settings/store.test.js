@@ -69,6 +69,7 @@ describe('settings store', () => {
       itemSetDiversify: false,
       mayhemChatNote: false,
       postGameAutoOpen: true,
+      togetherThreshold: 3,
       autoAcceptMatch: false,
       autoAcceptDelay: 1.5,
       autoHonor: false,
@@ -109,6 +110,9 @@ describe('settings store', () => {
     ['accept delay too long', { autoAcceptDelay: 30 }],
     ['unknown honor', { autoHonorType: 'BEST' }],
     ['honor delay too long', { autoHonorDelay: 60 }],
+    ['often together under two games', { togetherThreshold: 1 }],
+    ['often together over ten games', { togetherThreshold: 11 }],
+    ['often together half a game', { togetherThreshold: 2.5 }],
     ['play again delay too long', { autoPlayAgainDelay: 90 }],
     ['non-object', 'EUW'],
   ])('rejects a patch with %s and leaves settings unchanged', async (_, patch) => {

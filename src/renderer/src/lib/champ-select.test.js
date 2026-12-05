@@ -80,6 +80,22 @@ describe('togetherGroups', () => {
       ]).size,
     ).toBe(0)
   })
+  it('uses the threshold it is given: the pair of two games is not enough for three', () => {
+    // a and b were together in two games (withB above), a third game makes it three
+    expect(togetherGroups(players, 3).size).toBe(0)
+    const three = [...withB, game(9, 450, { 100: ['a', 'b'], 200: ['q'] })]
+    const groups = togetherGroups(
+      [
+        { puuid: 'a', games: three },
+        { puuid: 'b', games: three },
+      ],
+      3,
+    )
+    expect(groups.get('a')).toMatchObject({ size: 2, together: 3 })
+    // the partner list follows the same threshold
+    expect(togetherGroups(players, 2).get('a')?.partners).toEqual([{ puuid: 'b', games: 2 }])
+  })
+
   it('chains a trio and numbers separate groups apart', () => {
     const ab = [
       game(1, 450, { 100: ['a', 'b'], 200: [] }),

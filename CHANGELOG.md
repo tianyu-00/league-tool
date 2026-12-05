@@ -6,6 +6,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.24.0] - 2026-12-05
+
+### Added
+
+- A setting for "often together" (Settings > General): how many of their last 20 games two players
+  must have shared a team in before the Current match page marks them as playing together. You
+  choose 2 to 10; the default is now 3 (it was fixed at 2).
+
 ## [0.23.0] - 2026-12-05
 
 ### Added

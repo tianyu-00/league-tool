@@ -23,6 +23,7 @@ export default function SettingsPage({ settings, onSave }) {
   const [diversify, setDiversify] = useState(settings.itemSetDiversify)
   const [chatNote, setChatNote] = useState(settings.mayhemChatNote)
   const [autoOpen, setAutoOpen] = useState(settings.postGameAutoOpen)
+  const [together, setTogether] = useState(settings.togetherThreshold)
   const [csOpen, setCsOpen] = useState(settings.champSelectAutoOpen)
   const [autoAccept, setAutoAccept] = useState(settings.autoAcceptMatch)
   const [acceptDelay, setAcceptDelay] = useState(settings.autoAcceptDelay)
@@ -51,6 +52,7 @@ export default function SettingsPage({ settings, onSave }) {
     diversify !== settings.itemSetDiversify ||
     chatNote !== settings.mayhemChatNote ||
     autoOpen !== settings.postGameAutoOpen ||
+    together !== settings.togetherThreshold ||
     csOpen !== settings.champSelectAutoOpen ||
     autoAccept !== settings.autoAcceptMatch ||
     acceptDelay !== settings.autoAcceptDelay ||
@@ -77,6 +79,7 @@ export default function SettingsPage({ settings, onSave }) {
       itemSetDiversify: diversify,
       mayhemChatNote: chatNote,
       postGameAutoOpen: autoOpen,
+      togetherThreshold: together,
       champSelectAutoOpen: csOpen,
       autoAcceptMatch: autoAccept,
       autoAcceptDelay: acceptDelay,
@@ -138,6 +141,22 @@ export default function SettingsPage({ settings, onSave }) {
                 </option>
               ))}
             </select>
+          </SettingRow>
+
+          <SettingRow
+            id="together-threshold"
+            title="Often together"
+            description="How many of their last 20 games two players must have shared a team in before the Current match page marks them as playing together (2 to 10)."
+          >
+            <NumberInput
+              id="together-threshold"
+              value={together}
+              min={2}
+              max={10}
+              whole
+              unit="games"
+              onChange={setTogether}
+            />
           </SettingRow>
 
           <SettingRow
@@ -209,7 +228,7 @@ export default function SettingsPage({ settings, onSave }) {
             title="Delay"
             description="Seconds to wait after a match is found before accepting it (0 to 8). You can still accept it yourself in the meantime."
           >
-            <SecondsInput
+            <NumberInput
               id="auto-accept-delay"
               value={acceptDelay}
               max={8}
@@ -262,7 +281,7 @@ export default function SettingsPage({ settings, onSave }) {
             title="Delay"
             description="Seconds to wait after the honor vote appears before giving the honors (0 to 35)."
           >
-            <SecondsInput
+            <NumberInput
               id="auto-honor-delay"
               value={honorDelay}
               max={35}
@@ -294,7 +313,7 @@ export default function SettingsPage({ settings, onSave }) {
             title="Delay"
             description="Seconds to wait after the game before going back (0 to 30). It goes back after the honors."
           >
-            <SecondsInput
+            <NumberInput
               id="auto-play-again-delay"
               value={playAgainDelay}
               max={30}
@@ -326,7 +345,7 @@ export default function SettingsPage({ settings, onSave }) {
             title="Delay"
             description="Seconds to wait in the lobby before starting the queue (0 to 30)."
           >
-            <SecondsInput
+            <NumberInput
               id="auto-start-delay"
               value={startDelay}
               max={30}
@@ -532,13 +551,16 @@ function RemoteDataStatus({ status, onCheck }) {
 }
 
 /**
- * A number of seconds, typed in, with decimals (rounded to 0.01). A number above the maximum
- * becomes the maximum; an empty or half-typed box goes back to the last valid number when it loses
- * focus.
+ * A number typed in: seconds with decimals (rounded to 0.01), or with `whole` a whole number. A
+ * number above the maximum becomes the maximum; an empty or half-typed box goes back to the last
+ * valid number when it loses focus.
  *
- * @param {{ id: string, value: number, max: number, onChange: (value: number) => void }} props
+ * @param {{
+ *   id: string, value: number, max: number, onChange: (value: number) => void,
+ *   min?: number, whole?: boolean, unit?: string,
+ * }} props
  */
-function SecondsInput({ id, value, max, onChange }) {
+function NumberInput({ id, value, max, onChange, min = 0, whole = false, unit = 'seconds' }) {
   // What is being typed; null when not editing, so the box shows the saved number.
   const [text, setText] = useState(/** @type {string | null} */ (null))
   return (
@@ -546,22 +568,22 @@ function SecondsInput({ id, value, max, onChange }) {
       <input
         id={id}
         type="number"
-        inputMode="decimal"
-        min={0}
+        inputMode={whole ? 'numeric' : 'decimal'}
+        min={min}
         max={max}
-        step={0.1}
+        step={whole ? 1 : 0.1}
         value={text ?? String(value)}
         onChange={(e) => {
           setText(e.target.value)
           const n = Number(e.target.value)
-          if (e.target.value !== '' && Number.isFinite(n) && n >= 0) {
-            onChange(Math.min(Math.round(n * 100) / 100, max))
+          if (e.target.value !== '' && Number.isFinite(n) && n >= min) {
+            onChange(Math.min(whole ? Math.round(n) : Math.round(n * 100) / 100, max))
           }
         }}
         onBlur={() => setText(null)}
         className={`${CONTROL} w-24`}
       />
-      <span className="text-sm text-fg-muted">seconds</span>
+      <span className="w-16 text-sm text-fg-muted">{unit}</span>
     </div>
   )
 }

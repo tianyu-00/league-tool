@@ -13,6 +13,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
  * @property {boolean} itemSetDiversify
  * @property {boolean} mayhemChatNote
  * @property {boolean} postGameAutoOpen
+ * @property {number} togetherThreshold
  * @property {boolean} autoAcceptMatch
  * @property {number} autoAcceptDelay
  * @property {boolean} autoHonor

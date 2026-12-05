@@ -327,9 +327,10 @@ function PlayerCard({
  * their ranks, an overview of their last games and the last three in detail. Players the client
  * hides, and bots, are only marked; nothing is looked up for them.
  *
- * @param {{ onOpenPlayer: (puuid: string) => void }} props
+ * @param {{ onOpenPlayer: (puuid: string) => void, togetherThreshold?: number }} props
+ *   togetherThreshold: how many shared games make two players "often together" (a setting).
  */
-export default function CurrentMatchPage({ onOpenPlayer }) {
+export default function CurrentMatchPage({ onOpenPlayer, togetherThreshold = 3 }) {
   const roster = useMatchRoster()
   const queues = useGameNames('queue')
   const named = roster.players.filter((p) => p.kind === 'player' && p.puuid)
@@ -389,6 +390,7 @@ export default function CurrentMatchPage({ onOpenPlayer }) {
               puuid: /** @type {string} */ (p.puuid),
               games: /** @type {any[]} */ (profiles[/** @type {string} */ (p.puuid)].games),
             })),
+          togetherThreshold,
         )
         // Names to say who is linked to whom ("you" for yourself).
         const names = new Map(

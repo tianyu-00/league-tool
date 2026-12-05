@@ -76,20 +76,24 @@ export function lastGames(games, puuid, count = 3) {
  * @typedef {{ group: number, size: number, together: number, partners: { puuid: string, games: number }[] }} Together
  */
 
-/** In how many of their recent games two players must have been on the same team. */
+/**
+ * In how many of their recent games two players must have been on the same team, when the caller
+ * does not say (the player's own setting is passed in by the app).
+ */
 export const TOGETHER_MIN_GAMES = 2
 
 /**
- * Groups of players on one team who were on the same team in at least `TOGETHER_MIN_GAMES` of
- * their recent games. The client does not say who queued together, so this is a guess from the
+ * Groups of players on one team who were on the same team in at least `minGames` of their recent
+ * games. The client does not say who queued together, so this is a guess from the
  * games they share ("often play together"), not proof of a party.
  *
  * @param {{ puuid: string, games: Game[] }[]} players  One champion select team, with their games.
+ * @param {number} [minGames]  How many shared games make two players "often together".
  * @returns {Map<string, { group: number, size: number, together: number, partners: { puuid: string, games: number }[] }>}
  *   By puuid; only the players in a group. `partners` are the players they shared a team with often
- *   enough (at least `TOGETHER_MIN_GAMES`), most games first; `together` is the most of those.
+ *   enough (at least `minGames`), most games first; `together` is the most of those.
  */
-export function togetherGroups(players) {
+export function togetherGroups(players, minGames = TOGETHER_MIN_GAMES) {
   /** @type {Map<string, number>} */
   const shared = new Map()
   const key = (/** @type {string} */ a, /** @type {string} */ b) =>
@@ -123,7 +127,7 @@ export function togetherGroups(players) {
     return x
   }
   for (const [k, count] of shared) {
-    if (count < TOGETHER_MIN_GAMES) continue
+    if (count < minGames) continue
     const [a, b] = k.split('|')
     parent.set(find(a), find(b))
   }
@@ -142,7 +146,7 @@ export function togetherGroups(players) {
       const partners = members
         .filter((m) => m !== puuid)
         .map((m) => ({ puuid: m, games: shared.get(key(puuid, m)) ?? 0 }))
-        .filter((m) => m.games >= TOGETHER_MIN_GAMES)
+        .filter((m) => m.games >= minGames)
         .sort((a, b) => b.games - a.games)
       result.set(puuid, {
         group: number,

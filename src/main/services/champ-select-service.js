@@ -17,6 +17,9 @@ import { LcuError } from '../lcu/client.js'
  * @property {string | null} phase  `timer.phase`, e.g. `BAN_PICK`, `FINALIZATION`.
  * @property {boolean} benchEnabled  The mode has a bench to swap with (ARAM, ARAM: Mayhem).
  * @property {number[]} bench  The champions on the bench right now, in the client's order.
+ * @property {boolean} pickPending  The player has a champion to choose from the few the client
+ *   offers at the start (ARAM, ARAM: Mayhem) and has not chosen yet.
+ * @property {number[]} choices  The champions on offer while `pickPending`, else empty.
  * @property {ChampSelectPlayer[]} players  Everyone the client lists, both teams (see below).
  *
  * @typedef {Object} ChampSelectPlayer
@@ -36,6 +39,9 @@ import { LcuError } from '../lcu/client.js'
 
 const SESSION_URI = '/lol-champ-select/v1/session'
 const PHASE_URI = '/lol-gameflow/v1/gameflow-phase'
+// The few champions the client offers at the start of an ARAM or ARAM: Mayhem champion select
+// (answers 404 once the player has chosen).
+const SUBSET_URI = '/lol-lobby-team-builder/champ-select/v1/subset-champion-list'
 
 /**
  * Queues that play ARAM: Mayhem (`gameMode: "KIWI"`, see docs/lcu.md): 2400 matchmade, 3270 custom
@@ -53,6 +59,8 @@ export const INACTIVE = Object.freeze({
   phase: null,
   benchEnabled: false,
   bench: [],
+  pickPending: false,
+  choices: [],
   players: [],
 })
 
@@ -74,6 +82,20 @@ const sessionSchema = z.object({
   theirTeam: z.array(playerSchema).catch([]),
   timer: z.object({ phase: z.string().catch('') }).catch({ phase: '' }),
   benchEnabled: z.boolean().catch(false),
+  allowSubsetChampionPicks: z.boolean().catch(false),
+  // Rounds of actions (picks, bans); only the player's own pick matters here.
+  actions: z
+    .array(
+      z.array(
+        z.object({
+          actorCellId: z.number().catch(-1),
+          type: z.string().catch(''),
+          isInProgress: z.boolean().catch(false),
+          completed: z.boolean().catch(false),
+        }),
+      ),
+    )
+    .catch([]),
   benchChampions: z.array(z.object({ championId: z.number().catch(0) })).catch([]),
 })
 
@@ -110,8 +132,17 @@ function toPlayer(p, team, localCell) {
 export function parseChampSelect(raw) {
   const parsed = sessionSchema.safeParse(raw)
   if (!parsed.success) return null
-  const { queueId, localPlayerCellId, myTeam, theirTeam, timer, benchEnabled, benchChampions } =
-    parsed.data
+  const {
+    queueId,
+    localPlayerCellId,
+    myTeam,
+    theirTeam,
+    timer,
+    benchEnabled,
+    benchChampions,
+    allowSubsetChampionPicks,
+    actions,
+  } = parsed.data
   const me = myTeam.find((player) => player.cellId === localPlayerCellId)
   return {
     active: true,
@@ -121,6 +152,18 @@ export function parseChampSelect(raw) {
     phase: timer.phase || null,
     benchEnabled,
     bench: benchChampions.map((c) => c.championId).filter((id) => id > 0),
+    pickPending:
+      allowSubsetChampionPicks &&
+      actions
+        .flat()
+        .some(
+          (a) =>
+            a.actorCellId === localPlayerCellId &&
+            a.type === 'pick' &&
+            a.isInProgress &&
+            !a.completed,
+        ),
+    choices: [],
     players: [
       ...myTeam.map((p) => toPlayer(p, 'mine', localPlayerCellId)),
       ...theirTeam.map((p) => toPlayer(p, 'theirs', localPlayerCellId)),
@@ -148,15 +191,40 @@ export function createChampSelectService({ connection, lcu }) {
 
   /** @param {ChampSelectState} next */
   function set(next) {
+    if (!next.pickPending) choices = []
     if (JSON.stringify(next) === JSON.stringify(state)) return
     state = next
     emitter.emit('change', state)
   }
 
+  // The champions on offer at the start, read once per pick (they are not in the session).
+  /** @type {number[]} */
+  let choices = []
+  let loadingChoices = false
+
+  async function loadChoices() {
+    loadingChoices = true
+    try {
+      const raw = await lcu.get(SUBSET_URI)
+      const ids = Array.isArray(raw) ? raw.filter((id) => Number.isInteger(id) && id > 0) : []
+      if (ids.length > 0 && state.pickPending) {
+        choices = ids
+        set({ ...state, choices })
+      }
+    } catch {
+      // not there (yet, or any more): the next session update asks again
+    } finally {
+      loadingChoices = false
+    }
+  }
+
   /** @param {unknown} raw  A session payload; anything else is ignored. */
   function apply(raw) {
     const next = parseChampSelect(raw)
-    if (next) set(next)
+    if (!next) return
+    if (!next.pickPending) choices = []
+    set({ ...next, choices })
+    if (next.pickPending && choices.length === 0 && !loadingChoices) void loadChoices()
   }
 
   /** @param {number} forSession */

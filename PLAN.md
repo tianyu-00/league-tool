@@ -116,12 +116,15 @@ the others are claimed whole. Nothing is claimed by itself, only by a click on C
 - Missions are unverified (none were claimable). The event row lists what waits (options in the
   `Unselected` state of the track and bonus items).
 
-## Bench panel (started 2026-12-05, at the owner's request)
+## Bench panel (started 2026-12-05, at the owner's request; the start choice added the same day)
 
 For ARAM and ARAM: Mayhem champion selects, a Bench panel on the Current match page: your champion
 and the bench champions with a Swap button each (Mayhem also shows the tier). Manual only: the
 owner chose no auto-swap and no tier-based picking.
 
+- The start of the champion select offers 2 or 3 champions (`subset-champion-list`); the panel
+  shows them with a Pick button (`pick-service`, `pickPending`/`choices` in the state), then the
+  bench. The pick call is not yet seen working from the app.
 - [done, swap not yet run in a real champion select] `bench` in the champ select state,
   `bench-service`, IPC `bench:swap`, `BenchPanel` (`docs/lcu.md`, "Bench swap").
 

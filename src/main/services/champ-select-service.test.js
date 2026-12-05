@@ -101,6 +101,8 @@ const MAYHEM = {
   phase: 'BAN_PICK',
   benchEnabled: true,
   bench: [],
+  pickPending: false,
+  choices: [],
   players: playersFor(),
 }
 const notFound = () => new LcuError('404', { code: 'HTTP', path: '/lol-champ-select', status: 404 })
@@ -115,10 +117,12 @@ function setup(initial = notFound()) {
     onEvent: (fn) => (emitter.on('event', fn), () => emitter.off('event', fn)),
   }
   let reply = initial
+  let subset = notFound()
   const lcu = {
-    get: vi.fn(async () => {
-      if (reply instanceof Error) throw reply
-      return reply
+    get: vi.fn(async (uri) => {
+      const answer = uri.endsWith('/subset-champion-list') ? subset : reply
+      if (answer instanceof Error) throw answer
+      return answer
     }),
   }
   const service = createChampSelectService({ connection, lcu })
@@ -129,6 +133,7 @@ function setup(initial = notFound()) {
     lcu,
     changes,
     reply: (next) => (reply = next),
+    subset: (next) => (subset = next),
     setStatus(next) {
       status = next
       emitter.emit('status', next)
@@ -136,6 +141,60 @@ function setup(initial = notFound()) {
     event: (uri, eventType, data) => emitter.emit('event', { uri, eventType, data }),
   }
 }
+
+describe('the champions on offer at the start', () => {
+  const picking = (extra = {}) => ({
+    ...session({ championId: 0 }),
+    allowSubsetChampionPicks: true,
+    actions: [[{ actorCellId: 3, type: 'pick', isInProgress: true, completed: false }]],
+    ...extra,
+  })
+
+  it('knows the player has a champion to choose, from their own pick action', () => {
+    expect(parseChampSelect(picking())?.pickPending).toBe(true)
+    // someone else's pick, a finished pick, a mode without the offer: nothing to choose
+    const other = [[{ actorCellId: 1, type: 'pick', isInProgress: true, completed: false }]]
+    expect(parseChampSelect(picking({ actions: other }))?.pickPending).toBe(false)
+    const done = [[{ actorCellId: 3, type: 'pick', isInProgress: false, completed: true }]]
+    expect(parseChampSelect(picking({ actions: done }))?.pickPending).toBe(false)
+    expect(parseChampSelect(picking({ allowSubsetChampionPicks: false }))?.pickPending).toBe(false)
+  })
+
+  it('reads the offered champions while the pick is pending, and drops them once chosen', async () => {
+    const t = setup()
+    t.setStatus('connected')
+    t.reply(picking())
+    t.subset([910, 887])
+    t.event('/lol-champ-select/v1/session', 'Update', picking())
+    await flush()
+    await flush()
+    expect(t.service.get().pickPending).toBe(true)
+    expect(t.service.get().choices).toEqual([910, 887])
+    // the player chooses: the offer is gone (the client answers 404 for it now)
+    t.subset(notFound())
+    t.event('/lol-champ-select/v1/session', 'Update', {
+      ...picking(),
+      actions: [[{ actorCellId: 3, type: 'pick', isInProgress: false, completed: true }]],
+    })
+    await flush()
+    expect(t.service.get().pickPending).toBe(false)
+    expect(t.service.get().choices).toEqual([])
+  })
+
+  it('asks again on the next update when the offer was not there yet', async () => {
+    const t = setup()
+    t.setStatus('connected')
+    t.reply(picking())
+    t.event('/lol-champ-select/v1/session', 'Update', picking()) // the list answers 404 for now
+    await flush()
+    expect(t.service.get().choices).toEqual([])
+    t.subset([161, 3])
+    t.event('/lol-champ-select/v1/session', 'Update', picking({ counter: 3 }))
+    await flush()
+    await flush()
+    expect(t.service.get().choices).toEqual([161, 3])
+  })
+})
 
 describe('parseChampSelect', () => {
   it('reads the bench: the champions on it, and whether the mode has one', () => {

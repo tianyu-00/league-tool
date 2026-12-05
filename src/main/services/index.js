@@ -27,6 +27,7 @@ import { createPlayerService } from './player-service.js'
 import { createReplayService } from './replay-service.js'
 import { createMatchRosterService } from './match-roster-service.js'
 import { createPostGameService } from './post-game-service.js'
+import { createPickService } from './pick-service.js'
 import { createRewardService } from './reward-service.js'
 import { createRuneService } from './rune-service.js'
 import { createSettingsService } from './settings-service.js'
@@ -115,6 +116,7 @@ export async function createServices({ userDataDir, openPath, capture }) {
     runes,
     rewards: createRewardService({ lcu }),
     bench: createBenchService({ lcu, champSelect }),
+    pick: createPickService({ lcu, champSelect }),
     augments,
     buildImport: createBuildImportService({
       lcu,

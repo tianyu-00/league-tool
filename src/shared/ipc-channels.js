@@ -46,6 +46,8 @@ export const IPC = Object.freeze({
   MATCH_ROSTER_CHANGED: 'match-roster:changed',
   /** invoke(championId, { mode, position?, index? }) -> { ok: true, title } | { ok: false, error }. Sets a rune page. */
   RUNES_IMPORT: 'runes:import',
+  /** invoke(championId) -> { ok: true } | { ok: false, error }. Chooses from the champions on offer. */
+  CHAMPION_PICK: 'champion:pick',
   /** invoke(championId) -> { ok: true } | { ok: false, error }. Swaps with a champion on the bench. */
   BENCH_SWAP: 'bench:swap',
   /**

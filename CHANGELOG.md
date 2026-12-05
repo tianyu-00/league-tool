@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.27.1] - 2026-12-05
+
+### Changed
+
+- The update check in Settings > About says "Up to date", with "Last checked" and the time on a line
+  below, instead of a long sentence.
+
 ## [0.27.0] - 2026-12-05
 
 ### Added

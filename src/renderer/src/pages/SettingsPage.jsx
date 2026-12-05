@@ -558,13 +558,18 @@ function UpdateStatus() {
     text = `Version ${state.latest.version} is available.`
     tone = 'text-ok'
   } else if (state.status === 'ready') {
-    text = `You have the latest version${checkedAt ? ` (checked ${checkedAt})` : ''}.`
+    text = 'Up to date'
   }
+  // When the answer was read, under the verdict (not for a check that is running or failed).
+  const lastChecked = state.status === 'ready' && checkedAt ? `Last checked ${checkedAt}` : null
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between gap-3">
-        <span role="status" className={`text-sm ${tone}`}>
-          {text}
+        <span role="status" className="flex flex-col">
+          <span className={`text-sm ${tone}`}>{text}</span>
+          {lastChecked && (
+            <span className="text-xs text-fg-subtle tabular-nums">{lastChecked}</span>
+          )}
         </span>
         <button
           type="button"

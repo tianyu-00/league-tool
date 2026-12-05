@@ -80,6 +80,7 @@ const sameOffer = (a, b) =>
  *   intervalMs?: number,
  *   measureName?: (bitmap: import('@shared/vision/geometry.js').Bitmap, region: import('@shared/vision/geometry.js').Region) => number,
  *   log?: (message: string) => void,
+ *   debug?: (message: string, data?: unknown) => void,
  * }} deps
  */
 export function createAugmentService({
@@ -93,6 +94,7 @@ export function createAugmentService({
   intervalMs = 1000,
   measureName = textWidth,
   log = (message) => console.warn(message),
+  debug = () => {},
 }) {
   const emitter = new EventEmitter()
   /** @type {AugmentState} */
@@ -109,6 +111,11 @@ export function createAugmentService({
       return
     }
     state = next
+    debug('Augment overlay: state', {
+      status: next.status,
+      reason: next.reason,
+      cards: next.offer?.map((card) => card.name ?? null) ?? null,
+    })
     emitter.emit('change', state)
   }
 
@@ -125,6 +132,9 @@ export function createAugmentService({
   let readsLeft = 0
   // Pictures in a row without any card.
   let emptyPictures = 0
+  /** @type {number | null} */
+  let lastProbeCards = null
+  let lastFullCards = -1
   // Small pictures in a row that showed no card, and no full picture taken since.
   let quietProbes = 0
   /** The game phase we last checked for Mayhem, and the answer. */
@@ -211,7 +221,11 @@ export function createAugmentService({
       if (!state.offer && readsLeft === 0 && quietProbes < FULL_PICTURE_EVERY - 1) {
         const probe = await capture({ probe: true })
         if (mine !== run) return
-        if (probe && countCards(probe.bitmap) === 0) {
+        const seen = probe ? countCards(probe.bitmap) : null
+        if (seen !== lastProbeCards)
+          debug('Augment overlay: small picture shows cards', { cards: seen })
+        lastProbeCards = seen
+        if (probe && seen === 0) {
           quietProbes++
           emptyPictures++
           if (emptyPictures >= CLEAR_AFTER_EMPTY) readSignature = null
@@ -231,6 +245,9 @@ export function createAugmentService({
         set({ status: 'watching', reason: null })
       }
       const count = countCards(frame.bitmap)
+      if (count !== lastFullCards)
+        debug('Augment overlay: full picture shows cards', { cards: count })
+      lastFullCards = count
       // Cards that are still sliding in are not counted (their positions are not all in place
       // yet), and a read that caught the names mid-animation is corrected by the next picture,
       // because the fingerprint changes. So the first full picture is read straight away.

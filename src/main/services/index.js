@@ -154,6 +154,7 @@ export async function createServices({
     settings,
     capture,
     paused: windowMoving,
+    debug,
     reader: createNameReader({ cachePath: join(userDataDir, 'tessdata-4.0.0') }),
   })
 

@@ -340,3 +340,11 @@ selections: [rewardId] }` (the client's help gives these three fields; a bulk ca
   `allowedStartActivity`. The app starts only when `canStartActivity` is true and the local member
   may start, in the lobby that follows `WaitingForStats`/`PreEndOfGame`/`EndOfGame`, once per
   lobby (the owner chose no limit on games in a row).
+
+## Bench swap (name checked 2026-12-04; the call itself not run)
+
+- `POST /lol-champ-select/v1/session/bench/swap/{championId}` (no body; `championId` is an int) is
+  the client's own bench click. The session's `benchChampions: [{ championId }]` is the bench and
+  `benchEnabled` says the mode has one. The app swaps only on the player's click, and only for a
+  champion that is on the bench in its own copy of the session. Swaps with teammates
+  (`.../champion-swaps/{id}/request`) exist too and are not used.

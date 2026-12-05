@@ -15,6 +15,8 @@ import { LcuError } from '../lcu/client.js'
  * @property {number | null} championId  The player's champion right now (assigned, and changed
  *   by bench swaps and trades); null before one is assigned or for a spectator.
  * @property {string | null} phase  `timer.phase`, e.g. `BAN_PICK`, `FINALIZATION`.
+ * @property {boolean} benchEnabled  The mode has a bench to swap with (ARAM, ARAM: Mayhem).
+ * @property {number[]} bench  The champions on the bench right now, in the client's order.
  * @property {ChampSelectPlayer[]} players  Everyone the client lists, both teams (see below).
  *
  * @typedef {Object} ChampSelectPlayer
@@ -49,6 +51,8 @@ export const INACTIVE = Object.freeze({
   mayhem: false,
   championId: null,
   phase: null,
+  benchEnabled: false,
+  bench: [],
   players: [],
 })
 
@@ -69,6 +73,8 @@ const sessionSchema = z.object({
   myTeam: z.array(playerSchema),
   theirTeam: z.array(playerSchema).catch([]),
   timer: z.object({ phase: z.string().catch('') }).catch({ phase: '' }),
+  benchEnabled: z.boolean().catch(false),
+  benchChampions: z.array(z.object({ championId: z.number().catch(0) })).catch([]),
 })
 
 /**
@@ -104,7 +110,8 @@ function toPlayer(p, team, localCell) {
 export function parseChampSelect(raw) {
   const parsed = sessionSchema.safeParse(raw)
   if (!parsed.success) return null
-  const { queueId, localPlayerCellId, myTeam, theirTeam, timer } = parsed.data
+  const { queueId, localPlayerCellId, myTeam, theirTeam, timer, benchEnabled, benchChampions } =
+    parsed.data
   const me = myTeam.find((player) => player.cellId === localPlayerCellId)
   return {
     active: true,
@@ -112,6 +119,8 @@ export function parseChampSelect(raw) {
     mayhem: MAYHEM_QUEUE_IDS.has(queueId),
     championId: me && me.championId > 0 ? me.championId : null,
     phase: timer.phase || null,
+    benchEnabled,
+    bench: benchChampions.map((c) => c.championId).filter((id) => id > 0),
     players: [
       ...myTeam.map((p) => toPlayer(p, 'mine', localPlayerCellId)),
       ...theirTeam.map((p) => toPlayer(p, 'theirs', localPlayerCellId)),

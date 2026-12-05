@@ -97,6 +97,9 @@ export function registerIpc(services) {
     services.runes.importRunesFor(championId, request),
   )
 
+  // Swap with the bench in a champion select; the service checks the champion is on it.
+  ipcMain.handle(IPC.BENCH_SWAP, (_event, championId) => services.bench.swap(championId))
+
   // Rewards to claim; the service validates the request.
   ipcMain.handle(IPC.REWARDS_LIST, () => services.rewards.list())
   ipcMain.handle(IPC.REWARDS_CLAIM, (_event, request) => services.rewards.claim(request))

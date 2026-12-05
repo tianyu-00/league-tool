@@ -6,6 +6,15 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.22.0] - 2026-12-05
+
+### Added
+
+- A Bench panel on the Current match page for ARAM and ARAM: Mayhem champion selects: your champion
+  and the champions on the bench, each with a Swap button (Mayhem also shows each champion's tier
+  from the Mayhem tier list). Nothing swaps by itself. The swap call is not yet seen working in a
+  real champion select.
+
 ## [0.21.0] - 2026-12-04
 
 ### Added

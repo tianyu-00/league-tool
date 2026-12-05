@@ -250,6 +250,8 @@ export function useAugmentRarities() {
  * @property {boolean} active  In a champion select.
  * @property {number | null} queueId
  * @property {boolean} mayhem  An ARAM: Mayhem champion select.
+ * @property {boolean} benchEnabled  The mode has a bench (ARAM, ARAM: Mayhem).
+ * @property {number[]} bench  The champions on the bench now.
  * @property {number | null} championId  The player's champion right now; null before one is
  *   assigned.
  * @property {string | null} phase
@@ -265,6 +267,8 @@ export function useChampSelect() {
       mayhem: false,
       championId: null,
       phase: null,
+      benchEnabled: false,
+      bench: [],
       players: [],
     }),
   )

@@ -99,6 +99,8 @@ const MAYHEM = {
   mayhem: true,
   championId: 26,
   phase: 'BAN_PICK',
+  benchEnabled: true,
+  bench: [],
   players: playersFor(),
 }
 const notFound = () => new LcuError('404', { code: 'HTTP', path: '/lol-champ-select', status: 404 })
@@ -136,6 +138,16 @@ function setup(initial = notFound()) {
 }
 
 describe('parseChampSelect', () => {
+  it('reads the bench: the champions on it, and whether the mode has one', () => {
+    const state = parseChampSelect({
+      ...session(),
+      benchChampions: [{ championId: 103 }, { championId: 0 }, { championId: 51 }],
+    })
+    expect(state?.benchEnabled).toBe(true)
+    expect(state?.bench).toEqual([103, 51]) // an empty slot is left out
+    expect(parseChampSelect({ ...session(), benchEnabled: false })?.bench).toEqual([])
+  })
+
   it('finds the player’s champion, and whether the queue is ARAM: Mayhem', () => {
     expect(parseChampSelect(session())).toEqual(MAYHEM)
     expect(parseChampSelect(session({ queueId: 3270 }))?.mayhem).toBe(true)

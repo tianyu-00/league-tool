@@ -19,6 +19,7 @@ import { createGameDataService } from './game-data-service.js'
 import { createStatsClient } from '../stats/index.js'
 import { createMatchHistoryService } from './match-history-service.js'
 import { createItemSetService } from './item-set-service.js'
+import { createBenchService } from './bench-service.js'
 import { createBuildImportService } from './build-import-service.js'
 import { createMayhemService } from './mayhem-service.js'
 import { createOverlayService } from './overlay-service.js'
@@ -113,6 +114,7 @@ export async function createServices({ userDataDir, openPath, capture }) {
     itemSets,
     runes,
     rewards: createRewardService({ lcu }),
+    bench: createBenchService({ lcu, champSelect }),
     augments,
     buildImport: createBuildImportService({
       lcu,

@@ -1,3 +1,4 @@
+import BenchPanel from '@/components/BenchPanel.jsx'
 import GameIcon from '@/components/GameIcon.jsx'
 import RankEmblem from '@/components/RankEmblem.jsx'
 import { RefreshIcon } from '@/components/icons.jsx'
@@ -376,6 +377,8 @@ export default function CurrentMatchPage({ onOpenPlayer }) {
           Refresh
         </button>
       </div>
+
+      <BenchPanel />
 
       {teams.map((team) => {
         const players = roster.players.filter((p) => p.team === team.id)

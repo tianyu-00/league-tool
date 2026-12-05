@@ -116,6 +116,15 @@ the others are claimed whole. Nothing is claimed by itself, only by a click on C
 - Missions are unverified (none were claimable). The event row lists what waits (options in the
   `Unselected` state of the track and bonus items).
 
+## Bench panel (started 2026-12-05, at the owner's request)
+
+For ARAM and ARAM: Mayhem champion selects, a Bench panel on the Current match page: your champion
+and the bench champions with a Swap button each (Mayhem also shows the tier). Manual only: the
+owner chose no auto-swap and no tier-based picking.
+
+- [done, swap not yet run in a real champion select] `bench` in the champ select state,
+  `bench-service`, IPC `bench:swap`, `BenchPanel` (`docs/lcu.md`, "Bench swap").
+
 Open items carried over:
 
 - The Home page is the former Match history page (renamed 0.12.10). The M5 "Profile and stats views"

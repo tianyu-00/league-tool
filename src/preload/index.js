@@ -29,12 +29,12 @@ const api = {
    * The champion select the player is in: `mayhem` is true in ARAM: Mayhem, `championId` is the
    * player's champion right now (null before one is assigned).
    *
-   * @returns {Promise<{ active: boolean, queueId: number | null, mayhem: boolean, championId: number | null, phase: string | null }>}
+   * @returns {Promise<{ active: boolean, queueId: number | null, mayhem: boolean, championId: number | null, phase: string | null, benchEnabled: boolean, bench: number[] }>}
    */
   getChampSelectState: () => ipcRenderer.invoke(IPC.CHAMP_SELECT_STATE),
 
   /**
-   * @param {(state: { active: boolean, queueId: number | null, mayhem: boolean, championId: number | null, phase: string | null }) => void} callback
+   * @param {(state: { active: boolean, queueId: number | null, mayhem: boolean, championId: number | null, phase: string | null, benchEnabled: boolean, bench: number[] }) => void} callback
    * @returns {() => void} unsubscribe
    */
   onChampSelectChange(callback) {
@@ -217,6 +217,14 @@ const api = {
    * @returns {Promise<{ ok: true, title: string } | { ok: false, error: { code: string, message: string } }>}
    */
   importRunes: (championId, request) => ipcRenderer.invoke(IPC.RUNES_IMPORT, championId, request),
+
+  /**
+   * Swaps the player's champion with one on the bench (ARAM, ARAM: Mayhem).
+   *
+   * @param {number} championId
+   * @returns {Promise<{ ok: true } | { ok: false, error: { code: string, message: string } }>}
+   */
+  swapBench: (championId) => ipcRenderer.invoke(IPC.BENCH_SWAP, championId),
 
   /**
    * What the client holds for the player to claim: `{ grants, missions, events, failed }`.

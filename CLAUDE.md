@@ -44,6 +44,7 @@ src/main/            Electron main process
 src/preload/         contextBridge API exposed as `window.api`
 src/renderer/        React UI (src/renderer/src), Tailwind in index.css
 src/shared/          constants shared by all three sides (IPC channel names, app name)
+resources/           the app icon: icon.svg is the source; scripts/make-icons.cjs makes icon.png and build/icon.ico
 ```
 
 Path aliases: `@shared` -> `src/shared` (all targets), `@` -> `src/renderer/src` (renderer).

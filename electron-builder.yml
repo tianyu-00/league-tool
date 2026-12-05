@@ -6,6 +6,7 @@ directories:
   output: dist
 files:
   - out/**
+  - resources/icon.png
   - package.json
 # The text recogniser runs its workers from real files, not from inside the asar archive.
 asarUnpack:
@@ -13,6 +14,8 @@ asarUnpack:
   - node_modules/tesseract.js-core/**
 win:
   target: nsis
+  # Made from resources/icon.svg by scripts/make-icons.cjs.
+  icon: build/icon.ico
 nsis:
   oneClick: false
   allowToChangeInstallationDirectory: true

@@ -6,7 +6,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
-## [0.29.1] - 2026-12-05
+## [0.30.0] - 2026-12-05
+
+### Added
+
+- An app icon: a little cat-eared spirit with a gold gem, for the window, the taskbar and the
+  installer. Its source is `resources/icon.svg`; `scripts/make-icons.cjs` makes the files.
 
 ### Fixed
 

@@ -8,6 +8,7 @@ import { handleAssetProtocol, registerAssetScheme } from './protocol.js'
 import { createOverlayWindow } from './overlay/window.js'
 import { createServices } from './services/index.js'
 import { createScreenCapture } from './vision/capture.js'
+import icon from '../../resources/icon.png?asset'
 
 /** @param {number} uiScale  Interface size from the settings. */
 // When the window was last moved or resized: the augment overlay takes no screen pictures while
@@ -22,6 +23,7 @@ function createWindow(uiScale) {
     minHeight: 560,
     show: false,
     title: APP_NAME,
+    icon,
     backgroundColor: WINDOW_THEME.background,
     // Custom title bar: the page draws the bar; Windows still draws the min/max/close buttons
     // (keeps snap layouts and native behaviour) in our colours.

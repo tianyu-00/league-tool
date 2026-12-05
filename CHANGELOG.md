@@ -17,7 +17,8 @@ All notable changes to this project are documented here. The format follows
   nothing changes, so the app and the file agree. The reason is printed in the app's console.
 - The window stuttering when dragged during a Mayhem game with the augment overlay on: the overlay
   took a full screen picture every second and scanned it, all game. It now takes a small picture to
-  look for the cards and a full one only when they are there (and every fifth second as a net).
+  look for the cards and a full one only when they are there (and every fifth second as a net),
+  and none at all while the window is being dragged or resized.
 
 ## [0.29.0] - 2026-12-05
 

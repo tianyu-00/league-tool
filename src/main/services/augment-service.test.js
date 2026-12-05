@@ -18,6 +18,7 @@ function setup({
   queueId = 2400,
   locale = 'zh_CN',
   screen = () => frame({ cards: 3, seed: 1 }),
+  paused = () => false,
   texts = [['拯救', '弹球', '高压锅']],
 } = {}) {
   let current = { phase }
@@ -53,6 +54,7 @@ function setup({
       onChange: (fn) => (settingsListeners.push(fn), () => {}),
     },
     capture,
+    paused,
     reader,
     measureName: () => measure(),
     intervalMs: 1e9, // the test takes the pictures itself
@@ -308,6 +310,17 @@ describe('reading the offer', () => {
       'full',
     ])
     expect(t.service.get().offer).toHaveLength(3)
+  })
+
+  it('takes no pictures while it is paused, and carries on after', async () => {
+    let moving = true
+    const t = setup({ paused: () => moving })
+    await t.status('watching')
+    await t.service.tick()
+    expect(t.capture).not.toHaveBeenCalled()
+    moving = false
+    await t.service.tick()
+    expect(t.capture).toHaveBeenCalled()
   })
 
   it('reports a window it cannot capture, and carries on when it can again', async () => {

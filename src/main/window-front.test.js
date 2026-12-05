@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { bringToFront } from './window-front.js'
+import { bringToFront, bringToFrontSoon } from './window-front.js'
 
 function fakeWindow({ minimized = false, destroyed = false } = {}) {
   const calls = []
@@ -42,5 +42,18 @@ describe('bringToFront', () => {
     const win = fakeWindow({ destroyed: true })
     bringToFront(win)
     expect(win.calls).toEqual([])
+  })
+})
+
+describe('bringToFrontSoon', () => {
+  it('brings the window forward at each delay, so one lands after the game window opens', () => {
+    const win = fakeWindow()
+    const scheduled = []
+    bringToFrontSoon(win, { delays: [0, 2000], schedule: (fn, ms) => scheduled.push([fn, ms]) })
+    expect(scheduled.map(([, ms]) => ms)).toEqual([0, 2000])
+    expect(win.calls).toEqual([]) // nothing yet: each attempt runs at its own time
+    scheduled[0][0]()
+    scheduled[1][0]()
+    expect(win.calls.filter(([name]) => name === 'focus')).toHaveLength(2)
   })
 })

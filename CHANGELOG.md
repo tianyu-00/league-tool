@@ -6,6 +6,16 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.24.1] - 2026-12-05
+
+### Fixed
+
+- The window did not stay in front of the game when the match started: it came forward at the first
+  moment of the loading screen, and the game's own window opened on top of it two seconds later.
+  The window is now brought forward again at 1.5, 3 and 5 seconds. (Recorded with a window-order
+  recorder: the app was first, then the game window covered it.) The bring-to-front requests are
+  logged, to find out why it did not come forward when a game ended.
+
 ## [0.24.0] - 2026-12-05
 
 ### Added

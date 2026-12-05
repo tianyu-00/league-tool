@@ -16,3 +16,28 @@ export function bringToFront(win) {
   win.setAlwaysOnTop(false)
   win.focus()
 }
+
+/**
+ * When the match starts the game's own window appears a second or two after the loading screen
+ * begins, and it opens on top of ours. So the window is brought forward several times over the
+ * first few seconds, the later ones landing after the game window is there (seen with a window
+ * recorder, 2026-12-05). Each request is one `bringToFront`.
+ *
+ * @param {Parameters<typeof bringToFront>[0]} win
+ * @param {{
+ *   delays?: number[],
+ *   schedule?: (fn: () => void, ms: number) => unknown,
+ *   log?: (message: string) => void,
+ * }} [options]  delays: milliseconds after the request for each attempt.
+ */
+export function bringToFrontSoon(
+  win,
+  { delays = [0, 1500, 3000, 5000], schedule = setTimeout, log = () => {} } = {},
+) {
+  delays.forEach((ms, i) => {
+    schedule(() => {
+      log(`bring to front, attempt ${i + 1} of ${delays.length} (after ${ms} ms)`)
+      bringToFront(win)
+    }, ms)
+  })
+}

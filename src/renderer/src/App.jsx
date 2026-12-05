@@ -72,6 +72,9 @@ export default function App() {
   useEffect(() => {
     if (gameStarted(lastPhase.current, phase) && settings?.champSelectAutoOpen !== false) {
       setPage('match')
+      console.info(
+        '[auto-open] the match started: opening Current match and bringing the window forward',
+      )
       void window.api.bringToFront()
     }
     lastPhase.current = phase
@@ -88,6 +91,7 @@ export default function App() {
       settings?.postGameAutoOpen !== false
     ) {
       setPage('postgame')
+      console.info('[auto-open] the game ended: opening Post-game and bringing the window forward')
       void window.api.bringToFront()
     }
     seenGames.current = postGame.seq

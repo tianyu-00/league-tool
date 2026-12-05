@@ -1,7 +1,7 @@
 {
   "name": "league-tool",
   "productName": "League Tool",
-  "version": "0.25.1",
+  "version": "0.26.0",
   "description": "A lightweight companion for the League of Legends client",
   "private": true,
   "type": "module",

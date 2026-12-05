@@ -6,6 +6,15 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.26.0] - 2026-12-05
+
+### Changed
+
+- The title bar Automations panel is about half as tall: each automation is a single line with its
+  switch, and what it does shows when you point at it. They are grouped by when they act (Match
+  found, Champion select, In the game, After the game), in the order a match goes, so all of them
+  fit and the "More options in Settings" link is always in view.
+
 ## [0.25.1] - 2026-12-05
 
 ### Changed

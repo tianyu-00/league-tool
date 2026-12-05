@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { AUTOMATIONS, enabledCount } from '@/lib/automations.js'
+import { AUTOMATION_GROUPS, AUTOMATIONS, enabledCount } from '@/lib/automations.js'
 import { AutomationIcon } from './icons.jsx'
 
 /**
@@ -78,33 +78,53 @@ export default function AutomationMenu({ settings, onChange, onOpenSettings }) {
           <p className="px-2.5 pt-1.5 pb-1 text-[0.6875rem] font-medium tracking-wide text-fg-subtle uppercase">
             Automations
           </p>
-          <ul>
-            {AUTOMATIONS.map((automation) => {
-              const id = `automation-${automation.key}`
-              const on = !!settings?.[automation.key]
-              return (
-                <li key={automation.key}>
-                  <label
-                    htmlFor={id}
-                    className="flex cursor-pointer items-start gap-3 rounded-md px-2.5 py-2 hover:bg-raised/60"
-                  >
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-sm font-medium text-fg">{automation.label}</span>
-                      <span className="block text-xs text-fg-subtle">{automation.note}</span>
-                    </span>
-                    <input
-                      id={id}
-                      type="checkbox"
-                      role="switch"
-                      checked={on}
-                      onChange={(event) => onChange({ [automation.key]: event.target.checked })}
-                      className="mt-0.5 size-4 shrink-0 accent-accent"
-                    />
-                  </label>
-                </li>
-              )
-            })}
-          </ul>
+          {AUTOMATION_GROUPS.map((group) => (
+            <section key={group} aria-label={group}>
+              <h3 className="px-2.5 pt-2 pb-0.5 text-[0.625rem] font-semibold tracking-wider text-fg-faint uppercase">
+                {group}
+              </h3>
+              <ul>
+                {AUTOMATIONS.filter((automation) => automation.group === group).map(
+                  (automation) => {
+                    const id = `automation-${automation.key}`
+                    const on = !!settings?.[automation.key]
+                    return (
+                      // The name and the switch only; what it does shows when the row is pointed at
+                      // or focused (and is the switch's description for a screen reader).
+                      <li key={automation.key} className="group relative">
+                        <label
+                          htmlFor={id}
+                          className="flex cursor-pointer items-center gap-3 rounded-md px-2.5 py-1.5 group-focus-within:bg-raised/60 hover:bg-raised/60"
+                        >
+                          <span className="min-w-0 flex-1 text-sm font-medium text-fg">
+                            {automation.label}
+                          </span>
+                          <input
+                            id={id}
+                            type="checkbox"
+                            role="switch"
+                            aria-describedby={`${id}-note`}
+                            checked={on}
+                            onChange={(event) =>
+                              onChange({ [automation.key]: event.target.checked })
+                            }
+                            className="size-4 shrink-0 accent-accent"
+                          />
+                        </label>
+                        <span
+                          id={`${id}-note`}
+                          role="tooltip"
+                          className="pointer-events-none absolute inset-x-2.5 top-full z-10 hidden rounded-md border border-line-strong bg-canvas px-2.5 py-1.5 text-xs text-fg-muted shadow-lg group-focus-within:block group-hover:block"
+                        >
+                          {automation.note}
+                        </span>
+                      </li>
+                    )
+                  },
+                )}
+              </ul>
+            </section>
+          ))}
           <button
             type="button"
             onClick={() => {

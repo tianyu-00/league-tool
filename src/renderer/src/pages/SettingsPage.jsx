@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { SubSettingIcon } from '@/components/icons.jsx'
 import { APP_NAME } from '@shared/app-info.js'
 import { UI_SCALES } from '@shared/ui-scale.js'
@@ -6,6 +6,10 @@ import { useAppVersion, useSgpStatus, useUpdate } from '@/lib/hooks.js'
 
 // Every control has the same height (fixed, not padding-based: inputs and selects size
 // differently with padding) and fills the row's fixed-width control column.
+/** How long after a change it is saved, and how long "Saved" stays on screen. */
+const SAVE_DELAY_MS = 500
+const SAVED_SHOWN_MS = 2000
+
 const CONTROL =
   'h-9 w-full rounded-md border border-line-strong bg-raised px-3 text-sm text-fg placeholder:text-fg-faint focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none'
 
@@ -13,9 +17,12 @@ const CONTROL =
  * @param {{
  *   settings: import('@/lib/hooks.js').Settings,
  *   onSave: (patch: object) => Promise<{ ok: boolean, issues?: string[] }>,
+ *   savedAt: number,
  * }} props
+ *   Changes are saved as they are made (`onSave`); `savedAt` is when the last save worked, kept by
+ *   the app so it survives this page being rebuilt after a save.
  */
-export default function SettingsPage({ settings, onSave }) {
+export default function SettingsPage({ settings, onSave, savedAt }) {
   const [installDir, setInstallDir] = useState(settings.installDir ?? '')
   const [uiScale, setUiScale] = useState(settings.uiScale)
   const [autoSpells, setAutoSpells] = useState(settings.mayhemAutoSpells)
@@ -42,9 +49,15 @@ export default function SettingsPage({ settings, onSave }) {
   const version = useAppVersion()
   const { status: sgp, check } = useSgpStatus()
   const [saving, setSaving] = useState(false)
-  const [result, setResult] = useState(
-    /** @type {{ ok: boolean, issues?: string[] } | null} */ (null),
-  )
+  const [problems, setProblems] = useState(/** @type {string[]} */ ([]))
+  // "Saved" shows for a moment after each save: a render once the time is up takes it away.
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    if (!savedAt) return
+    const timer = setTimeout(() => setNow(Date.now()), SAVED_SHOWN_MS + 50)
+    return () => clearTimeout(timer)
+  }, [savedAt])
+  const justSaved = savedAt > 0 && Math.max(now, savedAt) - savedAt < SAVED_SHOWN_MS
 
   const dirty =
     installDir.trim() !== (settings.installDir ?? '') ||
@@ -71,10 +84,9 @@ export default function SettingsPage({ settings, onSave }) {
     recognise !== settings.augmentRecognition ||
     flashKey !== settings.flashKey
 
-  async function handleSubmit(event) {
-    event.preventDefault()
+  async function save() {
     setSaving(true)
-    setResult(null)
+    setProblems([])
     const next = await onSave({
       installDir: installDir.trim() || null,
       uiScale,
@@ -101,18 +113,65 @@ export default function SettingsPage({ settings, onSave }) {
       flashKey,
     })
     setSaving(false)
-    setResult(next)
     if (next.ok) setInstallDir((value) => value.trim())
+    else setProblems(next.issues ?? ['Could not save settings.'])
   }
+
+  // Every change is saved a moment after it is made (a typed number only once it is a valid one).
+  // A save that did not work is not tried again until something else changes.
+  const draftKey = JSON.stringify([
+    installDir.trim(),
+    uiScale,
+    autoSpells,
+    autoItems,
+    diversify,
+    chatNote,
+    autoOpen,
+    checkOnStart,
+    debugMode,
+    together,
+    csOpen,
+    autoAccept,
+    acceptDelay,
+    autoHonor,
+    honorType,
+    honorDelay,
+    playAgain,
+    playAgainDelay,
+    autoStart,
+    startDelay,
+    autoRunes,
+    recognise,
+    flashKey,
+  ])
+  useEffect(() => {
+    if (!dirty) return
+    const timer = setTimeout(() => void save(), SAVE_DELAY_MS)
+    return () => clearTimeout(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draftKey])
 
   return (
     <section className="mx-auto w-full max-w-[82rem] space-y-6 p-8">
-      <h1 className="text-2xl font-semibold">Settings</h1>
+      <div className="flex items-baseline justify-between gap-4">
+        <h1 className="text-2xl font-semibold">Settings</h1>
+        <p role="status" className="text-sm text-ok">
+          {saving ? <span className="text-fg-muted">Saving…</span> : justSaved ? 'Saved' : ''}
+        </p>
+      </div>
       <p className="-mt-3 text-sm text-fg-muted">
         The automations can also be switched on and off with the robot button in the title bar.
+        Changes are saved as you make them.
       </p>
+      {problems.length > 0 && (
+        <ul role="alert" className="space-y-1 text-sm text-danger">
+          {problems.map((issue) => (
+            <li key={issue}>{issue}</li>
+          ))}
+        </ul>
+      )}
 
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={(event) => event.preventDefault()} className="space-y-4">
         <SettingsGroup title="General">
           <SettingRow
             id="install-dir"
@@ -516,25 +575,6 @@ export default function SettingsPage({ settings, onSave }) {
             </label>
           </SettingRow>
         </SettingsGroup>
-
-        {result && !result.ok && (
-          <ul role="alert" className="space-y-1 text-sm text-danger">
-            {result.issues?.map((issue) => (
-              <li key={issue}>{issue}</li>
-            ))}
-          </ul>
-        )}
-
-        <div className="flex items-center justify-end gap-4">
-          {result?.ok && !dirty && <span className="text-sm text-ok">Saved</span>}
-          <button
-            type="submit"
-            disabled={!dirty || saving}
-            className="rounded-md bg-accent px-4 py-2 text-sm font-medium text-on-accent hover:bg-accent-hover focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            {saving ? 'Saving…' : 'Save'}
-          </button>
-        </div>
       </form>
 
       <SettingsGroup title="About">

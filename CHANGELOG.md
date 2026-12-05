@@ -15,6 +15,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- The Settings page saves each change as you make it (a typed number once it is valid), with "Saved"
+  shown at the top, so there is no Save button to scroll down to.
 - The on/off boxes are now capsule switches, in the title bar panel, Settings and the Log page.
 
 ### Fixed

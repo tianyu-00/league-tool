@@ -28,6 +28,16 @@ export default function App() {
   const { state: updateInfo } = useUpdate()
   const postGame = usePostGame()
   const { settings, update } = useSettings()
+  // When the last save from the Settings page worked: the page shows "Saved" from it.
+  const [savedAt, setSavedAt] = useState(0)
+  const saveFromSettings = useCallback(
+    async (/** @type {object} */ patch) => {
+      const result = await update(patch)
+      if (result.ok) setSavedAt(Date.now())
+      return result
+    },
+    [update],
+  )
   const ownPuuid = summoner?.puuid ?? null
 
   /** Open a player's history in their tab (null / yourself = your own tab). */
@@ -227,7 +237,12 @@ export default function App() {
             {/* Keyed by the automations, so the page shows a switch that was turned in the title bar
                 (turning one there drops edits not saved yet here). */}
             {page === 'settings' && (
-              <SettingsPage key={automationKey(settings)} settings={settings} onSave={update} />
+              <SettingsPage
+                key={automationKey(settings)}
+                settings={settings}
+                onSave={saveFromSettings}
+                savedAt={savedAt}
+              />
             )}
           </main>
           {scrolledDown && (

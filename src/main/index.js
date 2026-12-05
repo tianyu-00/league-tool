@@ -73,8 +73,10 @@ app.whenReady().then(async () => {
     userDataDir: app.getPath('userData'),
     openPath: (path) => shell.openPath(path),
     capture: createScreenCapture({ desktopCapturer, screen }),
+    appVersion: app.getVersion(),
   })
   registerIpc(services)
+  services.update.start()
   const overlayWindow = createOverlayWindow({
     BrowserWindow,
     screen,

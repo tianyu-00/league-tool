@@ -13,6 +13,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
  * @property {boolean} itemSetDiversify
  * @property {boolean} mayhemChatNote
  * @property {boolean} postGameAutoOpen
+ * @property {boolean} checkUpdatesOnStart
  * @property {number} togetherThreshold
  * @property {boolean} autoAcceptMatch
  * @property {number} autoAcceptDelay
@@ -563,4 +564,49 @@ export function useRewards() {
     data: result?.value ?? null,
     reload: useCallback(() => setAttempt((n) => n + 1), []),
   }
+}
+
+/**
+ * @typedef {Object} UpdateInfo
+ * @property {'idle' | 'checking' | 'ready' | 'failed'} status
+ * @property {string} current
+ * @property {{ version: string, url: string, name: string | null, publishedAt: string | null } | null} latest
+ * @property {boolean} available  A newer version than the running one exists.
+ * @property {boolean} none  The repository has no release to read.
+ * @property {number | null} checkedAt
+ * @property {string | null} error
+ */
+
+/**
+ * What the update check knows, kept current, and a function that asks GitHub again.
+ */
+export function useUpdate() {
+  const [state, setState] = useState(
+    /** @type {UpdateInfo} */ ({
+      status: 'idle',
+      current: '',
+      latest: null,
+      available: false,
+      none: false,
+      checkedAt: null,
+      error: null,
+    }),
+  )
+  useEffect(() => {
+    let active = true
+    let pushed = false
+    const unsubscribe = window.api.onUpdateChange((next) => {
+      pushed = true
+      setState(next)
+    })
+    window.api.getUpdateState().then((current) => {
+      if (active && !pushed) setState(current)
+    })
+    return () => {
+      active = false
+      unsubscribe()
+    }
+  }, [])
+  const check = useCallback(() => window.api.checkForUpdates(), [])
+  return { state, check }
 }

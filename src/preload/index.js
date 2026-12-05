@@ -8,6 +8,26 @@ import { IPC } from '@shared/ipc-channels.js'
 const api = {
   getAppInfo: () => ipcRenderer.invoke(IPC.APP_GET_INFO),
 
+  /**
+   * What the update check knows: `{ status, current, latest, available, none, checkedAt, error }`.
+   *
+   * @returns {Promise<any>}
+   */
+  getUpdateState: () => ipcRenderer.invoke(IPC.UPDATE_STATE),
+
+  /**
+   * @param {(state: any) => void} callback
+   * @returns {() => void} unsubscribe
+   */
+  onUpdateChange(callback) {
+    const listener = (_event, state) => callback(state)
+    ipcRenderer.on(IPC.UPDATE_CHANGED, listener)
+    return () => ipcRenderer.removeListener(IPC.UPDATE_CHANGED, listener)
+  },
+
+  /** Asks GitHub for the latest release now. @returns {Promise<any>} the new state */
+  checkForUpdates: () => ipcRenderer.invoke(IPC.UPDATE_CHECK),
+
   /** @returns {Promise<{ status: string, summoner: object | null, phase: string | null }>} */
   getClientState: () => ipcRenderer.invoke(IPC.CLIENT_STATE),
 

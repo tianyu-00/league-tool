@@ -69,6 +69,7 @@ describe('settings store', () => {
       itemSetDiversify: false,
       mayhemChatNote: false,
       postGameAutoOpen: true,
+      checkUpdatesOnStart: true,
       togetherThreshold: 3,
       autoAcceptMatch: false,
       autoAcceptDelay: 1.5,

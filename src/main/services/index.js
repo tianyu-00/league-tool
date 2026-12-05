@@ -16,7 +16,9 @@ import { createChampSelectService } from './champ-select-service.js'
 import { createClientStateService } from './client-state-service.js'
 import { createConnectionService } from './connection-service.js'
 import { createGameDataService } from './game-data-service.js'
+import { createHttp } from '../stats/http.js'
 import { createStatsClient } from '../stats/index.js'
+import { createUpdateClient } from '../update/client.js'
 import { createMatchHistoryService } from './match-history-service.js'
 import { createItemSetService } from './item-set-service.js'
 import { createBenchService } from './bench-service.js'
@@ -32,20 +34,29 @@ import { createRewardService } from './reward-service.js'
 import { createRuneService } from './rune-service.js'
 import { createSettingsService } from './settings-service.js'
 import { createSgpService } from './sgp-service.js'
+import { createUpdateService } from './update-service.js'
 
 /**
  * @param {{
  *   userDataDir: string,
  *   openPath: (path: string) => Promise<string>,
  *   capture: () => Promise<import('../vision/capture.js').Frame | null>,
+ *   appVersion: string,
  * }} options
  *   userDataDir: Electron's `app.getPath('userData')`; openPath: Electron's `shell.openPath`;
- *   capture: a picture of the display the game is on.
+ *   capture: a picture of the display the game is on; appVersion: Electron's `app.getVersion()`.
  */
-export async function createServices({ userDataDir, openPath, capture }) {
+export async function createServices({ userDataDir, openPath, capture, appVersion }) {
   const store = createSettingsStore({ filePath: join(userDataDir, 'settings.json') })
   await store.load()
   const settings = createSettingsService({ store })
+
+  // Its own cache and rate limiter, so "check for updates" never clears the stats cache.
+  const update = createUpdateService({
+    client: createUpdateClient({ http: createHttp() }),
+    currentVersion: appVersion,
+    settings,
+  })
 
   const lcu = createLcuClient()
   const connection = new LcuConnection({
@@ -100,6 +111,7 @@ export async function createServices({ userDataDir, openPath, capture }) {
 
   return {
     settings,
+    update,
     connection: connectionService,
     clientState,
     champSelect,

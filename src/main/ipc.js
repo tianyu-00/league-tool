@@ -13,6 +13,14 @@ import { SettingsValidationError } from './settings/store.js'
 export function registerIpc(services) {
   ipcMain.handle(IPC.APP_GET_INFO, () => ({ version: app.getVersion() }))
 
+  ipcMain.handle(IPC.UPDATE_STATE, () => services.update.get())
+  ipcMain.handle(IPC.UPDATE_CHECK, () => services.update.check())
+  services.update.onChange((state) => {
+    for (const win of BrowserWindow.getAllWindows()) {
+      win.webContents.send(IPC.UPDATE_CHANGED, state)
+    }
+  })
+
   ipcMain.handle(IPC.CLIENT_STATE, () => services.clientState.get())
   services.clientState.onChange((state) => {
     for (const win of BrowserWindow.getAllWindows()) {

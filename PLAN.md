@@ -128,6 +128,17 @@ owner chose no auto-swap and no tier-based picking.
 - [done, swaps worked in the owner's custom games] `bench` in the champ select state,
   `bench-service`, IPC `bench:swap`, `BenchPanel` (`docs/lcu.md`, "Bench swap").
 
+## Update check (2026-12-05, at the owner's request)
+
+The app reads the latest GitHub release of its repository (`REPO` in `app-info.js`) at startup (a
+setting, on by default) and from a button in Settings > About, and tells the player when a newer
+version exists, with a link to the release page. No download or install by itself (the owner chose
+a notice and a link). `docs/releases.md` has what the app asks and how to publish a release.
+
+- [done, no release exists yet] `update/` (version compare, GitHub client), `update-service`, the
+  Settings rows, a dot on Settings. Seen live: the startup check reached GitHub and got 404, shown as
+  "No release found". Not seen with a real release: publish one (tag, installer) to see "available".
+
 Open items carried over:
 
 - The Home page is the former Match history page (renamed 0.12.10). The M5 "Profile and stats views"

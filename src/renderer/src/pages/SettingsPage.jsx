@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { SubSettingIcon } from '@/components/icons.jsx'
 import { APP_NAME } from '@shared/app-info.js'
 import { UI_SCALES } from '@shared/ui-scale.js'
-import { useAppVersion, useSgpStatus } from '@/lib/hooks.js'
+import ExternalLink from '@/components/ExternalLink.jsx'
+import { useAppVersion, useSgpStatus, useUpdate } from '@/lib/hooks.js'
 
 // Every control has the same height (fixed, not padding-based: inputs and selects size
 // differently with padding) and fills the row's fixed-width control column.
@@ -23,6 +24,7 @@ export default function SettingsPage({ settings, onSave }) {
   const [diversify, setDiversify] = useState(settings.itemSetDiversify)
   const [chatNote, setChatNote] = useState(settings.mayhemChatNote)
   const [autoOpen, setAutoOpen] = useState(settings.postGameAutoOpen)
+  const [checkOnStart, setCheckOnStart] = useState(settings.checkUpdatesOnStart)
   const [together, setTogether] = useState(settings.togetherThreshold)
   const [csOpen, setCsOpen] = useState(settings.champSelectAutoOpen)
   const [autoAccept, setAutoAccept] = useState(settings.autoAcceptMatch)
@@ -52,6 +54,7 @@ export default function SettingsPage({ settings, onSave }) {
     diversify !== settings.itemSetDiversify ||
     chatNote !== settings.mayhemChatNote ||
     autoOpen !== settings.postGameAutoOpen ||
+    checkOnStart !== settings.checkUpdatesOnStart ||
     together !== settings.togetherThreshold ||
     csOpen !== settings.champSelectAutoOpen ||
     autoAccept !== settings.autoAcceptMatch ||
@@ -79,6 +82,7 @@ export default function SettingsPage({ settings, onSave }) {
       itemSetDiversify: diversify,
       mayhemChatNote: chatNote,
       postGameAutoOpen: autoOpen,
+      checkUpdatesOnStart: checkOnStart,
       togetherThreshold: together,
       champSelectAutoOpen: csOpen,
       autoAcceptMatch: autoAccept,
@@ -200,6 +204,23 @@ export default function SettingsPage({ settings, onSave }) {
             <p className="text-sm text-fg-muted sm:text-right">
               {sgp.region ?? 'Log in to the League client'}
             </p>
+          </SettingRow>
+
+          <SettingRow
+            id="check-updates-on-start"
+            title="Check for updates on startup"
+            description="Asks GitHub for the latest release a few seconds after the app starts. Only the app name is sent. You can also check from About, below."
+          >
+            <label className="flex items-center gap-3 text-sm text-fg-muted sm:justify-end">
+              <input
+                id="check-updates-on-start"
+                type="checkbox"
+                checked={checkOnStart}
+                onChange={(e) => setCheckOnStart(e.target.checked)}
+                className="size-4 accent-accent"
+              />
+              {checkOnStart ? 'On' : 'Off'}
+            </label>
           </SettingRow>
         </SettingsGroup>
 
@@ -509,8 +530,59 @@ export default function SettingsPage({ settings, onSave }) {
             {version ? `v${version}` : '…'}
           </p>
         </SettingRow>
+        <SettingRow
+          title="Updates"
+          description="Looks for a newer version on GitHub. It only tells you and links to the download; nothing is installed for you."
+        >
+          <UpdateStatus />
+        </SettingRow>
       </SettingsGroup>
     </section>
+  )
+}
+
+/** The update check: what it found, a Check button and, when there is one, the Download link. */
+function UpdateStatus() {
+  const { state, check } = useUpdate()
+  const checking = state.status === 'checking'
+  const checkedAt = state.checkedAt ? new Date(state.checkedAt).toLocaleTimeString() : null
+  let text = 'Not checked yet.'
+  let tone = 'text-fg-muted'
+  if (checking) text = 'Checking…'
+  else if (state.status === 'failed') {
+    text = state.error ?? 'The update check failed.'
+    tone = 'text-danger'
+  } else if (state.status === 'ready' && state.none) {
+    text = 'No release found. If the repository is private, the check cannot see it.'
+  } else if (state.status === 'ready' && state.available && state.latest) {
+    text = `Version ${state.latest.version} is available.`
+    tone = 'text-ok'
+  } else if (state.status === 'ready') {
+    text = `You have the latest version${checkedAt ? ` (checked ${checkedAt})` : ''}.`
+  }
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center justify-between gap-3">
+        <span role="status" className={`text-sm ${tone}`}>
+          {text}
+        </span>
+        <button
+          type="button"
+          onClick={check}
+          disabled={checking}
+          className="h-8 shrink-0 rounded-md border border-line-strong px-3 text-xs font-medium text-fg-soft hover:bg-raised hover:text-fg focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          Check for updates
+        </button>
+      </div>
+      {state.available && state.latest && (
+        <p className="text-sm">
+          <ExternalLink href={state.latest.url}>
+            Download version {state.latest.version}
+          </ExternalLink>
+        </p>
+      )}
+    </div>
   )
 }
 

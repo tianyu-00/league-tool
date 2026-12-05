@@ -38,6 +38,7 @@ src/main/            Electron main process
   vision/            reading the augment choice off the League window: capture, OCR, matching
   overlay/           the in-game overlay window (transparent, click-through, always on top)
   services/          service layer combining LCU + SGP; the only API IPC handlers use
+  update/            update check: latest GitHub release, version compare (see docs/releases.md)
   settings/          settings file: zod schema, defaults, validated updates, atomic writes
 src/preload/         contextBridge API exposed as `window.api`
 src/renderer/        React UI (src/renderer/src), Tailwind in index.css
@@ -71,7 +72,8 @@ Path aliases: `@shared` -> `src/shared` (all targets), `@` -> `src/renderer/src`
 - Prettier: no semicolons, single quotes, width 100. Use JSDoc for shapes of LCU/SGP data.
 - The app name is a placeholder; keep it in `src/shared/app-info.js`, `package.json` and
   `electron-builder.yml` so renaming is easy.
-- Version lives in `package.json` and `VERSION`; keep them in sync.
+- Version lives in `package.json` and `VERSION`; keep them in sync. The app's update check reads the
+  latest GitHub release of `REPO` (`src/shared/app-info.js`); how to publish one is in `docs/releases.md`.
 
 ## Gotchas
 

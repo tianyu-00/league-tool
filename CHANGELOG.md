@@ -6,6 +6,18 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.27.0] - 2026-12-05
+
+### Added
+
+- Update check. A few seconds after the app starts (Settings > General > "Check for updates on
+  startup", on by default) and from a "Check for updates" button in Settings > About, the app reads
+  the latest GitHub release of its repository and compares its version. A newer one shows "Version
+  X is available" with a Download link to the release page, and a dot on Settings in the sidebar.
+  It only tells you: nothing is downloaded or installed. Only the app name is sent to GitHub.
+  Without a published release (or with a private repository) it says that no release was found.
+  How to publish a release: `docs/releases.md`.
+
 ## [0.26.1] - 2026-12-05
 
 ### Fixed

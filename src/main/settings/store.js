@@ -21,6 +21,8 @@ import { DEFAULT_UI_SCALE, UI_SCALE_VALUES } from '@shared/ui-scale.js'
  *   `celebration` line in the champion select chat. Off by default.
  * @property {number} togetherThreshold  How many of two players' recent games on the same team make
  *   them "often together" on the Current match page (2 to 10). 3 by default.
+ * @property {boolean} checkUpdatesOnStart  Look for a newer version of the app shortly after it
+ *   starts (one request to GitHub). On by default.
  * @property {boolean} postGameAutoOpen  Open the Post-game page by itself when a game ends. On by
  *   default.
  * @property {boolean} champSelectAutoOpen  Open the Champ select page by itself when a champion
@@ -61,6 +63,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   itemSetDiversify: false,
   mayhemChatNote: false,
   postGameAutoOpen: true,
+  checkUpdatesOnStart: true,
   togetherThreshold: 3,
   autoAcceptMatch: false,
   autoAcceptDelay: 0,
@@ -94,6 +97,7 @@ const fields = {
   itemSetDiversify: z.boolean(),
   mayhemChatNote: z.boolean(),
   postGameAutoOpen: z.boolean(),
+  checkUpdatesOnStart: z.boolean(),
   togetherThreshold: z.number().int().min(2).max(10),
   autoAcceptMatch: z.boolean(),
   autoAcceptDelay: z.number().min(0).max(8),

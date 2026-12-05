@@ -12,6 +12,12 @@ export const IPC = Object.freeze({
   SETTINGS_GET: 'settings:get',
   /** invoke(patch) -> { ok: true, settings } | { ok: false, issues: string[] } */
   SETTINGS_UPDATE: 'settings:update',
+  /** invoke -> UpdateState: what the update check knows (see update-service.js) */
+  UPDATE_STATE: 'update:state',
+  /** main -> renderer push, same payload as UPDATE_STATE */
+  UPDATE_CHANGED: 'update:changed',
+  /** invoke -> UpdateState after asking GitHub again */
+  UPDATE_CHECK: 'update:check',
   /** invoke -> { state, region, error } (SgpStatus) */
   SGP_STATUS: 'sgp:status',
   /** main -> renderer push, same payload as SGP_STATUS */

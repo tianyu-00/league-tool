@@ -4,7 +4,7 @@ import AutomationMenu from '@/components/AutomationMenu.jsx'
 import Sidebar from '@/components/Sidebar.jsx'
 import TitleBar from '@/components/TitleBar.jsx'
 import { ArrowUpIcon } from '@/components/icons.jsx'
-import { useChampSelect, useClientState, usePostGame, useSettings } from '@/lib/hooks.js'
+import { useChampSelect, useClientState, usePostGame, useSettings, useUpdate } from '@/lib/hooks.js'
 import { AUTOMATIONS } from '@/lib/automations.js'
 import { gameStarted } from '@/lib/gameflow.js'
 import { SELF, initialTabs, tabsReducer } from '@/lib/tabs.js'
@@ -23,6 +23,7 @@ export default function App() {
   const [tabState, dispatch] = useReducer(tabsReducer, undefined, initialTabs)
   const { status, summoner, phase, ranked } = useClientState()
   const champSelect = useChampSelect()
+  const { state: updateInfo } = useUpdate()
   const postGame = usePostGame()
   const { settings, update } = useSettings()
   const ownPuuid = summoner?.puuid ?? null
@@ -161,6 +162,7 @@ export default function App() {
           attention={{
             mayhem: champSelect.active && champSelect.mayhem,
             match: champSelect.active,
+            settings: updateInfo.available,
           }}
         />
         <div className="relative min-w-0 flex-1">

@@ -1,5 +1,3 @@
-import { EventEmitter } from 'node:events'
-
 /** @typedef {import('../settings/store.js').Settings} Settings */
 /** @typedef {import('../settings/store.js').SettingsStore} SettingsStore */
 
@@ -9,7 +7,8 @@ import { EventEmitter } from 'node:events'
  * @param {{ store: SettingsStore }} deps  A store that has already been loaded.
  */
 export function createSettingsService({ store }) {
-  const emitter = new EventEmitter()
+  /** @type {Set<(settings: Settings) => void>} */
+  const listeners = new Set()
 
   return {
     /** @returns {Settings} */
@@ -22,7 +21,17 @@ export function createSettingsService({ store }) {
      */
     async update(patch) {
       const settings = await store.update(patch)
-      emitter.emit('change', settings)
+      // One listener failing must not fail the save (it is done) or keep the others from hearing it.
+      for (const listener of listeners) {
+        try {
+          listener(settings)
+        } catch (error) {
+          console.warn(
+            'A settings listener failed:',
+            /** @type {Error} */ (error)?.message ?? error,
+          )
+        }
+      }
       return settings
     },
 
@@ -31,8 +40,8 @@ export function createSettingsService({ store }) {
      * @returns {() => void} unsubscribe
      */
     onChange(listener) {
-      emitter.on('change', listener)
-      return () => emitter.off('change', listener)
+      listeners.add(listener)
+      return () => listeners.delete(listener)
     },
   }
 }

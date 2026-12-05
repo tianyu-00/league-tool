@@ -1,4 +1,4 @@
-import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
 import { z } from 'zod'
 import { REGION_CODES } from '@shared/regions.js'
@@ -182,29 +182,7 @@ export function createSettingsStore({ filePath }) {
     const temp = `${filePath}.tmp`
     await mkdir(dirname(filePath), { recursive: true })
     await writeFile(temp, `${JSON.stringify(settings, null, 2)}\n`, 'utf8')
-    // Windows can refuse to rename over a file another program has open (a virus scanner, a
-    // backup tool, an anti-cheat while a game runs): try again a few times, then write the file
-    // itself, which is not atomic but is better than losing the change.
-    for (let attempt = 1; ; attempt++) {
-      try {
-        await rename(temp, filePath)
-        return
-      } catch (error) {
-        if (attempt < 6) {
-          await new Promise((resolve) => setTimeout(resolve, 40 * attempt))
-          continue
-        }
-        console.warn('Settings: could not replace the file, writing it directly:', error?.message)
-        await writeFile(
-          filePath,
-          `${JSON.stringify(settings, null, 2)}
-`,
-          'utf8',
-        )
-        await rm(temp, { force: true })
-        return
-      }
-    }
+    await rename(temp, filePath)
   }
 
   return {

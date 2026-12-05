@@ -15,6 +15,10 @@ import icon from '../../resources/icon.png?asset'
 // it is, so dragging stays smooth.
 let lastWindowChange = 0
 
+// The app's own windows, the ones with the custom title bar. The overlay window is not one: it has
+// no title bar, and asking it to resize one throws.
+const appWindows = new Set()
+
 function createWindow(uiScale) {
   const win = new BrowserWindow({
     width: 1280,
@@ -58,6 +62,8 @@ function createWindow(uiScale) {
   }
 
   // Never let the app window navigate away or spawn windows; open links externally.
+  appWindows.add(win)
+  win.on('closed', () => appWindows.delete(win))
   for (const event of ['will-move', 'move', 'will-resize', 'resize']) {
     win.on(event, () => (lastWindowChange = Date.now()))
   }
@@ -102,7 +108,7 @@ app.whenReady().then(async () => {
   createWindow(services.settings.get().uiScale)
   // Keep the native window buttons as tall as the page's title bar when the size changes.
   services.settings.onChange((settings) => {
-    for (const win of BrowserWindow.getAllWindows()) {
+    for (const win of appWindows) {
       win.setTitleBarOverlay({ height: titleBarHeight(settings.uiScale) })
     }
   })

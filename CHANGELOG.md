@@ -15,11 +15,11 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
-- A settings switch that would not turn back: when saving the settings file failed (seen during a
-  game: Windows refused to replace the file), the app kept the new value in
-  memory while the window kept showing the old one, so every click sent the same change again.
-  The save is now tried again a few times, then written to the file directly, and if that fails too
-  nothing changes, so the app and the file agree. The reason is printed in the app's console.
+- A settings switch that would not turn back during a Mayhem game: after each change the app resized
+  the native title bar buttons of every window, including the augment overlay, which has none, so
+  the save was reported as failed (and the switch stayed put) although the file was written. Only the
+  app's own windows are resized now, and a failing listener can no longer fail a save. A save that
+  really fails now leaves the settings as they were, and the reason is printed in the console.
 - The window stuttering when dragged during a Mayhem game with the augment overlay on: the overlay
   took a full screen picture every second and scanned it, all game. It now takes a small picture to
   look for the cards and a full one only when they are there (and every fifth second as a net),

@@ -109,7 +109,6 @@ export default function AutomationMenu({ settings, onChange, onOpenSettings }) {
                             onChange={(event) =>
                               onChange({ [automation.key]: event.target.checked })
                             }
-                            className="size-4 shrink-0 accent-accent"
                           />
                         </label>
                         <span

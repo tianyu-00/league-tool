@@ -135,7 +135,6 @@ export default function LogPage({ debugMode, onDebugMode }) {
             role="switch"
             checked={debugMode}
             onChange={(e) => onDebugMode(e.target.checked)}
-            className="size-4 accent-accent"
           />
           Debug mode
         </label>

@@ -174,9 +174,9 @@ export default function SettingsPage({ settings, onSave }) {
               <input
                 id="post-game-auto-open"
                 type="checkbox"
+                role="switch"
                 checked={autoOpen}
                 onChange={(e) => setAutoOpen(e.target.checked)}
-                className="size-4 accent-accent"
               />
               {autoOpen ? 'On' : 'Off'}
             </label>
@@ -191,9 +191,9 @@ export default function SettingsPage({ settings, onSave }) {
               <input
                 id="champ-select-auto-open"
                 type="checkbox"
+                role="switch"
                 checked={csOpen}
                 onChange={(e) => setCsOpen(e.target.checked)}
-                className="size-4 accent-accent"
               />
               {csOpen ? 'On' : 'Off'}
             </label>
@@ -217,9 +217,9 @@ export default function SettingsPage({ settings, onSave }) {
               <input
                 id="check-updates-on-start"
                 type="checkbox"
+                role="switch"
                 checked={checkOnStart}
                 onChange={(e) => setCheckOnStart(e.target.checked)}
-                className="size-4 accent-accent"
               />
               {checkOnStart ? 'On' : 'Off'}
             </label>
@@ -234,9 +234,9 @@ export default function SettingsPage({ settings, onSave }) {
               <input
                 id="debug-mode"
                 type="checkbox"
+                role="switch"
                 checked={debugMode}
                 onChange={(e) => setDebugMode(e.target.checked)}
-                className="size-4 accent-accent"
               />
               {debugMode ? 'On' : 'Off'}
             </label>
@@ -253,9 +253,9 @@ export default function SettingsPage({ settings, onSave }) {
               <input
                 id="auto-accept-match"
                 type="checkbox"
+                role="switch"
                 checked={autoAccept}
                 onChange={(e) => setAutoAccept(e.target.checked)}
-                className="size-4 accent-accent"
               />
               {autoAccept ? 'On' : 'Off'}
             </label>
@@ -285,9 +285,9 @@ export default function SettingsPage({ settings, onSave }) {
               <input
                 id="auto-honor"
                 type="checkbox"
+                role="switch"
                 checked={autoHonor}
                 onChange={(e) => setAutoHonor(e.target.checked)}
-                className="size-4 accent-accent"
               />
               {autoHonor ? 'On' : 'Off'}
             </label>
@@ -338,9 +338,9 @@ export default function SettingsPage({ settings, onSave }) {
               <input
                 id="auto-play-again"
                 type="checkbox"
+                role="switch"
                 checked={playAgain}
                 onChange={(e) => setPlayAgain(e.target.checked)}
-                className="size-4 accent-accent"
               />
               {playAgain ? 'On' : 'Off'}
             </label>
@@ -370,9 +370,9 @@ export default function SettingsPage({ settings, onSave }) {
               <input
                 id="auto-start-match"
                 type="checkbox"
+                role="switch"
                 checked={autoStart}
                 onChange={(e) => setAutoStart(e.target.checked)}
-                className="size-4 accent-accent"
               />
               {autoStart ? 'On' : 'Off'}
             </label>
@@ -402,9 +402,9 @@ export default function SettingsPage({ settings, onSave }) {
               <input
                 id="mayhem-auto-spells"
                 type="checkbox"
+                role="switch"
                 checked={autoSpells}
                 onChange={(e) => setAutoSpells(e.target.checked)}
-                className="size-4 accent-accent"
               />
               {autoSpells ? 'On' : 'Off'}
             </label>
@@ -438,9 +438,9 @@ export default function SettingsPage({ settings, onSave }) {
               <input
                 id="mayhem-auto-items"
                 type="checkbox"
+                role="switch"
                 checked={autoItems}
                 onChange={(e) => setAutoItems(e.target.checked)}
-                className="size-4 accent-accent"
               />
               {autoItems ? 'On' : 'Off'}
             </label>
@@ -457,9 +457,9 @@ export default function SettingsPage({ settings, onSave }) {
               <input
                 id="item-set-diversify"
                 type="checkbox"
+                role="switch"
                 checked={diversify}
                 onChange={(e) => setDiversify(e.target.checked)}
-                className="size-4 accent-accent"
               />
               {diversify ? 'On' : 'Off'}
             </label>
@@ -474,9 +474,9 @@ export default function SettingsPage({ settings, onSave }) {
               <input
                 id="auto-runes"
                 type="checkbox"
+                role="switch"
                 checked={autoRunes}
                 onChange={(e) => setAutoRunes(e.target.checked)}
-                className="size-4 accent-accent"
               />
               {autoRunes ? 'On' : 'Off'}
             </label>
@@ -491,9 +491,9 @@ export default function SettingsPage({ settings, onSave }) {
               <input
                 id="mayhem-chat-note"
                 type="checkbox"
+                role="switch"
                 checked={chatNote}
                 onChange={(e) => setChatNote(e.target.checked)}
-                className="size-4 accent-accent"
               />
               {chatNote ? 'On' : 'Off'}
             </label>
@@ -508,9 +508,9 @@ export default function SettingsPage({ settings, onSave }) {
               <input
                 id="augment-recognition"
                 type="checkbox"
+                role="switch"
                 checked={recognise}
                 onChange={(e) => setRecognise(e.target.checked)}
-                className="size-4 accent-accent"
               />
               {recognise ? 'On' : 'Off'}
             </label>

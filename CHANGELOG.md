@@ -13,6 +13,10 @@ All notable changes to this project are documented here. The format follows
 - An app icon: a little cat-eared spirit with a gold gem, for the window, the taskbar and the
   installer. Its source is `resources/icon.svg`; `scripts/make-icons.cjs` makes the files.
 
+### Changed
+
+- The on/off boxes are now capsule switches, in the title bar panel, Settings and the Log page.
+
 ### Fixed
 
 - A settings switch that would not turn back during a Mayhem game: after each change the app resized

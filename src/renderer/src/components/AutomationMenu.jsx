@@ -114,7 +114,7 @@ export default function AutomationMenu({ settings, onChange, onOpenSettings }) {
                         <span
                           id={`${id}-note`}
                           role="tooltip"
-                          className="pointer-events-none absolute inset-x-2.5 top-full z-10 hidden rounded-md border border-line-strong bg-canvas px-2.5 py-1.5 text-xs text-fg-muted shadow-lg group-hover:block group-has-[:focus-visible]:block"
+                          className="pointer-events-none invisible absolute inset-x-2.5 top-full z-10 rounded-md border border-line-strong bg-canvas px-2.5 py-1.5 text-xs text-fg-muted opacity-0 shadow-lg transition-opacity duration-100 group-hover:visible group-hover:opacity-100 group-hover:delay-300 group-has-[:focus-visible]:visible group-has-[:focus-visible]:opacity-100"
                         >
                           {automation.note}
                         </span>

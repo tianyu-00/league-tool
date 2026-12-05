@@ -24,10 +24,30 @@ dot.
 
 ## Publishing a release
 
-1. Finish the work and keep `package.json` and `VERSION` on the new version (CHANGELOG entry too).
-2. Tag it: `git tag v0.27.0` and `git push origin v0.27.0`.
-3. Build the installer: `npm run package:win` (it lands in `dist/`).
-4. On GitHub, make a release from that tag, attach the installer, and **publish** it (not a draft,
-   not marked as a pre-release).
+Pushing to `main` releases nothing. Pushing to the **`publish`** branch does: the workflow in
+`.github/workflows/release.yml` builds the installer and the portable zip and publishes a GitHub
+release for the version in `package.json`.
 
-The app compares the numbers (`0.26.10` is above `0.26.9`), so any tag in the usual form works.
+1. Finish the work on `main`: the new version in `package.json` and `VERSION`, and its entry in
+   `CHANGELOG.md` (the release's text is that entry). Push `main` as usual.
+2. Publish: `git push origin main:publish`. The first time, this creates the branch; after that it
+   moves it to what `main` is now. (Merging `main` into a `publish` branch works just as well.)
+3. Watch it on GitHub (Actions > Release). It takes a few minutes. The release appears with
+   `League-Tool-Setup-<version>.exe` and `League-Tool-<version>-portable.zip`, and a tag
+   `v<version>` on the commit that was pushed.
+
+What the workflow checks, and stops on:
+
+- `package.json` and `VERSION` have the same version.
+- That version has no release or tag yet. A version that is out is never replaced: raise the
+  version and push again.
+- `npm run lint` and `npm test` pass.
+- `CHANGELOG.md` has a non-empty entry for the version (`scripts/release-notes.mjs`).
+
+Needs: GitHub Actions turned on for the repository, and the workflow's own token allowed to write
+(the file asks for `contents: write`; a repository or organisation setting that makes tokens
+read-only would stop it). No personal token is used. The build is unsigned, so Windows SmartScreen
+warns when the installer is run.
+
+A release can still be made by hand: tag it, build with `npm run package:win`, and publish a GitHub
+release with the installer (a draft or pre-release is ignored by the update check).

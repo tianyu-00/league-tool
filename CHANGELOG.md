@@ -6,6 +6,20 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.28.0] - 2026-12-05
+
+### Added
+
+- A release workflow (`.github/workflows/release.yml`): pushing to the `publish` branch builds the
+  Windows installer and the portable zip and publishes a GitHub release for the version in
+  `package.json`, with that version's CHANGELOG entry as its text. Pushing to `main` releases
+  nothing. It stops if the version is already released, if `package.json` and `VERSION` differ, if
+  lint or the tests fail, or if the CHANGELOG has no entry for the version. See `docs/releases.md`.
+
+### Changed
+
+- The installer is named `League-Tool-Setup-<version>.exe` (no spaces).
+
 ## [0.27.1] - 2026-12-05
 
 ### Changed

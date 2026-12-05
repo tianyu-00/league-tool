@@ -74,6 +74,7 @@ Path aliases: `@shared` -> `src/shared` (all targets), `@` -> `src/renderer/src`
   `electron-builder.yml` so renaming is easy.
 - Version lives in `package.json` and `VERSION`; keep them in sync. The app's update check reads the
   latest GitHub release of `REPO` (`src/shared/app-info.js`); how to publish one is in `docs/releases.md`.
+  Pushing `main` to the `publish` branch releases it (`.github/workflows/release.yml`); `main` alone does not.
 
 ## Gotchas
 

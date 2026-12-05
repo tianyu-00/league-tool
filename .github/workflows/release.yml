@@ -1,0 +1,88 @@
+name: Release
+
+# Pushing to the `publish` branch builds the Windows installer and the portable zip and publishes a
+# GitHub release for the version in package.json. Pushing to `main` releases nothing.
+# How to use it and what it checks: docs/releases.md.
+on:
+  push:
+    branches: [publish]
+
+# The release (and its tag) is created with the workflow's own token: no personal token is needed.
+permissions:
+  contents: write
+
+# Two pushes to `publish` in a row are released one after the other, never at the same time.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      # package.json and VERSION must agree (CLAUDE.md), and that number is the release's version.
+      - name: Read the version
+        id: version
+        shell: bash
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          FILE=$(tr -d '\r\n ' < VERSION)
+          if [ "$VERSION" != "$FILE" ]; then
+            echo "::error::package.json ($VERSION) and VERSION ($FILE) are different."
+            exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      # One release per version: a version that is out is never replaced.
+      - name: Stop if this version is already released
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          if gh release view "v$VERSION" > /dev/null 2>&1 || git ls-remote --exit-code --tags origin "refs/tags/v$VERSION" > /dev/null 2>&1; then
+            echo "::error::v$VERSION already exists. Raise the version (package.json, VERSION and CHANGELOG.md) and push again."
+            exit 1
+          fi
+
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+
+      # The release's text is that version's entry in CHANGELOG.md; no entry stops the release.
+      - name: Release notes
+        shell: bash
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: node scripts/release-notes.mjs "$VERSION" > release-notes.md
+
+      - name: Build the installer
+        run: npm run package:win -- --publish never
+
+      - name: Zip the portable app
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: Compress-Archive -Path "dist/win-unpacked/*" -DestinationPath "dist/League-Tool-$env:VERSION-portable.zip" -CompressionLevel Optimal
+
+      - name: Publish the release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          gh release create "v$VERSION" \
+            "dist/League-Tool-Setup-$VERSION.exe" \
+            "dist/League-Tool-$VERSION-portable.zip" \
+            --target "$GITHUB_SHA" \
+            --title "Version $VERSION" \
+            --notes-file release-notes.md \
+            --latest

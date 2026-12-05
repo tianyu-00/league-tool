@@ -16,3 +16,5 @@ win:
 nsis:
   oneClick: false
   allowToChangeInstallationDirectory: true
+  # A name without spaces, so the release workflow (and a download link) can rely on it.
+  artifactName: League-Tool-Setup-${version}.${ext}

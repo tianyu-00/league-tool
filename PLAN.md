@@ -135,9 +135,12 @@ setting, on by default) and from a button in Settings > About, and tells the pla
 version exists, with a link to the release page. No download or install by itself (the owner chose
 a notice and a link). `docs/releases.md` has what the app asks and how to publish a release.
 
-- [done, no release exists yet] `update/` (version compare, GitHub client), `update-service`, the
-  Settings rows, a dot on Settings. Seen live: the startup check reached GitHub and got 404, shown as
-  "No release found". Not seen with a real release: publish one (tag, installer) to see "available".
+- [done, seen live] `update/` (version compare, GitHub client), `update-service`, the Settings
+  rows, a dot on Settings. The check read the owner's published release (v0.27.0) and said "Up to
+  date". The "available" state was not seen yet: it needs a release newer than the running app.
+- Releases are made by pushing to the `publish` branch (`.github/workflows/release.yml`, 0.28.0).
+  The workflow itself has not run yet (it needs a push): its steps were run by hand and the
+  workflow file parses; the first `publish` push is its real test.
 
 Open items carried over:
 

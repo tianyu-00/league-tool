@@ -10,7 +10,10 @@ export default [
   {
     languageOptions: { ecmaVersion: 'latest', sourceType: 'module' },
   },
-  { files: ['src/main/**', 'src/preload/**', '*.js'], languageOptions: { globals: globals.node } },
+  {
+    files: ['src/main/**', 'src/preload/**', 'scripts/**', '*.js'],
+    languageOptions: { globals: globals.node },
+  },
   {
     files: ['src/shared/**'],
     languageOptions: { globals: { ...globals.node, ...globals.browser } },

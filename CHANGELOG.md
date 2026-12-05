@@ -6,6 +6,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.28.1] - 2026-12-05
+
+### Changed
+
+- The update check in Settings > About is less cramped when a newer version exists: "Version X is
+  available." on one line, the last checked time under it, and the Download button next to Check for
+  updates.
+
 ## [0.28.0] - 2026-12-05
 
 ### Added

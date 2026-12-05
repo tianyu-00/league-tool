@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { SubSettingIcon } from '@/components/icons.jsx'
 import { APP_NAME } from '@shared/app-info.js'
 import { UI_SCALES } from '@shared/ui-scale.js'
-import ExternalLink from '@/components/ExternalLink.jsx'
 import { useAppVersion, useSgpStatus, useUpdate } from '@/lib/hooks.js'
 
 // Every control has the same height (fixed, not padding-based: inputs and selects size
@@ -563,14 +562,22 @@ function UpdateStatus() {
   // When the answer was read, under the verdict (not for a check that is running or failed).
   const lastChecked = state.status === 'ready' && checkedAt ? `Last checked ${checkedAt}` : null
   return (
-    <div className="space-y-2">
-      <div className="flex items-center justify-between gap-3">
-        <span role="status" className="flex flex-col">
-          <span className={`text-sm ${tone}`}>{text}</span>
-          {lastChecked && (
-            <span className="text-xs text-fg-subtle tabular-nums">{lastChecked}</span>
-          )}
-        </span>
+    <div className="space-y-3 sm:text-right">
+      <p role="status" className="flex flex-col">
+        <span className={`text-sm ${tone}`}>{text}</span>
+        {lastChecked && <span className="text-xs text-fg-subtle tabular-nums">{lastChecked}</span>}
+      </p>
+      <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+        {state.available && state.latest && (
+          <a
+            href={state.latest.url}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex h-8 items-center rounded-md bg-accent px-3 text-xs font-medium text-on-accent hover:bg-accent-hover focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+          >
+            Download {state.latest.version}
+          </a>
+        )}
         <button
           type="button"
           onClick={check}
@@ -580,13 +587,6 @@ function UpdateStatus() {
           Check for updates
         </button>
       </div>
-      {state.available && state.latest && (
-        <p className="text-sm">
-          <ExternalLink href={state.latest.url}>
-            Download version {state.latest.version}
-          </ExternalLink>
-        </p>
-      )}
     </div>
   )
 }

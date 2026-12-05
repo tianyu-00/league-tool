@@ -173,7 +173,27 @@ export async function createServices({
     championAliases: () => gameData.champions(),
     findPlayer: (riotId) => players.lookupPlayer(riotId),
   })
-  const overlay = createOverlayService({ augments, champSelect, mayhem, gameData })
+  const overlay = createOverlayService({
+    augments,
+    champSelect,
+    mayhem,
+    gameData,
+    debug,
+    // The game's own list of who plays which champion, for when the app started after champion
+    // select (restarted mid-game).
+    findOwnChampion: async () => {
+      try {
+        const session = await lcu.get('/lol-gameflow/v1/session')
+        const picks = session?.gameData?.playerChampionSelections ?? []
+        const puuid = clientState.get().summoner?.puuid
+        const mine =
+          picks.find((pick) => pick.puuid === puuid) ?? (picks.length === 1 ? picks[0] : null)
+        return mine?.championId > 0 ? mine.championId : null
+      } catch {
+        return null
+      }
+    },
+  })
 
   return {
     settings,

@@ -84,7 +84,7 @@ describe('buildOverlay', () => {
 })
 
 describe('the overlay service', () => {
-  function setup({ championId = 26, status = 'watching' } = {}) {
+  function setup({ championId = 26, status = 'watching', findOwnChampion = undefined } = {}) {
     let aug = { status, offer: null }
     let cs = { active: true, mayhem: true, championId }
     const augListeners = []
@@ -103,6 +103,7 @@ describe('the overlay service', () => {
       gameData: {
         names: async (kind) => (kind === 'champion' ? { 26: '时光守护者', 89: '蕾欧娜' } : NAMES),
       },
+      findOwnChampion,
       log: vi.fn(),
     })
     return {
@@ -152,6 +153,13 @@ describe('the overlay service', () => {
     unknown.offer([card(1)])
     await new Promise((r) => setTimeout(r, 10))
     expect(unknown.service.get().visible).toBe(false)
+  })
+
+  it('asks the game for the champion when the app started after champion select', async () => {
+    const t = setup({ championId: null, findOwnChampion: vi.fn(async () => 89) })
+    t.offer([card(1)])
+    await t.shown()
+    expect(t.mayhem.getMayhemChampion).toHaveBeenLastCalledWith(89)
   })
 
   it('keeps the champion from champion select after it ends, and follows a swap', async () => {

@@ -92,13 +92,16 @@ export function buildOverlay({ offer, championName, stats, combos, names }) {
  * Keeps the overlay's contents current: while the augment choice is on screen (and the overlay is
  * on), the offered augments with their stats for the player's champion and the combos they are
  * part of. The player's champion is the one from champion select; without one there is nothing
- * to show.
+ * to show, unless the app started after champion select (a restart mid-game): then the game's
+ * own list of who plays whom tells.
  *
  * @param {{
  *   augments: Pick<AugmentService, 'get' | 'onChange'>,
  *   champSelect: Pick<ChampSelectService, 'get' | 'onChange'>,
  *   mayhem: Pick<MayhemService, 'getMayhemChampion'>,
  *   gameData: Pick<GameDataService, 'names'>,
+ *   findOwnChampion?: () => Promise<number | null>,
+ *   debug?: (message: string, data?: unknown) => void,
  *   log?: (message: string) => void,
  * }} deps
  */
@@ -107,6 +110,8 @@ export function createOverlayService({
   champSelect,
   mayhem,
   gameData,
+  findOwnChampion = async () => null,
+  debug = () => {},
   log = (message) => console.warn(message),
 }) {
   const emitter = new EventEmitter()
@@ -127,9 +132,13 @@ export function createOverlayService({
   async function update() {
     const mine = ++version
     const { status, offer } = augments.get()
-    if (status !== 'watching' || !offer || championId === null) {
-      return set({ visible: false })
+    if (status !== 'watching' || !offer) return set({ visible: false })
+    if (championId === null) {
+      championId = await findOwnChampion()
+      if (mine !== version) return
+      debug('Augment overlay: the champion from the game', { championId })
     }
+    if (championId === null) return set({ visible: false })
     const id = championId
     try {
       const [data, augmentNames, championNames] = await Promise.all([

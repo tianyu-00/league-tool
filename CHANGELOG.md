@@ -19,6 +19,9 @@ All notable changes to this project are documented here. The format follows
   took a full screen picture every second and scanned it, all game. It now takes a small picture to
   look for the cards and a full one only when they are there (and every fifth second as a net),
   and none at all while the window is being dragged or resized.
+- The augment overlay showing nothing when the app was started or restarted during a game: it only
+  learned your champion in champion select. It now also asks the game who plays which champion.
+- Debug mode records what the augment overlay sees and why it shows or not.
 
 ## [0.29.0] - 2026-12-05
 

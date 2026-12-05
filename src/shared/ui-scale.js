@@ -10,7 +10,7 @@ export const UI_SCALES = Object.freeze([
 ])
 
 export const UI_SCALE_VALUES = Object.freeze(UI_SCALES.map((s) => s.value))
-export const DEFAULT_UI_SCALE = 1.15
+export const DEFAULT_UI_SCALE = 1
 
 /**
  * Height in px of the native window-buttons area for a scale. The TitleBar component is 2.25rem

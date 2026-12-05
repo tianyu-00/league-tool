@@ -26,7 +26,7 @@ describe('parseSettings', () => {
 
   it('keeps a known interface size and falls back to the default for an unknown one', () => {
     expect(parseSettings({ uiScale: 1.3 }).uiScale).toBe(1.3)
-    expect(parseSettings({ uiScale: 7 }).uiScale).toBe(1.15)
+    expect(parseSettings({ uiScale: 7 }).uiScale).toBe(1)
   })
 
   it('treats a blank install dir as auto-detect', () => {
@@ -63,7 +63,7 @@ describe('settings store', () => {
       installDir: null,
       regionOverride: 'EUW',
       sidebarCollapsed: true,
-      uiScale: 1.15,
+      uiScale: 1,
       mayhemAutoSpells: true,
       mayhemAutoItems: false,
       itemSetDiversify: false,

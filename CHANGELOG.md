@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.25.1] - 2026-12-05
+
+### Changed
+
+- The interface size now defaults to 100% (Normal), it was 115%. A size you chose yourself is kept.
+
 ## [0.25.0] - 2026-12-05
 
 ### Removed

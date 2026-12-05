@@ -18,8 +18,8 @@ All notable changes to this project are documented here. The format follows
 - The Settings page saves each change as you make it (a typed number once it is valid), with "Saved"
   shown at the top, so there is no Save button to scroll down to.
 - The on/off boxes are now capsule switches, in the title bar panel, Settings and the Log page.
-- The notes in the title bar panel fade in after a short pause on a row, so sweeping the pointer
-  down the list no longer makes them flash.
+- The notes in the title bar panel switch instantly from one row to the next, with no lag when
+  the pointer moves quickly between them.
 
 ### Fixed
 

@@ -15,6 +15,8 @@ import { AutomationIcon } from './icons.jsx'
  */
 export default function AutomationMenu({ settings, onChange, onOpenSettings }) {
   const [open, setOpen] = useState(false)
+  // The row whose note shows: the one pointed at, or reached with the keyboard.
+  const [noted, setNoted] = useState(/** @type {string | null} */ (null))
   const root = useRef(/** @type {HTMLDivElement | null} */ (null))
   const button = useRef(/** @type {HTMLButtonElement | null} */ (null))
   const panelId = useId()
@@ -92,10 +94,17 @@ export default function AutomationMenu({ settings, onChange, onOpenSettings }) {
                       // The name and the switch only; what it does shows when the row is pointed at or
                       // reached with the keyboard (not after a mouse click, which also focuses the
                       // switch), and is the switch's description for a screen reader.
-                      <li key={automation.key} className="group relative">
+                      <li
+                        key={automation.key}
+                        className="relative"
+                        onMouseEnter={() => setNoted(automation.key)}
+                        onMouseLeave={() =>
+                          setNoted((now) => (now === automation.key ? null : now))
+                        }
+                      >
                         <label
                           htmlFor={id}
-                          className="flex cursor-pointer items-center gap-3 rounded-md px-2.5 py-1.5 group-has-[:focus-visible]:bg-raised/60 hover:bg-raised/60"
+                          className="flex cursor-pointer items-center gap-3 rounded-md px-2.5 py-1.5 hover:bg-raised/60"
                         >
                           <span className="min-w-0 flex-1 text-sm font-medium text-fg">
                             {automation.label}
@@ -106,6 +115,10 @@ export default function AutomationMenu({ settings, onChange, onOpenSettings }) {
                             role="switch"
                             aria-describedby={`${id}-note`}
                             checked={on}
+                            onFocus={(event) => {
+                              if (event.target.matches(':focus-visible')) setNoted(automation.key)
+                            }}
+                            onBlur={() => setNoted((now) => (now === automation.key ? null : now))}
                             onChange={(event) =>
                               onChange({ [automation.key]: event.target.checked })
                             }
@@ -114,7 +127,9 @@ export default function AutomationMenu({ settings, onChange, onOpenSettings }) {
                         <span
                           id={`${id}-note`}
                           role="tooltip"
-                          className="pointer-events-none invisible absolute inset-x-2.5 top-full z-10 rounded-md border border-line-strong bg-canvas px-2.5 py-1.5 text-xs text-fg-muted opacity-0 shadow-lg transition-opacity duration-100 group-hover:visible group-hover:opacity-100 group-hover:delay-300 group-has-[:focus-visible]:visible group-has-[:focus-visible]:opacity-100"
+                          className={`pointer-events-none absolute inset-x-2.5 top-full z-10 rounded-md border border-line-strong bg-canvas px-2.5 py-1.5 text-xs text-fg-muted shadow-lg ${
+                            noted === automation.key ? '' : 'sr-only'
+                          }`}
                         >
                           {automation.note}
                         </span>

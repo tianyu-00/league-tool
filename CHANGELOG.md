@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.26.1] - 2026-12-05
+
+### Fixed
+
+- In the Automations panel, a row's description no longer stays open after you click its switch
+  and move away. It shows while you point at the row or reach it with the keyboard.
+
 ## [0.26.0] - 2026-12-05
 
 ### Changed

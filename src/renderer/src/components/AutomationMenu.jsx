@@ -89,12 +89,13 @@ export default function AutomationMenu({ settings, onChange, onOpenSettings }) {
                     const id = `automation-${automation.key}`
                     const on = !!settings?.[automation.key]
                     return (
-                      // The name and the switch only; what it does shows when the row is pointed at
-                      // or focused (and is the switch's description for a screen reader).
+                      // The name and the switch only; what it does shows when the row is pointed at or
+                      // reached with the keyboard (not after a mouse click, which also focuses the
+                      // switch), and is the switch's description for a screen reader.
                       <li key={automation.key} className="group relative">
                         <label
                           htmlFor={id}
-                          className="flex cursor-pointer items-center gap-3 rounded-md px-2.5 py-1.5 group-focus-within:bg-raised/60 hover:bg-raised/60"
+                          className="flex cursor-pointer items-center gap-3 rounded-md px-2.5 py-1.5 group-has-[:focus-visible]:bg-raised/60 hover:bg-raised/60"
                         >
                           <span className="min-w-0 flex-1 text-sm font-medium text-fg">
                             {automation.label}
@@ -114,7 +115,7 @@ export default function AutomationMenu({ settings, onChange, onOpenSettings }) {
                         <span
                           id={`${id}-note`}
                           role="tooltip"
-                          className="pointer-events-none absolute inset-x-2.5 top-full z-10 hidden rounded-md border border-line-strong bg-canvas px-2.5 py-1.5 text-xs text-fg-muted shadow-lg group-focus-within:block group-hover:block"
+                          className="pointer-events-none absolute inset-x-2.5 top-full z-10 hidden rounded-md border border-line-strong bg-canvas px-2.5 py-1.5 text-xs text-fg-muted shadow-lg group-hover:block group-has-[:focus-visible]:block"
                         >
                           {automation.note}
                         </span>

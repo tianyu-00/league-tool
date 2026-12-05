@@ -15,6 +15,9 @@ All notable changes to this project are documented here. The format follows
   memory while the window kept showing the old one, so every click sent the same change again.
   The save is now tried again a few times, then written to the file directly, and if that fails too
   nothing changes, so the app and the file agree. The reason is printed in the app's console.
+- The window stuttering when dragged during a Mayhem game with the augment overlay on: the overlay
+  took a full screen picture every second and scanned it, all game. It now takes a small picture to
+  look for the cards and a full one only when they are there (and every fifth second as a net).
 
 ## [0.29.0] - 2026-12-05
 

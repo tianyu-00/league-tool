@@ -48,6 +48,9 @@ const MIN_CARDS = 3
 // While the cards flip there is a picture or two without any. The offer is cleared only when this
 // many pictures in a row show none, so a reroll does not make the overlay blink.
 const CLEAR_AFTER_EMPTY = 2
+// While nothing is on screen, a small picture checks for cards each second and a full one is taken
+// only every this many seconds, as a net in case the small picture ever misses them.
+const FULL_PICTURE_EVERY = 5
 // A card that could not be told is read again (a name can be caught mid-animation), this many
 // times in all, before it is left as unknown.
 const UNKNOWN_READS = 3
@@ -71,7 +74,7 @@ const sameOffer = (a, b) =>
  *   clientState: Pick<ClientStateService, 'get' | 'onChange'>,
  *   gameData: Pick<GameDataService, 'augments' | 'augmentRarities'>,
  *   settings: Pick<SettingsService, 'get' | 'onChange'>,
- *   capture: () => Promise<Frame | null>,
+ *   capture: (options?: { probe?: boolean }) => Promise<Frame | null>,
  *   reader: Pick<NameReader, 'prepare' | 'read' | 'close'>,
  *   intervalMs?: number,
  *   measureName?: (bitmap: import('@shared/vision/geometry.js').Bitmap, region: import('@shared/vision/geometry.js').Region) => number,
@@ -120,6 +123,8 @@ export function createAugmentService({
   let readsLeft = 0
   // Pictures in a row without any card.
   let emptyPictures = 0
+  // Small pictures in a row that showed no card, and no full picture taken since.
+  let quietProbes = 0
   /** The game phase we last checked for Mayhem, and the answer. */
   let checkedGame = /** @type {boolean | null} */ (null)
   /** @type {{ id: number, name: string }[] | null} */
@@ -197,6 +202,19 @@ export function createAugmentService({
     busy = true
     const mine = run
     try {
+      // Nothing shown and nothing left to read: a small picture first, and a full one only when
+      // it shows cards (or now and then, as a net). Most of a game has no cards on screen.
+      if (!state.offer && readsLeft === 0 && quietProbes < FULL_PICTURE_EVERY - 1) {
+        const probe = await capture({ probe: true })
+        if (mine !== run) return
+        if (probe && countCards(probe.bitmap) === 0) {
+          quietProbes++
+          emptyPictures++
+          if (emptyPictures >= CLEAR_AFTER_EMPTY) readSignature = null
+          return
+        }
+      }
+      quietProbes = 0
       const frame = await capture()
       if (mine !== run) return
       if (!frame) {
@@ -261,6 +279,7 @@ export function createAugmentService({
     readSignature = null
     readsLeft = 0
     emptyPictures = 0
+    quietProbes = 0
     captureFailing = false
     reader.close().catch(() => {})
   }

@@ -291,6 +291,25 @@ describe('reading the offer', () => {
     expect(t.service.get().seq).toBe(2)
   })
 
+  it('checks with a small picture while no cards are shown, and takes a full one now and then', async () => {
+    const t = setup({ screen: () => frame({ cards: 0 }) })
+    await t.status('watching')
+    for (let i = 0; i < 5; i++) await t.service.tick()
+    const calls = t.capture.mock.calls.map(([options]) => (options?.probe ? 'small' : 'full'))
+    expect(calls).toEqual(['small', 'small', 'small', 'small', 'full'])
+  })
+
+  it('takes the full picture as soon as the small one shows the cards', async () => {
+    const t = setup()
+    await t.status('watching')
+    await t.service.tick()
+    expect(t.capture.mock.calls.map(([options]) => (options?.probe ? 'small' : 'full'))).toEqual([
+      'small',
+      'full',
+    ])
+    expect(t.service.get().offer).toHaveLength(3)
+  })
+
   it('reports a window it cannot capture, and carries on when it can again', async () => {
     let visible = false
     const t = setup({ screen: () => (visible ? frame({ cards: 3 }) : null) })

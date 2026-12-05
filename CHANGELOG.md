@@ -13,7 +13,7 @@ All notable changes to this project are documented here. The format follows
 - At the start of an ARAM or ARAM: Mayhem champion select, the panel shows the champions the client
   offers (2 or 3) with a Pick button each, as "Choose your champion", and turns into the Bench
   once you have chosen. The client does not list the offer in the session, so the app reads it from
-  its own choice list. The pick call is not yet seen working from the app.
+  its own choice list. The owner reported the pick worked as expected in a game.
 
 ## [0.22.0] - 2026-12-05
 

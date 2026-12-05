@@ -356,7 +356,7 @@ isPriority }` (`isPriority` was never set) and the session has no cooldown field
   server. The owner decided the panel does not imitate the cooldown. Whether a matchmade queue's
   server refuses faster swaps was not seen.
 
-## Choosing at the start (seen with a watcher 2026-12-05, custom ARAM: Mayhem; the pick call not run)
+## Choosing at the start (seen with a watcher 2026-12-05, custom ARAM: Mayhem; the pick call worked in the owner's next game)
 
 - The start of an ARAM or ARAM: Mayhem champion select (`timer.phase` `BAN_PICK`, about 15 s) shows
   the player 2 or 3 champions to choose from. The session does not list them: `benchChampions`
@@ -372,4 +372,4 @@ isInProgress: true, completed: false, championId: 0 }` with `allowSubsetChampion
 - The client's own call to choose is `PATCH /lol-champ-select/v1/session/actions/{id}` with an
   action `{ championId, completed }` (the client's help; a `POST .../actions/{id}/complete` exists
   too). The app sends `{ championId, completed: true }` on the player's own in-progress pick
-  action. Not yet seen working from the app.
+  action. The owner reported it worked as expected in a game (2026-12-05, not recorded).

@@ -124,8 +124,8 @@ owner chose no auto-swap and no tier-based picking.
 
 - The start of the champion select offers 2 or 3 champions (`subset-champion-list`); the panel
   shows them with a Pick button (`pick-service`, `pickPending`/`choices` in the state), then the
-  bench. The pick call is not yet seen working from the app.
-- [done, swap not yet run in a real champion select] `bench` in the champ select state,
+  bench. The owner reported the pick and the swaps worked as expected (2026-12-05).
+- [done, swaps worked in the owner's custom games] `bench` in the champ select state,
   `bench-service`, IPC `bench:swap`, `BenchPanel` (`docs/lcu.md`, "Bench swap").
 
 Open items carried over:

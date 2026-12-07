@@ -6,6 +6,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.30.1] - 2026-12-07
+
+### Fixed
+
+- The Current match page no longer reshuffles its cards when the game ends: the finished game's
+  list is put in the order the page already shows, and the same players in another order no longer
+  load everyone again.
+
 ## [0.30.0] - 2026-12-07
 
 ### Added

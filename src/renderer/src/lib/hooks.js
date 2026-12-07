@@ -381,7 +381,8 @@ function loadProfile(puuid, fresh = false) {
  * @returns {{ profiles: Record<string, PlayerProfile>, reload: () => void }}
  */
 export function usePlayerProfiles(puuids) {
-  const key = puuids.join(',')
+  // In a fixed order, so the same players in another order do not load everyone again.
+  const key = [...puuids].sort().join(',')
   const [profiles, setProfiles] = useState(/** @type {Record<string, PlayerProfile>} */ ({}))
   const [round, setRound] = useState(0)
   // Only the round a reload just started asks fresh; a change of players later does not.

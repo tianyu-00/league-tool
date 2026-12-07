@@ -191,6 +191,30 @@ export function keepKnownNames(previous, players) {
   })
 }
 
+/**
+ * The finished game's list in the order the page already shows, so the cards do not jump when the
+ * game ends. A player is found on the old list by their id, or else by team and champion (when that
+ * is one player); anyone not found goes last, in the client's order.
+ *
+ * @param {RosterPlayer[]} previous
+ * @param {RosterPlayer[]} players
+ * @returns {RosterPlayer[]}
+ */
+export function inShownOrder(previous, players) {
+  const position = (/** @type {RosterPlayer} */ p) => {
+    if (p.puuid) {
+      const i = previous.findIndex((q) => q.puuid === p.puuid)
+      if (i !== -1) return i
+    }
+    const same = previous.filter((q) => q.team === p.team && q.championId === p.championId)
+    return p.championId !== null && same.length === 1 ? previous.indexOf(same[0]) : Infinity
+  }
+  return players
+    .map((p, i) => ({ p, i, at: position(p) }))
+    .sort((x, y) => x.at - y.at || x.i - y.i)
+    .map((x) => x.p)
+}
+
 /** @param {ChampSelectPlayer} p @returns {RosterPlayer} */
 const fromChampSelect = (p) => ({
   team: p.team,
@@ -263,7 +287,11 @@ export function createMatchRosterService({
         : Number.isInteger(Number(summary.queueType)) && Number(summary.queueType) > 0
           ? Number(summary.queueType)
           : (MODE_QUEUE[summary.mode] ?? null)
-    set({ source: 'after', queueId, players: keepKnownNames(state.players, summary.players) })
+    set({
+      source: 'after',
+      queueId,
+      players: inShownOrder(state.players, keepKnownNames(state.players, summary.players)),
+    })
   }
 
   // The game: read the session once per time the client enters a game phase (a reconnect too).

@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import {
   createMatchRosterService,
   gamePlayers,
+  inShownOrder,
   keepKnownNames,
   parseGameTeams,
   parseLivePlayers,
@@ -446,5 +447,14 @@ describe('keepKnownNames', () => {
     const before = [p('theirs', 5, 'player', 'A'), p('theirs', 5, 'hidden')]
     const after = [p('theirs', 5, 'hidden'), p('theirs', 5, 'hidden')]
     expect(keepKnownNames(before, after).every((x) => x.kind === 'hidden')).toBe(true)
+  })
+})
+
+describe('inShownOrder', () => {
+  const p = (team, championId, puuid = null) => ({ team, championId, puuid, kind: 'player' })
+  it('keeps the order the page shows, and puts players it did not know last', () => {
+    const before = [p('mine', 1, 'a'), p('mine', 2, 'b'), p('theirs', 7)]
+    const after = [p('theirs', 7), p('mine', 3, 'c'), p('mine', 2, 'b'), p('mine', 1, 'a')]
+    expect(inShownOrder(before, after).map((x) => x.championId)).toEqual([1, 2, 7, 3])
   })
 })

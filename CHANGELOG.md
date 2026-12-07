@@ -14,6 +14,12 @@ All notable changes to this project are documented here. The format follows
   replace it (in another order, and without the other team's names the game had given), so the cards
   jumped and everyone's ranks loaded again. The finished game now belongs to the Post-game page; it
   only fills the Current match page when the app saw no match before it.
+- The Current match page showed 4 players per team in a game of 5: the client's game session
+  sometimes leaves one player of each team off. A teammate from the champion select is kept, and
+  the other team's missing player is added when the game's own player list says which team they are
+  on.
+- The debug log now explains how the Current match page names the other team (what the game's list
+  held, who could not be matched or looked up), to find why they stay hidden in some games.
 
 ## [0.30.0] - 2026-12-07
 

@@ -41,8 +41,10 @@ const IN_GAME_PHASES = new Set(['GameStart', 'InProgress', 'Reconnect'])
  *
  * @param {any} session
  * @param {string} myPuuid
- * @returns {{ queueId: number | null, mine: GameEntry[], theirs: GameEntry[] } | null}
- *   Null when the session has no teams or the player is in neither.
+ * @returns {{ queueId: number | null, mine: GameEntry[], theirs: GameEntry[], others: number[] } | null}
+ *   Null when the session has no teams or the player is in neither. `others` are the champions the
+ *   session lists a pick for but leaves off both teams (it sometimes leaves one player of each
+ *   team off); which team they are on is not told.
  *
  * @typedef {{ puuid: string, championId: number | null, bot: boolean }} GameEntry
  */
@@ -63,10 +65,23 @@ export function parseGameTeams(session, myPuuid) {
   const inTwo = two.some((p) => myPuuid && p.puuid === myPuuid)
   if (!inOne && !inTwo) return null
   const queue = data?.queue?.id
+  const listed = new Set([...one, ...two].map((p) => p.puuid))
+  const picks = Array.isArray(data?.playerChampionSelections) ? data.playerChampionSelections : []
+  const others = picks
+    .filter(
+      (p) =>
+        typeof p?.puuid === 'string' &&
+        p.puuid !== '' &&
+        !listed.has(p.puuid) &&
+        Number.isInteger(p?.championId) &&
+        p.championId > 0,
+    )
+    .map((p) => p.championId)
   return {
     queueId: Number.isInteger(queue) && queue > 0 ? queue : null,
     mine: inOne ? one : two,
     theirs: inOne ? two : one,
+    others,
   }
 }
 
@@ -111,6 +126,11 @@ export function gamePlayers(previous, teams, me) {
         tagLine: null,
       })
     }
+  }
+  // A teammate the champion select named stays on the list when the session leaves them off.
+  const listed = new Set([...teams.mine, ...teams.theirs].map((e) => e.puuid))
+  for (const p of previous) {
+    if (p.team === 'mine' && p.puuid && !listed.has(p.puuid) && !used.has(p)) mine.push(p)
   }
   // Keep the order the champion select had.
   const order = (/** @type {RosterPlayer} */ p) => {
@@ -195,6 +215,7 @@ const fromChampSelect = (p) => ({
  *   championAliases: () => Promise<{ id: number, alias: string }[]>,
  *   findPlayer: (riotId: string) => Promise<{ puuid: string }>,
  *   wait?: (ms: number) => Promise<void>,
+ *   debug?: (message: string, data?: unknown) => void,
  * }} deps
  */
 export function createMatchRosterService({
@@ -207,6 +228,7 @@ export function createMatchRosterService({
   championAliases,
   findPlayer,
   wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+  debug = () => {},
 }) {
   const emitter = new EventEmitter()
   /** @type {MatchRoster} */
@@ -247,6 +269,9 @@ export function createMatchRosterService({
   // The game: read the session once per time the client enters a game phase (a reconnect too).
   /** @type {string | null} */
   let readPhase = null
+  // Champions the session gave a pick for but no team (see `parseGameTeams`).
+  /** @type {number[]} */
+  let unplaced = []
   async function fromGame() {
     const phase = clientState.get().phase
     if (!phase || !IN_GAME_PHASES.has(phase)) {
@@ -261,11 +286,14 @@ export function createMatchRosterService({
       const teams = parseGameTeams(await lcu.get(SESSION_URI), summoner.puuid)
       // A game phase may have ended while the session was read.
       if (!teams || !IN_GAME_PHASES.has(clientState.get().phase ?? '')) return
-      set({
-        source: 'game',
-        queueId: teams.queueId ?? state.queueId,
-        players: gamePlayers(state.players, teams, summoner),
+      const players = gamePlayers(state.players, teams, summoner)
+      unplaced = teams.others.filter((id) => !players.some((p) => p.championId === id))
+      debug('Match roster: the game session', {
+        mine: players.filter((p) => p.team === 'mine').length,
+        theirs: players.filter((p) => p.team === 'theirs').length,
+        unplaced: unplaced.length,
       })
+      set({ source: 'game', queueId: teams.queueId ?? state.queueId, players })
     } catch {
       // the champion select's list stays
       return
@@ -284,16 +312,21 @@ export function createMatchRosterService({
     const stillHere = () => readPhase === forPhase && state.source === 'game'
     /** @type {LiveEntry[]} */
     let entries = []
+    /** @type {any[]} */
+    let raw = []
     for (let attempt = 0; attempt < LIVE_ATTEMPTS; attempt++) {
       if (!stillHere()) return
       try {
-        entries = parseLivePlayers(await live.get(PLAYERLIST_URI))
+        const answer = await live.get(PLAYERLIST_URI)
+        raw = Array.isArray(answer) ? answer : []
+        entries = parseLivePlayers(answer)
         break
       } catch {
         await wait(LIVE_RETRY_MS)
       }
     }
-    if (entries.length === 0 || !stillHere()) return
+    debug('Match roster: the game list', { players: raw.length, named: entries.length })
+    if (raw.length === 0 || !stillHere()) return
     /** @type {Map<string, number | null>} */
     const idByKey = new Map()
     /** @type {Map<string, number | null>} */
@@ -314,17 +347,61 @@ export function createMatchRosterService({
     }
     const keyOf = (/** @type {string} */ text) => text.toLowerCase().replace(/[^a-z0-9]/g, '')
     const me = clientState.get().summoner
+    const championOf = (/** @type {any} */ p) =>
+      idByKey.get(
+        keyOf(String(p?.rawChampionName ?? '').replace('game_character_displayname_', '')),
+      ) || idByName.get(String(p?.championName ?? ''))
+    // The players the session left off both teams: the game tells their side (it names the teams
+    // ORDER and CHAOS; yours is the side you are on).
+    const mySide = raw.find(
+      (p) => me && p?.riotIdGameName === me.gameName && p?.riotIdTagLine === me.tagLine,
+    )?.team
+    if (mySide && unplaced.length > 0) {
+      const added = /** @type {RosterPlayer[]} */ ([])
+      for (const id of unplaced) {
+        const found = raw.find((p) => championOf(p) === id)
+        if (!found || state.players.some((p) => p.championId === id)) continue
+        added.push({
+          team: found.team === mySide ? 'mine' : 'theirs',
+          kind: found.isBot === true ? 'bot' : 'hidden',
+          isMe: false,
+          championId: id,
+          position: null,
+          puuid: null,
+          gameName: null,
+          tagLine: null,
+        })
+      }
+      unplaced = []
+      if (added.length > 0) set({ ...state, players: [...state.players, ...added] })
+      debug('Match roster: players the session left off', { added: added.length })
+    }
     for (const entry of entries) {
       if (me && entry.gameName === me.gameName && entry.tagLine === me.tagLine) continue
       const championId = idByKey.get(keyOf(entry.rawChampion)) || idByName.get(entry.championName)
-      if (!championId || !stillHere()) continue
+      if (!championId || !stillHere()) {
+        debug('Match roster: a named player whose champion is not known', {
+          champion: entry.championName,
+        })
+        continue
+      }
       // The player with this champion who is still unnamed: exactly one, or it is not guessed.
       const open = state.players.filter((p) => p.kind === 'hidden' && p.championId === championId)
-      if (open.length !== 1) continue
+      if (open.length !== 1) {
+        debug('Match roster: no single unnamed player with this champion', {
+          champion: entry.championName,
+          candidates: open.length,
+        })
+        continue
+      }
       let found
       try {
         found = await findPlayer(`${entry.gameName}#${entry.tagLine}`)
-      } catch {
+      } catch (error) {
+        debug('Match roster: the player could not be looked up', {
+          champion: entry.championName,
+          error: /** @type {Error} */ (error)?.message ?? String(error),
+        })
         continue
       }
       if (!found?.puuid || !stillHere()) continue

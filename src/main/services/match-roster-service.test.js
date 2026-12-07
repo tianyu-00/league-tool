@@ -295,6 +295,32 @@ describe('parseGameTeams and gamePlayers', () => {
   })
 })
 
+describe('players the session leaves off both teams', () => {
+  const entry = (puuid, championId) => ({ puuid, championId, summonerId: 1 })
+  const session = {
+    gameData: {
+      teamOne: [entry('me', 1), entry('mate', 2)],
+      teamTwo: [entry('foe', 3)],
+      playerChampionSelections: [
+        { puuid: 'me', championId: 1 },
+        { puuid: 'mate', championId: 2 },
+        { puuid: 'mate2', championId: 4 },
+        { puuid: 'foe', championId: 3 },
+        { puuid: 'foe2', championId: 5 },
+      ],
+    },
+  }
+  it('lists their champions, without saying which team', () => {
+    expect(parseGameTeams(session, 'me')?.others).toEqual([4, 5])
+  })
+  it('keeps a teammate the champion select named', () => {
+    const teams = parseGameTeams(session, 'me')
+    const mate2 = { team: 'mine', kind: 'player', isMe: false, championId: 4, puuid: 'mate2' }
+    const players = gamePlayers([mate2], teams, { puuid: 'me', gameName: 'Me', tagLine: 'X' })
+    expect(players.filter((p) => p.team === 'mine').map((p) => p.championId)).toContain(4)
+  })
+})
+
 describe('naming the players the game names', () => {
   /** The named players of one team, as [champion, name] pairs. */
   const named = (roster, team) =>

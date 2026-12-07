@@ -172,6 +172,7 @@ export async function createServices({
     championNames: () => gameData.names('champion'),
     championAliases: () => gameData.champions(),
     findPlayer: (riotId) => players.lookupPlayer(riotId),
+    debug,
   })
   const overlay = createOverlayService({
     augments,

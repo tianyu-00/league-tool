@@ -18,6 +18,9 @@ All notable changes to this project are documented here. The format follows
   sometimes leaves one player of each team off. A teammate from the champion select is kept, and
   the other team's missing player is added when the game's own player list says which team they are
   on.
+- The other team's names disappeared at the end of a game: the client goes through "Reconnect" as
+  the game ends, the page read the game session again, which names nobody, and the game no longer
+  answered with its own list. Players the game had named now stay named.
 - The debug log now explains how the Current match page names the other team (what the game's list
   held, who could not be matched or looked up), to find why they stay hidden in some games.
 

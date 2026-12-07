@@ -295,6 +295,36 @@ describe('parseGameTeams and gamePlayers', () => {
   })
 })
 
+describe('reading the session again', () => {
+  it('keeps the names the game gave the other team', () => {
+    const session = {
+      gameData: {
+        teamOne: [{ puuid: 'me', championId: 1, summonerId: 1 }],
+        teamTwo: [{ puuid: 'foe', championId: 3, summonerId: 1 }],
+      },
+    }
+    const named = {
+      team: 'theirs',
+      kind: 'player',
+      isMe: false,
+      championId: 3,
+      position: null,
+      puuid: 'foe',
+      gameName: 'Foe',
+      tagLine: 'EUW',
+    }
+    const players = gamePlayers([named], parseGameTeams(session, 'me'), {
+      puuid: 'me',
+      gameName: 'Me',
+      tagLine: 'X',
+    })
+    expect(players.find((p) => p.team === 'theirs')).toMatchObject({
+      kind: 'player',
+      gameName: 'Foe',
+    })
+  })
+})
+
 describe('players the session leaves off both teams', () => {
   const entry = (puuid, championId) => ({ puuid, championId, summonerId: 1 })
   const session = {

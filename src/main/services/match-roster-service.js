@@ -138,19 +138,27 @@ export function gamePlayers(previous, teams, me) {
     return i === -1 ? Infinity : i
   }
   mine.sort((a, b) => order(a) - order(b))
-  const theirs = teams.theirs.map(
-    (entry) =>
-      /** @type {RosterPlayer} */ ({
-        team: 'theirs',
-        kind: entry.bot ? 'bot' : 'hidden',
-        isMe: false,
-        championId: entry.championId,
-        position: null,
-        puuid: null,
-        gameName: null,
-        tagLine: null,
-      }),
-  )
+  // The other team: the session names nobody, so a player the game already named stays named (the
+  // session is read again when the client goes through Reconnect at the end of a game, when the
+  // game no longer answers). Found by champion, and only when that is one player.
+  const theirs = teams.theirs.map((entry) => {
+    const sameChampion = previous.filter(
+      (p) => p.team === 'theirs' && entry.championId !== null && p.championId === entry.championId,
+    )
+    if (sameChampion.length === 1 && sameChampion[0].kind === 'player' && !entry.bot) {
+      return sameChampion[0]
+    }
+    return /** @type {RosterPlayer} */ ({
+      team: 'theirs',
+      kind: entry.bot ? 'bot' : 'hidden',
+      isMe: false,
+      championId: entry.championId,
+      position: null,
+      puuid: null,
+      gameName: null,
+      tagLine: null,
+    })
+  })
   return [...mine, ...theirs]
 }
 

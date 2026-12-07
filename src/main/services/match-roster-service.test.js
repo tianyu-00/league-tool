@@ -60,6 +60,7 @@ const entry = (puuid, championId, summonerId = 1) => ({
 })
 const SESSION = {
   gameData: {
+    gameId: 77,
     queue: { id: 2400 },
     teamOne: [entry('foe1', 201), entry('foe2', 202), entry('bot9', 203, 0)],
     teamTwo: [entry('p1', 311), entry('p0', 310), entry('stranger', 399)],
@@ -246,14 +247,11 @@ describe('the match roster', () => {
     ).toMatchObject({ kind: 'hidden', puuid: null })
   })
 
-  it('reads the session once per game phase, and knows you when the app started mid-game', async () => {
+  it('follows each game once, and knows you when the app started mid-game', async () => {
     const t = setup()
     t.liveApi.get.mockRejectedValue(new Error('404'))
     t.phase('InProgress')
     await vi.waitFor(() => expect(t.service.get().source).toBe('game'))
-    t.phase('InProgress')
-    t.phase('InProgress')
-    expect(t.lcu.get).toHaveBeenCalledTimes(1)
     // no champion select was seen: only you are named, from the client's own account
     const mine = t.service.get().players.filter((p) => p.team === 'mine')
     expect(mine.find((p) => p.isMe)).toMatchObject({
@@ -263,8 +261,24 @@ describe('the match roster', () => {
     })
     expect(mine.filter((p) => p.kind === 'hidden')).toHaveLength(2)
     expect(t.service.get().queueId).toBe(2400)
-    t.phase('Reconnect') // a reconnect reads it again
-    await vi.waitFor(() => expect(t.lcu.get).toHaveBeenCalledTimes(2))
+    // The client goes through Reconnect as the game ends, even with a changed session: the page
+    // stays as it is.
+    const shown = t.service.get()
+    t.lcu.get.mockResolvedValue({
+      gameData: { ...SESSION.gameData, teamOne: [entry('foe1', 999)] },
+    })
+    t.phase('Reconnect')
+    await new Promise((r) => setTimeout(r, 20))
+    expect(t.service.get()).toBe(shown)
+    // The next game (another id) is read again.
+    t.lcu.get.mockResolvedValue({
+      gameData: { ...SESSION.gameData, gameId: 78, teamOne: [entry('foe1', 999)] },
+    })
+    t.phase('None')
+    t.phase('InProgress')
+    await vi.waitFor(() =>
+      expect(t.service.get().players.some((p) => p.championId === 999)).toBe(true),
+    )
   })
 
   it('leaves the roster alone when the session is not usable', async () => {
@@ -456,7 +470,11 @@ describe('naming the players the game names', () => {
     })
     t.phase('InProgress')
     await vi.waitFor(() => expect(named(t.service.get(), 'theirs')).toHaveLength(2))
-    expect(tries).toBe(4)
+    // it keeps asking a few more times (others may still be named), then stops
+    await vi.waitFor(() => expect(tries).toBeGreaterThan(4))
+    const settled = tries
+    await new Promise((r) => setTimeout(r, 20))
+    expect(tries).toBe(settled)
 
     // a game phase that ends before the game answers: nothing is named afterwards
     const gone = setup()
@@ -467,6 +485,31 @@ describe('naming the players the game names', () => {
     gone.phase('InProgress')
     await new Promise((r) => setTimeout(r, 20))
     expect(gone.findPlayer).not.toHaveBeenCalled()
+  })
+})
+
+describe('a player the session leaves off a team', () => {
+  it('is added on the side the game puts their champion on, and named', async () => {
+    const t = setup()
+    t.lcu.get.mockResolvedValue({
+      gameData: {
+        gameId: 5,
+        teamOne: [entry('foe1', 201)],
+        teamTwo: [entry('p0', 310)],
+        playerChampionSelections: [
+          { puuid: 'foe1', championId: 201 },
+          { puuid: 'foe2', championId: 202 },
+          { puuid: 'p0', championId: 310 },
+          { puuid: 'p1', championId: 311 },
+        ],
+      },
+    })
+    t.phase('InProgress')
+    await vi.waitFor(() => {
+      const players = t.service.get().players
+      expect(players.filter((p) => p.team === 'theirs' && p.kind === 'player')).toHaveLength(2)
+      expect(players.filter((p) => p.team === 'mine')).toHaveLength(2)
+    })
   })
 })
 

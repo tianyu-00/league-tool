@@ -8,6 +8,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [0.30.1] - 2026-12-07
 
+### Changed
+
+- The Current match page follows a match in steps: the champion select fills it, and when the game
+  starts the players are identified from the game's own list, again every few seconds until all
+  are named or the list stops changing. After that it stays as it is until the next champion
+  select; the end of the game, a reconnect or a restart of the client no longer touch it. A game
+  the app joins halfway is identified the same way, from nothing.
+
 ### Fixed
 
 - The Current match page no longer changes when the game ends: the finished game's list used to

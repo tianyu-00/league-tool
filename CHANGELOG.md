@@ -10,9 +10,10 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
-- The Current match page no longer reshuffles its cards when the game ends: the finished game's
-  list is put in the order the page already shows, and the same players in another order no longer
-  load everyone again.
+- The Current match page no longer changes when the game ends: the finished game's list used to
+  replace it (in another order, and without the other team's names the game had given), so the cards
+  jumped and everyone's ranks loaded again. The finished game now belongs to the Post-game page; it
+  only fills the Current match page when the app saw no match before it.
 
 ## [0.30.0] - 2026-12-07
 

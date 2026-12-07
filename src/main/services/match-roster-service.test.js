@@ -2,8 +2,6 @@ import { describe, expect, it, vi } from 'vitest'
 import {
   createMatchRosterService,
   gamePlayers,
-  inShownOrder,
-  keepKnownNames,
   parseGameTeams,
   parseLivePlayers,
 } from './match-roster-service.js'
@@ -173,12 +171,19 @@ describe('the match roster', () => {
     expect(t.service.get().players).toHaveLength(3)
   })
 
-  it('is replaced by both teams of the finished game, keeping the queue', () => {
+  it('is not changed by the finished game when a match is already shown', () => {
     const t = setup()
     t.champSelect(CS)
     t.champSelect({ active: false, players: [] })
+    const before = t.service.get()
     t.postGame({ status: 'ready', seq: 1, summary: SUMMARY() })
-    expect(t.service.get()).toMatchObject({ source: 'after', queueId: 2400 })
+    expect(t.service.get()).toBe(before)
+  })
+
+  it('is filled by the finished game when there was no match', () => {
+    const t = setup()
+    t.postGame({ status: 'ready', seq: 1, summary: SUMMARY() })
+    expect(t.service.get()).toMatchObject({ source: 'after' })
     expect(t.service.get().players.map((p) => p.gameName)).toEqual(['Me', 'Foe'])
   })
 
@@ -422,39 +427,5 @@ describe('parseLivePlayers', () => {
     expect(got.map((p) => p.gameName)).toEqual(['A', 'D'])
     expect(parseLivePlayers(null)).toEqual([])
     expect(parseLivePlayers({})).toEqual([])
-  })
-})
-
-describe('keepKnownNames', () => {
-  const p = (team, championId, kind, name = null) => ({
-    team,
-    kind,
-    isMe: false,
-    championId,
-    position: null,
-    puuid: name && `id-${name}`,
-    gameName: name,
-    tagLine: name && 'EUW',
-  })
-  it('keeps a name the game gave when the finished game hides that player', () => {
-    const before = [p('theirs', 5, 'player', 'Foe'), p('theirs', 6, 'hidden')]
-    const after = [p('theirs', 5, 'hidden'), p('theirs', 6, 'hidden')]
-    const merged = keepKnownNames(before, after)
-    expect(merged[0]).toMatchObject({ kind: 'player', gameName: 'Foe', puuid: 'id-Foe' })
-    expect(merged[1]).toMatchObject({ kind: 'hidden', gameName: null })
-  })
-  it('does not guess when two players share a champion', () => {
-    const before = [p('theirs', 5, 'player', 'A'), p('theirs', 5, 'hidden')]
-    const after = [p('theirs', 5, 'hidden'), p('theirs', 5, 'hidden')]
-    expect(keepKnownNames(before, after).every((x) => x.kind === 'hidden')).toBe(true)
-  })
-})
-
-describe('inShownOrder', () => {
-  const p = (team, championId, puuid = null) => ({ team, championId, puuid, kind: 'player' })
-  it('keeps the order the page shows, and puts players it did not know last', () => {
-    const before = [p('mine', 1, 'a'), p('mine', 2, 'b'), p('theirs', 7)]
-    const after = [p('theirs', 7), p('mine', 3, 'c'), p('mine', 2, 'b'), p('mine', 1, 'a')]
-    expect(inShownOrder(before, after).map((x) => x.championId)).toEqual([1, 2, 7, 3])
   })
 })

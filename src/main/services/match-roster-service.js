@@ -14,7 +14,8 @@ import { EventEmitter } from 'node:events'
  *
  * @typedef {Object} MatchRoster
  * @property {'none' | 'champ-select' | 'game' | 'after'} source  Where the list came from last: the
- *   champion select, the running game, or the finished game's numbers.
+ *   champion select, the running game, or the finished game's numbers (only for a game seen only
+ *   afterwards).
  * @property {number | null} queueId  The match's queue (the champion select tells it; for a game
  *   seen only afterwards it is worked out from the mode, or null).
  * @property {RosterPlayer[]} players
@@ -167,54 +168,6 @@ export function parseLivePlayers(raw) {
   return entries
 }
 
-/**
- * The finished game's list, keeping the names the match already had. The client's end-of-game list
- * leaves out players it hides, but the game itself may have named them (see `addNames`): such a
- * player stays named when exactly one player of the same team on the old list has the same
- * champion and a name. Anyone else stays as the client gives them.
- *
- * @param {RosterPlayer[]} previous
- * @param {RosterPlayer[]} players
- * @returns {RosterPlayer[]}
- */
-export function keepKnownNames(previous, players) {
-  return players.map((p) => {
-    if (p.kind !== 'hidden' || p.championId === null) return p
-    const same = (/** @type {RosterPlayer} */ q) =>
-      q.team === p.team && q.championId === p.championId
-    const named = previous.filter((q) => same(q) && q.kind === 'player' && q.puuid)
-    const unnamed = players.filter((q) => same(q))
-    // Only when it is not a guess: one named player there, and one player with that champion here.
-    if (named.length !== 1 || unnamed.length !== 1 || previous.filter(same).length !== 1) return p
-    const { puuid, gameName, tagLine } = named[0]
-    return { ...p, kind: 'player', puuid, gameName, tagLine }
-  })
-}
-
-/**
- * The finished game's list in the order the page already shows, so the cards do not jump when the
- * game ends. A player is found on the old list by their id, or else by team and champion (when that
- * is one player); anyone not found goes last, in the client's order.
- *
- * @param {RosterPlayer[]} previous
- * @param {RosterPlayer[]} players
- * @returns {RosterPlayer[]}
- */
-export function inShownOrder(previous, players) {
-  const position = (/** @type {RosterPlayer} */ p) => {
-    if (p.puuid) {
-      const i = previous.findIndex((q) => q.puuid === p.puuid)
-      if (i !== -1) return i
-    }
-    const same = previous.filter((q) => q.team === p.team && q.championId === p.championId)
-    return p.championId !== null && same.length === 1 ? previous.indexOf(same[0]) : Infinity
-  }
-  return players
-    .map((p, i) => ({ p, i, at: position(p) }))
-    .sort((x, y) => x.at - y.at || x.i - y.i)
-    .map((x) => x.p)
-}
-
 /** @param {ChampSelectPlayer} p @returns {RosterPlayer} */
 const fromChampSelect = (p) => ({
   team: p.team,
@@ -228,9 +181,9 @@ const fromChampSelect = (p) => ({
 })
 
 /**
- * Follows the match: the champion select fills the roster, a finished game replaces it with both
- * teams as the client names them, and the next champion select starts it over. The list is only
- * in memory. Players the client does not name stay unnamed, whichever source they come from.
+ * Follows the match: the champion select fills the roster, the game updates it, and the finished
+ * game leaves it as it is (it only fills an empty roster, for a game the app saw only afterwards).
+ * The next champion select starts it over. The list is only in memory. Players the client does not name stay unnamed, whichever source they come from.
  *
  * @param {{
  *   champSelect: Pick<ChampSelectService, 'get' | 'onChange'>,
@@ -279,19 +232,16 @@ export function createMatchRosterService({
   function fromPostGame(pg) {
     if (pg.status !== 'ready' || !pg.summary || pg.seq <= lastSeq) return
     lastSeq = pg.seq
+    // The match already on the page stays as it is: the finished game belongs to the Post-game
+    // page. Its list only fills the page when there was no match (the app started after the game).
+    if (state.source !== 'none') return
     const { summary } = pg
     if (summary.players.length === 0) return
     const queueId =
-      state.source !== 'none'
-        ? state.queueId
-        : Number.isInteger(Number(summary.queueType)) && Number(summary.queueType) > 0
-          ? Number(summary.queueType)
-          : (MODE_QUEUE[summary.mode] ?? null)
-    set({
-      source: 'after',
-      queueId,
-      players: inShownOrder(state.players, keepKnownNames(state.players, summary.players)),
-    })
+      Number.isInteger(Number(summary.queueType)) && Number(summary.queueType) > 0
+        ? Number(summary.queueType)
+        : (MODE_QUEUE[summary.mode] ?? null)
+    set({ source: 'after', queueId, players: summary.players })
   }
 
   // The game: read the session once per time the client enters a game phase (a reconnect too).

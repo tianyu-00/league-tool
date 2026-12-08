@@ -6,6 +6,16 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.31.0] - 2026-12-08
+
+### Added
+
+- The Post-game page has a Players section with all ten players of the game, switched between
+  Stats and Graphs. Stats is a table of KDA, damage, damage taken, healing, gold, CS, items and (in
+  ARAM: Mayhem) augments, your team above the enemy team. Graphs shows one stat at a time as a bar
+  per player, like the League end-of-game graphs: damage, damage taken, healing, gold, CS, kills,
+  deaths, assists and vision score.
+
 ## [0.30.1] - 2026-12-08
 
 ### Changed

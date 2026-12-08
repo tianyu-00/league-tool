@@ -225,6 +225,15 @@ describe('parsePostGame', () => {
     expect(players[1]).toMatchObject({ puuid: 'mate', position: 'MIDDLE' })
   })
 
+  it('keeps every player numbers for the graphs, your team first', () => {
+    const swapped = { ...BLOCK, teams: [BLOCK.teams[1], BLOCK.teams[0]] }
+    const { board } = parsePostGame(swapped)
+    expect(board).toHaveLength(5)
+    expect(board.map((p) => p.team)).toEqual(['mine', 'mine', 'theirs', 'theirs', 'theirs'])
+    expect(board[0]).toMatchObject({ isMe: true, gameName: 'Me', cs: 92 })
+    expect(board[4]).toMatchObject({ kind: 'hidden', gameName: null })
+  })
+
   it('reports a loss from the team the player is on, not the first team', () => {
     const swapped = {
       ...BLOCK,

@@ -43,6 +43,16 @@ import { buildTimeline } from './post-game-timeline.js'
  * @property {number[]} spells
  * @property {number[]} augments  ARAM: Mayhem augment ids, without empty ones.
  *
+ * One of the ten players with their numbers, for the post-game tables and graphs.
+ *
+ * @typedef {PostGamePlayer & {
+ *   team: 'mine' | 'theirs',
+ *   isMe: boolean,
+ *   kind: 'player' | 'bot' | 'hidden',
+ *   gameName: string | null,
+ *   tagLine: string | null,
+ * }} BoardPlayer
+ *
  * @typedef {Object} PostGameSummary
  * @property {number} gameId
  * @property {string} mode  The client's game mode, e.g. `KIWI` (ARAM: Mayhem), `ARAM`.
@@ -57,6 +67,7 @@ import { buildTimeline } from './post-game-timeline.js'
  * @property {PostGamePlayer} me
  * @property {{ kills: number, damage: number, gold: number }} team  The player's team in total.
  * @property {RosterPlayer[]} players  Everyone in the game, both teams, as the client names them.
+ * @property {BoardPlayer[]} board  The same ten with their numbers, your team first.
  * @property {'client' | 'history'} source  Where the numbers came from: the client's end-of-game
  *   block, or (when the client never got to it) its match history record of the game.
  * @property {PostGameTimeline | null} timeline  Progress over time for the charts; null until it
@@ -226,6 +237,11 @@ export function parsePostGame(raw) {
   const mates = (team?.players ?? []).map(toPlayer)
   const sum = (/** @type {(p: PostGamePlayer) => number} */ pick) =>
     mates.reduce((total, p) => total + pick(p), 0)
+  const roster = block.teams.flatMap((t) =>
+    t.players.map((p) =>
+      toRosterPlayer(p, t === team ? 'mine' : 'theirs', block.localPlayer.puuid),
+    ),
+  )
   return {
     gameId: block.gameId,
     mode: block.gameMode,
@@ -241,15 +257,34 @@ export function parsePostGame(raw) {
     team: mates.length
       ? { kills: sum((p) => p.kills), damage: sum((p) => p.damage), gold: sum((p) => p.gold) }
       : { kills: me.kills, damage: me.damage, gold: me.gold },
-    players: block.teams.flatMap((t) =>
-      t.players.map((p) =>
-        toRosterPlayer(p, t === team ? 'mine' : 'theirs', block.localPlayer.puuid),
-      ),
+    players: roster,
+    board: mineFirst(
+      block.teams.flatMap((t) => t.players).map((p, i) => toBoardPlayer(toPlayer(p), roster[i])),
     ),
     source: 'client',
     timeline: null,
   }
 }
+
+/**
+ * @param {PostGamePlayer} stats
+ * @param {RosterPlayer} who
+ * @returns {BoardPlayer}
+ */
+const toBoardPlayer = (stats, who) => ({
+  ...stats,
+  team: who.team,
+  isMe: who.isMe,
+  kind: who.kind,
+  gameName: who.gameName,
+  tagLine: who.tagLine,
+})
+
+/** Your team first, in the order the client lists them. @param {BoardPlayer[]} board */
+const mineFirst = (board) => [
+  ...board.filter((p) => p.team === 'mine'),
+  ...board.filter((p) => p.team !== 'mine'),
+]
 
 const recordPlayerSchema = z.object({
   participantId: z.number(),
@@ -318,6 +353,20 @@ export function parseGameRecord(raw, myPuuid) {
   const mates = game.participants.filter((p) => p.teamId === meRecord.teamId).map(player)
   const sum = (/** @type {(p: PostGamePlayer) => number} */ pick) =>
     mates.reduce((total, p) => total + pick(p), 0)
+  const roster = game.participants.map((p) => {
+    const who = game.participantIdentities.find((i) => i.participantId === p.participantId)?.player
+    const named = !!who && who.puuid !== '' && who.gameName !== '' && who.tagLine !== ''
+    return /** @type {RosterPlayer} */ ({
+      team: p.teamId === meRecord.teamId ? 'mine' : 'theirs',
+      kind: named ? 'player' : 'hidden',
+      isMe: p.participantId === meId,
+      championId: p.championId > 0 ? p.championId : null,
+      position: null,
+      puuid: named ? who?.puuid : null,
+      gameName: named ? who?.gameName : null,
+      tagLine: named ? who?.tagLine : null,
+    })
+  })
   return {
     gameId: game.gameId,
     mode: game.gameMode,
@@ -331,22 +380,8 @@ export function parseGameRecord(raw, myPuuid) {
     puuid: myPuuid,
     me,
     team: { kills: sum((p) => p.kills), damage: sum((p) => p.damage), gold: sum((p) => p.gold) },
-    players: game.participants.map((p) => {
-      const who = game.participantIdentities.find(
-        (i) => i.participantId === p.participantId,
-      )?.player
-      const named = !!who && who.puuid !== '' && who.gameName !== '' && who.tagLine !== ''
-      return /** @type {RosterPlayer} */ ({
-        team: p.teamId === meRecord.teamId ? 'mine' : 'theirs',
-        kind: named ? 'player' : 'hidden',
-        isMe: p.participantId === meId,
-        championId: p.championId > 0 ? p.championId : null,
-        position: null,
-        puuid: named ? who?.puuid : null,
-        gameName: named ? who?.gameName : null,
-        tagLine: named ? who?.tagLine : null,
-      })
-    }),
+    players: roster,
+    board: mineFirst(game.participants.map((p, i) => toBoardPlayer(player(p), roster[i]))),
     source: 'history',
     timeline: null,
   }

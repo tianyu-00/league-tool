@@ -3,6 +3,7 @@ import AugmentIcon from '@/components/AugmentIcon.jsx'
 import GameIcon from '@/components/GameIcon.jsx'
 import LineChart from '@/components/LineChart.jsx'
 import Panel from '@/components/Panel.jsx'
+import PlayersPanel from '@/components/PlayersPanel.jsx'
 import { compact, duration, kdaRatio, timeAgo } from '@/lib/format.js'
 import { useAugmentRarities, useGameNames, useMayhemChampion, usePostGame } from '@/lib/hooks.js'
 import { augmentTierClass, augmentTierLabel, percent } from '@/lib/mayhem.js'
@@ -147,7 +148,7 @@ export default function PostGamePage() {
   const participation = shareOf(me.kills + me.assists, team.kills)
 
   return (
-    <div className="mx-auto max-w-3xl space-y-4 p-6">
+    <div className="mx-auto max-w-4xl space-y-4 p-6">
       <h1 className="text-2xl font-semibold">Post-game</h1>
 
       <section className={`flex flex-wrap items-center gap-4 rounded-lg border p-4 ${result.edge}`}>
@@ -212,6 +213,8 @@ export default function PostGamePage() {
           </div>
         </div>
       </Panel>
+
+      <PlayersPanel board={summary.board ?? []} mayhem={summary.mayhem} />
 
       {summary.timeline && <OverTime timeline={summary.timeline} />}
 

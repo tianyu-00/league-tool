@@ -101,7 +101,7 @@ export default function RewardsPage() {
   if (!data && loading) return <p className="p-6 text-sm text-fg-subtle">Loading rewards…</p>
   if (!data?.ok) {
     return (
-      <div className="mx-auto max-w-3xl space-y-3 p-6">
+      <div className="mx-auto w-full max-w-[82rem] space-y-3 p-8">
         <p className="text-sm text-fg-muted">
           {data?.error?.message ?? 'Log in to the League client to see your rewards.'}
         </p>
@@ -165,7 +165,7 @@ export default function RewardsPage() {
   const disabled = working || loading
 
   return (
-    <div className="mx-auto max-w-3xl space-y-4 p-6">
+    <div className="mx-auto w-full max-w-[82rem] space-y-4 p-8">
       <section className="space-y-3 rounded-lg border border-line bg-surface p-4">
         <div className="flex flex-wrap items-center gap-2">
           <h1 className="flex-1 text-sm font-semibold text-fg">

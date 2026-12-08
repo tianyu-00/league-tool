@@ -124,7 +124,7 @@ export default function PostGamePage() {
 
   if (!summary) {
     return (
-      <div className="mx-auto max-w-3xl p-6">
+      <div className="mx-auto w-full max-w-[82rem] p-8">
         <h1 className="mb-4 text-2xl font-semibold">Post-game</h1>
         <p className="rounded-lg border border-line bg-surface p-6 text-sm text-fg-muted">
           {status === 'loading'
@@ -148,7 +148,7 @@ export default function PostGamePage() {
   const participation = shareOf(me.kills + me.assists, team.kills)
 
   return (
-    <div className="mx-auto max-w-4xl space-y-4 p-6">
+    <div className="mx-auto w-full max-w-[82rem] space-y-4 p-8">
       <h1 className="text-2xl font-semibold">Post-game</h1>
 
       <section className={`flex flex-wrap items-center gap-4 rounded-lg border p-4 ${result.edge}`}>

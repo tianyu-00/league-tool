@@ -13,6 +13,8 @@ All notable changes to this project are documented here. The format follows
 - The Post-game players section draws your team's bars blue and the enemy team's red, whichever
   side you were on; you are marked with a gold ring. The team names say which side they were on
   (blue or red).
+- Post-game, Rewards and Log use the same page width and margin as Home, Champion info and
+  Settings.
 
 ## [0.31.0] - 2026-12-08
 

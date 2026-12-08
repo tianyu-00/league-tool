@@ -34,6 +34,15 @@ const BAR = {
 /** @param {BoardPlayer} p */
 const playerName = (p) => (p.gameName ? p.gameName : p.kind === 'bot' ? 'Bot' : 'Hidden')
 
+/** "Blue team (your team)" when the side is known. @param {BoardPlayer[]} board @param {string} team */
+function teamLabel(board, team) {
+  const side = board.find((p) => (p.team === 'mine') === (team === 'mine'))?.side
+  const own = team === 'mine' ? 'Your team' : 'Enemy team'
+  return side
+    ? `${side === 'blue' ? 'Blue' : 'Red'} team${team === 'mine' ? ' (your team)' : ''}`
+    : own
+}
+
 /**
  * @param {{ active: boolean, onClick: () => void, children: import('react').ReactNode }} props
  */
@@ -109,7 +118,7 @@ function Stats({ board, mayhem, champions }) {
                 colSpan={heads.length + (mayhem ? 3 : 2)}
                 className="pt-3 pb-1 text-left text-xs font-medium text-fg-subtle"
               >
-                {team === 'mine' ? 'Your team' : 'Enemy team'}
+                {teamLabel(board, team)}
               </th>
             </tr>
             {board
@@ -219,8 +228,8 @@ function Graphs({ board, champions }) {
       <div className="mt-3 flex gap-4 text-xs text-fg-muted">
         {[
           ['bg-series-you', 'You'],
-          ['bg-series-team', 'Your team'],
-          ['bg-series-enemy', 'Enemy team'],
+          ['bg-series-team', teamLabel(board, 'mine')],
+          ['bg-series-enemy', teamLabel(board, 'theirs')],
         ].map(([colour, label]) => (
           <span key={label} className="flex items-center gap-1.5">
             <span className={`size-2.5 rounded-sm ${colour}`} aria-hidden="true" />

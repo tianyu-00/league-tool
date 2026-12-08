@@ -47,6 +47,7 @@ import { buildTimeline } from './post-game-timeline.js'
  *
  * @typedef {PostGamePlayer & {
  *   team: 'mine' | 'theirs',
+ *   side: 'blue' | 'red' | null,  The map side (team 100 is blue, 200 is red).
  *   isMe: boolean,
  *   kind: 'player' | 'bot' | 'hidden',
  *   gameName: string | null,
@@ -259,7 +260,9 @@ export function parsePostGame(raw) {
       : { kills: me.kills, damage: me.damage, gold: me.gold },
     players: roster,
     board: mineFirst(
-      block.teams.flatMap((t) => t.players).map((p, i) => toBoardPlayer(toPlayer(p), roster[i])),
+      block.teams
+        .flatMap((t) => t.players.map((p) => ({ p, teamId: t.teamId })))
+        .map(({ p, teamId }, i) => toBoardPlayer(toPlayer(p), roster[i], teamId)),
     ),
     source: 'client',
     timeline: null,
@@ -269,11 +272,13 @@ export function parsePostGame(raw) {
 /**
  * @param {PostGamePlayer} stats
  * @param {RosterPlayer} who
+ * @param {number} teamId
  * @returns {BoardPlayer}
  */
-const toBoardPlayer = (stats, who) => ({
+const toBoardPlayer = (stats, who, teamId) => ({
   ...stats,
   team: who.team,
+  side: teamId === 100 ? 'blue' : teamId === 200 ? 'red' : null,
   isMe: who.isMe,
   kind: who.kind,
   gameName: who.gameName,
@@ -381,7 +386,9 @@ export function parseGameRecord(raw, myPuuid) {
     me,
     team: { kills: sum((p) => p.kills), damage: sum((p) => p.damage), gold: sum((p) => p.gold) },
     players: roster,
-    board: mineFirst(game.participants.map((p, i) => toBoardPlayer(player(p), roster[i]))),
+    board: mineFirst(
+      game.participants.map((p, i) => toBoardPlayer(player(p), roster[i], p.teamId)),
+    ),
     source: 'history',
     timeline: null,
   }

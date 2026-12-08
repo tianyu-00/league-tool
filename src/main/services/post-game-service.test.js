@@ -232,6 +232,7 @@ describe('parsePostGame', () => {
     expect(board.map((p) => p.team)).toEqual(['mine', 'mine', 'theirs', 'theirs', 'theirs'])
     expect(board[0]).toMatchObject({ isMe: true, gameName: 'Me', cs: 92 })
     expect(board[4]).toMatchObject({ kind: 'hidden', gameName: null })
+    expect(board.map((p) => p.side)).toEqual(['blue', 'blue', 'red', 'red', 'red'])
   })
 
   it('reports a loss from the team the player is on, not the first team', () => {

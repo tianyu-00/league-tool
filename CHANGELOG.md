@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.31.1] - 2026-12-08
+
+### Changed
+
+- The Post-game players section names the teams by their side, Blue team and Red team, and marks
+  which one was yours.
+
 ## [0.31.0] - 2026-12-08
 
 ### Added

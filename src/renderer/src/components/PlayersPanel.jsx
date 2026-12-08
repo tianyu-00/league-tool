@@ -96,6 +96,7 @@ function Stats({ board, mayhem, champions }) {
         <thead>
           <tr className="text-xs text-fg-subtle">
             <th className="py-1 text-left font-medium">Player</th>
+            <th className="px-2 py-1 text-left font-medium">Spells</th>
             {heads.map((h) => (
               <th key={h} className="px-2 py-1 text-right font-medium">
                 {h}
@@ -109,7 +110,7 @@ function Stats({ board, mayhem, champions }) {
           <tbody key={team}>
             <tr>
               <th
-                colSpan={heads.length + (mayhem ? 3 : 2)}
+                colSpan={heads.length + (mayhem ? 4 : 3)}
                 className="pt-3 pb-1 text-left text-xs font-medium text-fg-subtle"
               >
                 {teamLabel(board, team)}
@@ -124,6 +125,13 @@ function Stats({ board, mayhem, champions }) {
                 >
                   <td className="py-1.5 pr-2">
                     <Who player={p} champions={champions} />
+                  </td>
+                  <td className="px-2">
+                    <div className="flex gap-0.5">
+                      {p.spells.map((id) => (
+                        <GameIcon key={id} kind="summoner-spell" id={id} className="size-6" />
+                      ))}
+                    </div>
                   </td>
                   <td className="px-2 text-right whitespace-nowrap tabular-nums">
                     {p.kills} / <span className="text-danger">{p.deaths}</span> / {p.assists}

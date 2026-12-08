@@ -7,7 +7,7 @@ import PlayersPanel from '@/components/PlayersPanel.jsx'
 import { compact, duration, kdaRatio, timeAgo } from '@/lib/format.js'
 import { useAugmentRarities, useGameNames, useMayhemChampion, usePostGame } from '@/lib/hooks.js'
 import { augmentTierClass, augmentTierLabel, percent } from '@/lib/mayhem.js'
-import { modeLabel, perMinute, shareOf } from '@/lib/post-game.js'
+import { modeLabel, shareOf } from '@/lib/post-game.js'
 
 const METRICS = [
   { id: 'gold', label: 'Gold' },
@@ -63,17 +63,6 @@ function OverTime({ timeline }) {
       </div>
       <LineChart times={timeline.times} series={series} label={label} format={chartNumber} />
     </Panel>
-  )
-}
-
-/** @param {{ label: string, value: import('react').ReactNode, note?: string }} props */
-function Stat({ label, value, note }) {
-  return (
-    <div className="rounded-lg border border-line bg-surface px-4 py-3">
-      <div className="text-xs text-fg-subtle">{label}</div>
-      <div className="mt-1 text-xl font-semibold tabular-nums">{value}</div>
-      {note && <div className="mt-0.5 text-xs text-fg-muted">{note}</div>}
-    </div>
   )
 }
 
@@ -143,8 +132,6 @@ export default function PostGamePage() {
     : summary.win
       ? { label: 'Victory', text: 'text-ok', edge: 'border-ok/30 bg-ok/[0.06]' }
       : { label: 'Defeat', text: 'text-danger', edge: 'border-danger/30 bg-danger/[0.06]' }
-  const csRate = perMinute(me.cs, summary.durationSec)
-  const damageShare = shareOf(me.damage, team.damage)
   const participation = shareOf(me.kills + me.assists, team.kills)
 
   return (
@@ -177,42 +164,6 @@ export default function PostGamePage() {
           </div>
         </div>
       </section>
-
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        <Stat
-          label="CS"
-          value={me.cs}
-          note={csRate === null ? undefined : `${csRate.toFixed(1)} per minute`}
-        />
-        <Stat label="Gold" value={compact(me.gold)} />
-        <Stat
-          label="Damage to champions"
-          value={compact(me.damage)}
-          note={damageShare === null ? undefined : `${damageShare}% of your team`}
-        />
-        <Stat label="Damage taken" value={compact(me.damageTaken)} />
-        <Stat label="Healing" value={compact(me.healing)} />
-        {me.vision > 0 ? (
-          <Stat label="Vision score" value={me.vision} />
-        ) : (
-          <Stat label="Turrets" value={me.turrets} />
-        )}
-      </div>
-
-      <Panel title="Build">
-        <div className="flex flex-wrap items-center gap-4">
-          <div className="flex gap-1.5">
-            {me.items.map((/** @type {number} */ id, i) => (
-              <GameIcon key={`${id}-${i}`} kind="item" id={id} className="size-10" />
-            ))}
-          </div>
-          <div className="flex gap-1.5">
-            {me.spells.map((/** @type {number} */ id) => (
-              <GameIcon key={id} kind="summoner-spell" id={id} className="size-10" />
-            ))}
-          </div>
-        </div>
-      </Panel>
 
       <PlayersPanel board={summary.board ?? []} mayhem={summary.mayhem} />
 

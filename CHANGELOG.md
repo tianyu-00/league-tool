@@ -10,8 +10,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
-- The Post-game players section names the teams by their side, Blue team and Red team, and marks
-  which one was yours.
+- The Post-game players section draws your team's bars blue and the enemy team's red, whichever
+  side you were on; you are marked with a gold ring. The team names say which side they were on
+  (blue or red).
 
 ## [0.31.0] - 2026-12-08
 

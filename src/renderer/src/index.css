@@ -55,6 +55,8 @@
   --color-series-you: #338ced;
   --color-series-enemy: #e76624;
   --color-series-team: #00a888;
+  /* post-game bars: your team is always blue (series-you), the enemy team always red */
+  --color-series-red: #e5534b;
 }
 
 /* Custom title bar: regions that drag the window, and controls inside them that must not. */

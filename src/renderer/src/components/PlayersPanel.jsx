@@ -25,22 +25,16 @@ const GRAPHS = [
   { id: 'vision', label: 'Vision score', pick: (/** @type {BoardPlayer} */ p) => p.vision },
 ]
 
-const BAR = {
-  you: 'bg-series-you',
-  mine: 'bg-series-team',
-  theirs: 'bg-series-enemy',
-}
+const BAR = { mine: 'bg-series-you', theirs: 'bg-series-red' }
 
 /** @param {BoardPlayer} p */
 const playerName = (p) => (p.gameName ? p.gameName : p.kind === 'bot' ? 'Bot' : 'Hidden')
 
-/** "Blue team (your team)" when the side is known. @param {BoardPlayer[]} board @param {string} team */
+/** "Your team (blue side)" when the side is known. @param {BoardPlayer[]} board @param {string} team */
 function teamLabel(board, team) {
   const side = board.find((p) => (p.team === 'mine') === (team === 'mine'))?.side
-  const own = team === 'mine' ? 'Your team' : 'Enemy team'
-  return side
-    ? `${side === 'blue' ? 'Blue' : 'Red'} team${team === 'mine' ? ' (your team)' : ''}`
-    : own
+  const name = team === 'mine' ? 'Your team' : 'Enemy team'
+  return side ? `${name} (${side} side)` : name
 }
 
 /**
@@ -212,7 +206,7 @@ function Graphs({ board, champions }) {
                   />
                   <div className="h-4 flex-1" aria-hidden="true">
                     <div
-                      className={`h-full rounded-r ${BAR[p.isMe ? 'you' : p.team]}`}
+                      className={`h-full rounded-r ${BAR[p.team]}`}
                       style={{ width: `${(value / top) * 100}%`, minWidth: value > 0 ? 2 : 0 }}
                     />
                   </div>
@@ -227,9 +221,8 @@ function Graphs({ board, champions }) {
       </div>
       <div className="mt-3 flex gap-4 text-xs text-fg-muted">
         {[
-          ['bg-series-you', 'You'],
-          ['bg-series-team', teamLabel(board, 'mine')],
-          ['bg-series-enemy', teamLabel(board, 'theirs')],
+          ['bg-series-you', teamLabel(board, 'mine')],
+          ['bg-series-red', teamLabel(board, 'theirs')],
         ].map(([colour, label]) => (
           <span key={label} className="flex items-center gap-1.5">
             <span className={`size-2.5 rounded-sm ${colour}`} aria-hidden="true" />

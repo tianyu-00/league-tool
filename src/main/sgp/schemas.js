@@ -96,6 +96,19 @@ function normaliseStats(p) {
   })
 }
 
+const detailedStatsSchema = z.object(statFields)
+
+/**
+ * The detailed stats from any object that carries the League field names (the end-of-game block's
+ * stats, a match history record's): missing or odd values are 0 / false.
+ *
+ * @param {unknown} raw
+ */
+export function parseDetailedStats(raw) {
+  const parsed = detailedStatsSchema.safeParse(raw && typeof raw === 'object' ? raw : {})
+  return normaliseStats(parsed.success ? parsed.data : {})
+}
+
 const participantSchema = z
   .object({
     ...statFields,

@@ -232,6 +232,8 @@ describe('parsePostGame', () => {
     expect(board.map((p) => p.team)).toEqual(['mine', 'mine', 'theirs', 'theirs', 'theirs'])
     expect(board[0]).toMatchObject({ isMe: true, gameName: 'Me', cs: 92 })
     expect(board[4]).toMatchObject({ kind: 'hidden', gameName: null })
+    // the full stats table gets every field, zero where the client has none
+    expect(board[0].stats).toMatchObject({ doubleKills: 0, firstBloodKill: false, wardsPlaced: 0 })
     expect(board.map((p) => p.side)).toEqual(['blue', 'blue', 'red', 'red', 'red'])
   })
 

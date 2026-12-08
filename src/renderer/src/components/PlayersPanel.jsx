@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import AugmentIcon from '@/components/AugmentIcon.jsx'
 import GameIcon from '@/components/GameIcon.jsx'
+import GameStatsTable from '@/components/GameStatsTable.jsx'
 import Panel from '@/components/Panel.jsx'
 import { compact, kdaRatio } from '@/lib/format.js'
 import { useAugmentRarities, useGameNames } from '@/lib/hooks.js'
@@ -10,6 +11,7 @@ import { useAugmentRarities, useGameNames } from '@/lib/hooks.js'
 const VIEWS = [
   { id: 'stats', label: 'Stats' },
   { id: 'graphs', label: 'Graphs' },
+  { id: 'full', label: 'Full stats' },
 ]
 
 /** What the graphs can show, one at a time. `pick` reads the number off a player. */
@@ -243,12 +245,58 @@ function Graphs({ board, champions }) {
 }
 
 /**
+ * Every stat the client has, in the same table the match history shows: the players side by side.
+ *
+ * @param {{ board: BoardPlayer[], win: boolean, puuid: string, champions: Record<number, string> }} props
+ */
+function Full({ board, win, puuid, champions }) {
+  const game = {
+    matchId: '',
+    gameId: 0,
+    queueId: 0,
+    gameVersion: '',
+    gameType: '',
+    endedAt: 0,
+    startedAt: 0,
+    durationSec: 0,
+    teams: [],
+    participants: board.map((p) => ({
+      puuid: p.puuid ?? '',
+      gameName: p.gameName ?? '',
+      tagLine: p.tagLine ?? '',
+      championId: p.championId,
+      champLevel: p.level,
+      // Without a side from the client, your team is blue.
+      teamId: p.side ? (p.side === 'blue' ? 100 : 200) : p.team === 'mine' ? 100 : 200,
+      win: p.team === 'mine' ? win : !win,
+      kills: p.kills,
+      deaths: p.deaths,
+      assists: p.assists,
+      cs: p.cs,
+      gold: p.gold,
+      damageToChampions: p.damage,
+      visionScore: p.vision,
+      largestMultiKill: p.multiKill,
+      subteamId: null,
+      position: null,
+      items: p.items,
+      spells: p.spells,
+      augments: p.augments,
+      runes: null,
+      stats: p.stats,
+    })),
+  }
+  return <GameStatsTable game={game} puuid={puuid} champions={champions} />
+}
+
+/**
  * All ten players of the finished game: a stats table (with items and augments) and graphs of one
  * stat at a time.
  *
- * @param {{ board: BoardPlayer[], mayhem: boolean }} props
+ * @param {{ board: BoardPlayer[], mayhem: boolean, win: boolean, puuid: string }} props
+ *   win: whether your team won. puuid: yours (your column is tinted).
  */
-export default function PlayersPanel({ board, mayhem }) {
+export default function PlayersPanel({ board, mayhem, win, puuid }) {
   const [view, setView] = useState('stats')
   const champions = useGameNames('champion')
   if (board.length === 0) return null
@@ -261,11 +309,9 @@ export default function PlayersPanel({ board, mayhem }) {
           </Pill>
         ))}
       </div>
-      {view === 'stats' ? (
-        <Stats board={board} mayhem={mayhem} champions={champions} />
-      ) : (
-        <Graphs board={board} champions={champions} />
-      )}
+      {view === 'stats' && <Stats board={board} mayhem={mayhem} champions={champions} />}
+      {view === 'graphs' && <Graphs board={board} champions={champions} />}
+      {view === 'full' && <Full board={board} win={win} puuid={puuid} champions={champions} />}
     </Panel>
   )
 }

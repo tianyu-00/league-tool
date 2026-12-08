@@ -165,7 +165,12 @@ export default function PostGamePage() {
         </div>
       </section>
 
-      <PlayersPanel board={summary.board ?? []} mayhem={summary.mayhem} />
+      <PlayersPanel
+        board={summary.board ?? []}
+        mayhem={summary.mayhem}
+        win={summary.win}
+        puuid={summary.puuid}
+      />
 
       {summary.timeline && <OverTime timeline={summary.timeline} />}
 

@@ -1,5 +1,6 @@
 import { EventEmitter } from 'node:events'
 import { z } from 'zod'
+import { parseDetailedStats } from '../sgp/schemas.js'
 import { MAYHEM_GAME_MODE } from './mayhem-service.js'
 import { buildTimeline } from './post-game-timeline.js'
 
@@ -42,6 +43,8 @@ import { buildTimeline } from './post-game-timeline.js'
  * @property {number[]} items  Item ids in the slots, without empty ones.
  * @property {number[]} spells
  * @property {number[]} augments  ARAM: Mayhem augment ids, without empty ones.
+ * @property {import('../sgp/types.js').SgpParticipantStats} stats  The rest of the stats, for the
+ *   full stats table (the same shape the match history detail uses).
  *
  * One of the ten players with their numbers, for the post-game tables and graphs.
  *
@@ -49,6 +52,7 @@ import { buildTimeline } from './post-game-timeline.js'
  *   team: 'mine' | 'theirs',
  *   side: 'blue' | 'red' | null,  The map side (team 100 is blue, 200 is red).
  *   isMe: boolean,
+ *   puuid: string | null,
  *   kind: 'player' | 'bot' | 'hidden',
  *   gameName: string | null,
  *   tagLine: string | null,
@@ -195,6 +199,7 @@ function toPlayer(player) {
       s.playerAugment5,
       s.playerAugment6,
     ].filter((id) => id > 0),
+    stats: parseDetailedStats(player.stats),
   }
 }
 
@@ -280,6 +285,7 @@ const toBoardPlayer = (stats, who, teamId) => ({
   team: who.team,
   side: teamId === 100 ? 'blue' : teamId === 200 ? 'red' : null,
   isMe: who.isMe,
+  puuid: who.puuid,
   kind: who.kind,
   gameName: who.gameName,
   tagLine: who.tagLine,

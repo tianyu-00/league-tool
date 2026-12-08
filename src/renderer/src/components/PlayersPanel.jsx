@@ -96,13 +96,13 @@ function Stats({ board, mayhem, champions }) {
         <thead>
           <tr className="text-xs text-fg-subtle">
             <th className="py-1 text-left font-medium">Player</th>
-            <th className="px-2 py-1 text-left font-medium">Spells</th>
             {heads.map((h) => (
               <th key={h} className="px-2 py-1 text-right font-medium">
                 {h}
               </th>
             ))}
             <th className="px-2 py-1 text-left font-medium">Build</th>
+            <th className="px-2 py-1 text-left font-medium">Spells</th>
             {mayhem && <th className="px-2 py-1 text-left font-medium">Augments</th>}
           </tr>
         </thead>
@@ -126,13 +126,6 @@ function Stats({ board, mayhem, champions }) {
                   <td className="py-1.5 pr-2">
                     <Who player={p} champions={champions} />
                   </td>
-                  <td className="px-2">
-                    <div className="flex gap-0.5">
-                      {p.spells.map((id) => (
-                        <GameIcon key={id} kind="summoner-spell" id={id} className="size-6" />
-                      ))}
-                    </div>
-                  </td>
                   <td className="px-2 text-right whitespace-nowrap tabular-nums">
                     {p.kills} / <span className="text-danger">{p.deaths}</span> / {p.assists}
                     <div className="text-[0.6875rem] text-fg-subtle">{kdaRatio(p)}</div>
@@ -146,6 +139,13 @@ function Stats({ board, mayhem, champions }) {
                     <div className="flex gap-0.5">
                       {p.items.map((id, n) => (
                         <GameIcon key={`${id}-${n}`} kind="item" id={id} className="size-6" />
+                      ))}
+                    </div>
+                  </td>
+                  <td className="px-2">
+                    <div className="flex gap-0.5">
+                      {p.spells.map((id) => (
+                        <GameIcon key={id} kind="summoner-spell" id={id} className="size-6" />
                       ))}
                     </div>
                   </td>

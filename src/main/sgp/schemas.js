@@ -96,6 +96,12 @@ function normaliseStats(p) {
   })
 }
 
+/** The raw field names the detailed stats already cover. */
+export const COVERED_STAT_FIELDS = new Set([
+  ...Object.values(STAT_NUMBERS),
+  ...Object.values(STAT_FLAGS),
+])
+
 const detailedStatsSchema = z.object(statFields)
 
 /**

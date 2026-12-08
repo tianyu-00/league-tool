@@ -284,6 +284,7 @@ function Full({ board, win, puuid, champions }) {
       augments: p.augments,
       runes: null,
       stats: p.stats,
+      extra: p.extra,
     })),
   }
   return <GameStatsTable game={game} puuid={puuid} champions={champions} />

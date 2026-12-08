@@ -13,7 +13,7 @@
  * @property {boolean} [always]  Shown even when every player has 0.
  *
  * @typedef {{ text: string, best: boolean }} StatCell
- * @typedef {{ title: string, rows: { label: string, cells: StatCell[] }[] }} StatGroup
+ * @typedef {{ title: string, more?: boolean, rows: { label: string, cells: StatCell[] }[] }} StatGroup
  */
 
 import { duration } from './format.js'
@@ -120,6 +120,60 @@ export const STAT_GROUPS = [
     ],
   },
 ]
+
+// Where an extra stat goes, by words in its field name; the first match wins.
+const EXTRA_GROUPS = [
+  ['Time', /time|seconds|duration|living|alive/i],
+  [
+    'Objectives',
+    /turret|tower|inhibitor|nexus|dragon|baron|herald|objective|building|structure|atakhan|grub/i,
+  ],
+  ['Vision', /ward|vision/i],
+  ['Gold & CS', /gold|minion|monster|jungle|creep/i],
+  ['Damage & healing', /damage|heal|shield|mitigat|crowd|cc/i],
+  ['Combat', /kill|death|assist|spree|multi|takedown|first|score|streak/i],
+]
+
+/** `totalDamageShieldedOnTeammates` -> `Total damage shielded on teammates`. @param {string} key */
+const humanise = (key) => {
+  const words = key.replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase()
+  return words.charAt(0).toUpperCase() + words.slice(1)
+}
+
+/**
+ * Every other stat the client gave, as more groups of the table (post-game only: players carry
+ * `extra`). Rows nobody scored in are left out; flags show as Yes / –, and the best number is
+ * highlighted only for numbers.
+ *
+ * @param {Participant[]} players  Column order.
+ * @returns {StatGroup[]}
+ */
+export function extraGroups(players) {
+  const keys = [...new Set(players.flatMap((p) => Object.keys(p.extra ?? {})))].sort()
+  /** @type {Map<string, StatGroup>} */
+  const groups = new Map(
+    [...EXTRA_GROUPS.map(([title]) => title), 'Other'].map((t) => [t, { title: t, rows: [] }]),
+  )
+  for (const key of keys) {
+    const values = players.map((p) => p.extra?.[key])
+    if (values.every((v) => !v)) continue
+    const flag = values.every((v) => v === undefined || typeof v === 'boolean')
+    const numbers = values.map((v) => (typeof v === 'number' ? v : 0))
+    const best = Math.max(...numbers)
+    const allEqual = numbers.every((v) => v === numbers[0])
+    const title = EXTRA_GROUPS.find(([, pattern]) => pattern.test(key))?.[0] ?? 'Other'
+    groups.get(title)?.rows.push({
+      label: humanise(key),
+      cells: values.map((v, i) => ({
+        text: flag ? (v ? 'Yes' : '–') : number.format(numbers[i]),
+        best: !flag && !allEqual && numbers[i] === best,
+      })),
+    })
+  }
+  return [...groups.values()]
+    .filter((g) => g.rows.length > 0)
+    .map((g) => ({ ...g, title: `More: ${g.title}`, more: true }))
+}
 
 /**
  * Players in column order: by side (or Arena team), keeping Riot's order within a team.

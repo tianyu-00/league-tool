@@ -1,5 +1,6 @@
 import GameIcon from '@/components/GameIcon.jsx'
-import { statColumns, statTable } from '@/lib/game-stats.js'
+import { useState } from 'react'
+import { extraGroups, statColumns, statTable } from '@/lib/game-stats.js'
 
 /**
  * @typedef {import('./GameRow.types.js').Game} Game
@@ -15,7 +16,11 @@ import { statColumns, statTable } from '@/lib/game-stats.js'
  */
 export default function GameStatsTable({ game, puuid, champions }) {
   const players = statColumns(game)
-  const groups = statTable(game, players)
+  const groups = [...statTable(game, players), ...extraGroups(players)]
+  // The sections folded away: the "More" ones start folded (they are long).
+  const [folded, setFolded] = useState(/** @type {Record<string, boolean>} */ ({}))
+  const isFolded = (/** @type {{ title: string, more?: boolean }} */ g) =>
+    folded[g.title] ?? !!g.more
   const teamOf = (p) => p.subteamId ?? p.teamId
   // Where a new team's columns start.
   const startsTeam = players.map((p, i) => i > 0 && teamOf(p) !== teamOf(players[i - 1]))
@@ -104,10 +109,18 @@ export default function GameStatsTable({ game, puuid, champions }) {
                 colSpan={players.length + 1}
                 className="pt-3 pb-1 text-left text-[0.6875rem] font-semibold tracking-wide text-fg-subtle uppercase"
               >
-                {group.title}
+                <button
+                  type="button"
+                  aria-expanded={!isFolded(group)}
+                  onClick={() => setFolded((now) => ({ ...now, [group.title]: !isFolded(group) }))}
+                  className="flex items-center gap-1.5 uppercase hover:text-fg-soft focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+                >
+                  <span aria-hidden="true">{isFolded(group) ? '▸' : '▾'}</span>
+                  {group.title}
+                </button>
               </th>
             </tr>
-            {group.rows.map((row) => (
+            {(isFolded(group) ? [] : group.rows).map((row) => (
               <tr key={row.label} className="border-t border-line/60 hover:bg-raised/40">
                 <th scope="row" className="py-1 pr-3 text-left font-normal text-fg-muted">
                   {row.label}

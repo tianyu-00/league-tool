@@ -92,6 +92,8 @@
  * @property {number} objectivesStolen
  */
 
+/** Every other stat the client gave, by its field name (numbers and flags). @typedef {Record<string, number | boolean>} SgpExtraStats */
+
 /**
  * @typedef {Object} SgpTeam
  * @property {number} teamId

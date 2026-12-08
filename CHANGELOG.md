@@ -15,8 +15,9 @@ All notable changes to this project are documented here. The format follows
   (blue or red).
 - The Post-game page no longer has the stat tiles and the Build panel; the Players table has the
   same numbers and builds for everyone.
-- The Post-game Players section has a Full stats view: every player side by side with the same
-  rows as the match history detail (combat, damage, vision, gold and objectives).
+- The Post-game Players section has a Full stats view: every player side by side, with the rows of
+  the match history detail (combat, damage, vision, gold and objectives) and then "More" sections
+  with every other number the client gives. Sections can be folded; the "More" ones start folded.
 - The Post-game stats table shows each player's summoner spells.
 - Post-game, Rewards and Log use the same page width and margin as Home, Champion info and
   Settings.

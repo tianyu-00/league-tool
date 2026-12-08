@@ -1,5 +1,10 @@
 import { describe, expect, it, vi } from 'vitest'
-import { createPostGameService, parseGameRecord, parsePostGame } from './post-game-service.js'
+import {
+  createPostGameService,
+  extraStats,
+  parseGameRecord,
+  parsePostGame,
+} from './post-game-service.js'
 
 // Shaped like a real end-of-game block (a custom ARAM: Mayhem game, see docs/lcu.md), with the
 // names removed and two players on the team.
@@ -452,5 +457,23 @@ describe('the post-game service', () => {
     t.phase('EndOfGame')
     await vi.waitFor(() => expect(t.service.get().status).toBe('ready'))
     expect(t.service.get().summary.source).toBe('client')
+  })
+})
+
+describe('extraStats', () => {
+  it('keeps the other numbers and flags by name, without duplicates, ids and what is shown already', () => {
+    expect(
+      extraStats({
+        kills: 5, // shown elsewhere
+        KILLS: 5, // the older duplicate
+        doubleKills: 2, // covered by the standard rows
+        totalTimeCCDealt: 29,
+        firstTowerKill: true,
+        item0: 3006,
+        perk0: 8000,
+        championId: 22,
+        note: 'text',
+      }),
+    ).toEqual({ totalTimeCCDealt: 29, firstTowerKill: true })
   })
 })

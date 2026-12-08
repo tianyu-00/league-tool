@@ -1,6 +1,6 @@
 import { EventEmitter } from 'node:events'
 import { z } from 'zod'
-import { parseDetailedStats } from '../sgp/schemas.js'
+import { COVERED_STAT_FIELDS, parseDetailedStats } from '../sgp/schemas.js'
 import { MAYHEM_GAME_MODE } from './mayhem-service.js'
 import { buildTimeline } from './post-game-timeline.js'
 
@@ -45,6 +45,8 @@ import { buildTimeline } from './post-game-timeline.js'
  * @property {number[]} augments  ARAM: Mayhem augment ids, without empty ones.
  * @property {import('../sgp/types.js').SgpParticipantStats} stats  The rest of the stats, for the
  *   full stats table (the same shape the match history detail uses).
+ * @property {import('../sgp/types.js').SgpExtraStats} extra  Every other number and flag the
+ *   client gave, by field name, for the in-depth view.
  *
  * One of the ten players with their numbers, for the post-game tables and graphs.
  *
@@ -108,6 +110,42 @@ const RECENT_URI =
   '/lol-match-history/v1/products/lol/current-summoner/matches?begIndex=0&endIndex=1'
 
 const num = z.number().catch(0)
+
+// Fields the full stats view leaves out: ids, items, runes and the like, and what the table
+// already shows another way. The client sends each number twice (UPPER_SNAKE and camelCase); only
+// the camelCase ones are read.
+const SHOWN_ELSEWHERE = new Set([
+  'kills',
+  'deaths',
+  'assists',
+  'champLevel',
+  'goldEarned',
+  'totalMinionsKilled',
+  'neutralMinionsKilled',
+  'totalDamageDealtToChampions',
+  'visionScore',
+])
+const NOT_A_STAT =
+  /^(perk|playerScore\d|item\d|playerAugment|participantId|playerSubteamId|subteam|championId|teamId|spell|summoner|win$|puuid|profileIcon)/
+
+/**
+ * Every number and flag of a player's stats that is not shown elsewhere, by field name.
+ *
+ * @param {unknown} raw
+ * @returns {import('../sgp/types.js').SgpExtraStats}
+ */
+export function extraStats(raw) {
+  /** @type {import('../sgp/types.js').SgpExtraStats} */
+  const out = {}
+  if (!raw || typeof raw !== 'object') return out
+  for (const [key, value] of Object.entries(raw)) {
+    if (!/^[a-z][A-Za-z0-9]*$/.test(key) || NOT_A_STAT.test(key)) continue
+    if (COVERED_STAT_FIELDS.has(key) || SHOWN_ELSEWHERE.has(key)) continue
+    if (typeof value === 'number' && Number.isFinite(value)) out[key] = value
+    else if (typeof value === 'boolean') out[key] = value
+  }
+  return out
+}
 const STATS_FIELDS = /** @type {const} */ ([
   'kills',
   'deaths',
@@ -200,6 +238,7 @@ function toPlayer(player) {
       s.playerAugment6,
     ].filter((id) => id > 0),
     stats: parseDetailedStats(player.stats),
+    extra: extraStats(player.stats),
   }
 }
 

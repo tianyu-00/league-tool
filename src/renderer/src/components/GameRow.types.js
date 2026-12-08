@@ -24,6 +24,8 @@
  * @property {number[]} augments
  * @property {{ primaryStyle: number, keystone: number | null, subStyle: number | null } | null} runes
  * @property {import('../../../main/sgp/types.js').SgpParticipantStats} stats  Detailed stats.
+ * @property {import('../../../main/sgp/types.js').SgpExtraStats} [extra]  Every other stat the
+ *   client gave (the post-game page only).
  *
  * @typedef {Object} Game
  * @property {string} matchId

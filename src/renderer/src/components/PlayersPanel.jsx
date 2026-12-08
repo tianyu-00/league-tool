@@ -101,8 +101,8 @@ function Stats({ board, mayhem, champions }) {
                 {h}
               </th>
             ))}
-            <th className="px-2 py-1 text-left font-medium">Build</th>
             <th className="px-2 py-1 text-left font-medium">Spells</th>
+            <th className="px-2 py-1 text-left font-medium">Build</th>
             {mayhem && <th className="px-2 py-1 text-left font-medium">Augments</th>}
           </tr>
         </thead>
@@ -137,15 +137,15 @@ function Stats({ board, mayhem, champions }) {
                   <td className="px-2 text-right tabular-nums">{p.cs}</td>
                   <td className="px-2">
                     <div className="flex gap-0.5">
-                      {p.items.map((id, n) => (
-                        <GameIcon key={`${id}-${n}`} kind="item" id={id} className="size-6" />
+                      {p.spells.map((id) => (
+                        <GameIcon key={id} kind="summoner-spell" id={id} className="size-6" />
                       ))}
                     </div>
                   </td>
                   <td className="px-2">
                     <div className="flex gap-0.5">
-                      {p.spells.map((id) => (
-                        <GameIcon key={id} kind="summoner-spell" id={id} className="size-6" />
+                      {p.items.map((id, n) => (
+                        <GameIcon key={`${id}-${n}`} kind="item" id={id} className="size-6" />
                       ))}
                     </div>
                   </td>

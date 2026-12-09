@@ -20,19 +20,15 @@ const normalise = (/** @type {string} */ text) =>
     .replace(/[^\p{L}\p{N}]+/gu, '')
 
 /**
- * Match arammayhem.com combos to the client's champion and augment ids.
+ * A matcher from the site's augments to the client's ids. An augment matches by name when one of
+ * the site's names (it has seven languages) equals the client's name for exactly one augment,
+ * whatever language the client uses; failing that, by the client's internal name, which is the
+ * site's slug (`quest_steel_your_heart`) for quest augments whose displayed names differ.
  *
- * An augment matches by name when one of the site's names (it has seven languages) equals the
- * client's name for exactly one augment, whatever language the client uses; failing that, by the
- * client's internal name, which is the site's slug (`quest_steel_your_heart`) for quest augments
- * whose displayed names differ. A combo with any champion or augment that does not match is
- * dropped (the client may not have it yet, or no longer), and counted.
- *
- * @param {ArammayhemCombo[]} combos
- * @param {Catalogue} catalogue
- * @returns {{ combos: MayhemCombo[], dropped: number }}
+ * @param {Catalogue['augments']} augments
+ * @returns {(augment: { slug: string, names: Record<string, string> }) => number | null}
  */
-export function mapCombos(combos, catalogue) {
+export function createAugmentMatcher(augments) {
   /** @type {Map<string, number[]>} */
   const byName = new Map()
   /** @type {Map<string, number[]>} */
@@ -44,16 +40,14 @@ export function mapCombos(combos, catalogue) {
     if (!ids) map.set(key, [id])
     else if (!ids.includes(id)) ids.push(id)
   }
-  for (const augment of catalogue.augments) {
+  for (const augment of augments) {
     add(byName, normalise(augment.name), augment.id)
     add(byNameId, normalise(augment.nameId.replace(/^ARAM_/i, '')), augment.id)
   }
-  const champions = new Map(catalogue.champions.map((c) => [normalise(c.alias), c.id]))
 
   /** @type {Map<string, number | null>} */
   const resolved = new Map()
-  /** @param {{ slug: string, names: Record<string, string> }} augment */
-  function resolve(augment) {
+  return (augment) => {
     const known = resolved.get(augment.slug)
     if (known !== undefined) return known
     const named = new Set(
@@ -67,6 +61,20 @@ export function mapCombos(combos, catalogue) {
     resolved.set(augment.slug, id)
     return id
   }
+}
+
+/**
+ * Match arammayhem.com combos to the client's champion and augment ids. A combo with any champion
+ * or augment that does not match is dropped (the client may not have it yet, or no longer), and
+ * counted.
+ *
+ * @param {ArammayhemCombo[]} combos
+ * @param {Catalogue} catalogue
+ * @returns {{ combos: MayhemCombo[], dropped: number }}
+ */
+export function mapCombos(combos, catalogue) {
+  const resolve = createAugmentMatcher(catalogue.augments)
+  const champions = new Map(catalogue.champions.map((c) => [normalise(c.alias), c.id]))
 
   /** @type {MayhemCombo[]} */
   const mapped = []
@@ -80,6 +88,7 @@ export function mapCombos(combos, catalogue) {
     }
     mapped.push({
       id: combo.id,
+      slug: combo.slug,
       championId,
       augmentIds: /** @type {number[]} */ (augmentIds),
       tags: combo.tags,

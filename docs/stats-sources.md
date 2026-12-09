@@ -131,3 +131,27 @@ fields, rows }`. Cache by `releaseId`.
   lower-casing and dropping non-alphanumerics; else the internal name (`augmentNameId` without
   the `ARAM_` prefix, e.g. `ARAM_Quest_WoogletsWitchcap` for `quest_wooglets_witchcap`, whose
   English name drops "Quest:"). All 151 combo augments map this way, with no conflicts.
+
+## arammayhem.com champion build pages (not part of the open dataset)
+
+The player can choose arammayhem.com as the source on the Champion info page (setting
+`championInfoSource`; the overlay follows it). Its data then comes from the open dataset's lists
+(`champions.json`: Riot key -> page name; `augments.json`: slug and names in 7 languages;
+`items.json`: item slug -> `gameItemId`; `combos.json`, with `slug`) and from the champion's build
+page, `https://arammayhem.com/build/<slug>/` (about 500 KB of HTML, verified 2026-12-09, patch
+26.23, for 8 champions). The pages are not covered by the data licence, which is why they are read
+only when the player opens that champion, cached for a few hours and rate limited like the rest,
+and why nothing is kept or sent anywhere. The Champion info page links the site. Parsed in
+`src/main/stats/arammayhem-page.js` (regexes over the page's own markup, validated with zod; a page
+with no data throws, so a layout change shows as "unavailable" rather than wrong numbers):
+
+- Header: `<dt>Tier</dt><dd><span>S+</span><span>#7</span></dd>`.
+- Augments: `<h3>Prismatic|Gold|Silver Augments</h3>`, then per augment `<a href="/augments/<slug>/">`
+  with `data-recommendation-rank="rarity"` (`A+ · #11`) and `Appearance rate: 13.91%`. The augment
+  win rate is not on the page, and nothing here reads one.
+- Combos: `<article data-combo-ref="curated:<combo slug>">` with rating badge (`A`), tags and the
+  `<p>` note; matched to the dataset's combos by slug.
+- Builds: sections Skill Priority (`Q>E>W` groups, `Skill Sequence: Q W E ...` per path), Starting
+  Items, Boots, Core Builds, Other completed items; rows are `/items/<slug>/` links followed by
+  `Pick Rate` and `Win Rate` (build rates, not augments). No runes or summoner spells.
+- Not read: partners, history, the per-augment descriptions on `/augments/<slug>/` pages.

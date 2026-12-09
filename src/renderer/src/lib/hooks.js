@@ -440,23 +440,28 @@ export function usePostGame() {
  * error }`), null while loading or without a champion. `reload` asks again.
  *
  * @param {number | null} championId
+ * @param {'opgg' | 'arammayhem'} [source]  Which site's data; the player's setting when not given.
  */
-export function useMayhemChampion(championId) {
+export function useMayhemChampion(championId, source) {
   const [attempt, setAttempt] = useState(0)
   const [result, setResult] = useState(
-    /** @type {{ championId: number, attempt: number, value: any } | null} */ (null),
+    /** @type {{ championId: number, attempt: number, source?: string, value: any } | null} */ (
+      null
+    ),
   )
   useEffect(() => {
     if (!championId) return
     let active = true
-    window.api.getMayhemChampion(championId).then((value) => {
-      if (active) setResult({ championId, attempt, value })
+    window.api.getMayhemChampion(championId, source).then((value) => {
+      if (active) setResult({ championId, attempt, source, value })
     })
     return () => {
       active = false
     }
-  }, [championId, attempt])
-  const loading = !!championId && !(result?.championId === championId && result.attempt === attempt)
+  }, [championId, attempt, source])
+  const loading =
+    !!championId &&
+    !(result?.championId === championId && result.attempt === attempt && result.source === source)
   return {
     loading,
     data: championId && !loading ? (result?.value ?? null) : null,
@@ -498,21 +503,26 @@ export function useChampionBuild(championId, mode, position) {
 /**
  * The Mayhem champion tier list: `{ championId, tier, rank }[]`, best first; null while loading,
  * and empty when it could not be loaded.
+ *
+ * @param {'opgg' | 'arammayhem'} [source]
  */
-export function useMayhemTiers() {
-  const [tiers, setTiers] = useState(
-    /** @type {{ championId: number, tier: number, rank: number }[] | null} */ (null),
+export function useMayhemTiers(source) {
+  const [loaded, setLoaded] = useState(
+    /** @type {{ source: string | undefined, tiers: { championId: number, tier: number, rank: number }[] } | null} */ (
+      null
+    ),
   )
   useEffect(() => {
     let active = true
-    window.api.getMayhemTiers().then((result) => {
-      if (active) setTiers(result.ok ? result.tiers : [])
+    window.api.getMayhemTiers(source).then((result) => {
+      if (active) setLoaded({ source, tiers: result.ok ? result.tiers : [] })
     })
     return () => {
       active = false
     }
-  }, [])
-  return tiers
+  }, [source])
+  // The list of another source is not shown while this one loads.
+  return loaded?.source === source ? loaded.tiers : null
 }
 
 /** App version from package.json (via main); null until loaded. */

@@ -184,6 +184,7 @@ describe('arammayhem.com combos', () => {
     })
     expect(combo).toEqual({
       id: 652,
+      slug: 'morgana-ocean-soul',
       championKey: 'Morgana',
       augments: [
         { slug: 'ocean_soul', names: { en: 'Ocean Soul', 'zh-CN': '海洋龙魂' } },

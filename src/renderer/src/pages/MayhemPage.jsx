@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import ChampionPicker from '@/components/ChampionPicker.jsx'
+import ExternalLink from '@/components/ExternalLink.jsx'
 import GameIcon from '@/components/GameIcon.jsx'
 import AugmentColumns from '@/components/mayhem/AugmentColumns.jsx'
 import BuildPanel from '@/components/mayhem/BuildPanel.jsx'
@@ -14,6 +15,7 @@ import {
   useMayhemChampion,
   useMatchRoster,
   useMayhemTiers,
+  useSettings,
 } from '@/lib/hooks.js'
 
 /**
@@ -26,7 +28,10 @@ import {
 export default function MayhemPage() {
   const champions = useGameNames('champion')
   const aliases = useChampionAliases()
-  const tiers = useMayhemTiers()
+  // Where the Mayhem data comes from: the player's choice (also used by the overlay).
+  const { settings, update } = useSettings()
+  const source = settings?.championInfoSource
+  const tiers = useMayhemTiers(source)
   const realChampSelect = useChampSelect()
   // Debug mode's sample game stands in for a champion select when none is running.
   const roster = useMatchRoster()
@@ -82,7 +87,7 @@ export default function MayhemPage() {
     setRoleFollow({ ...currentRole, selected: id })
 
   const mayhem = mode === 'mayhem'
-  const mayhemData = useMayhemChampion(mayhem ? selected : null)
+  const mayhemData = useMayhemChampion(mayhem ? selected : null, source)
   const modeData = useChampionBuild(
     mayhem ? null : selected,
     mayhem ? null : mode,
@@ -152,6 +157,15 @@ export default function MayhemPage() {
             {mode === 'rift' && (
               <Tabs label="Role" items={ROLES} value={role} onChange={setRole} small />
             )}
+            {mayhem && (
+              <Tabs
+                label="Data from"
+                items={SOURCES}
+                value={source ?? null}
+                onChange={(id) => void update({ championInfoSource: id })}
+                small
+              />
+            )}
           </div>
 
           <div className="flex items-end gap-3">
@@ -179,8 +193,9 @@ export default function MayhemPage() {
             </div>
             {mayhem && data?.ok && data.tier && (
               <p className="pb-2 text-sm text-fg-muted">
-                Mayhem tier <span className="font-semibold text-fg">{data.tier.tier}</span> · rank #
-                {data.tier.rank}
+                Mayhem tier{' '}
+                <span className="font-semibold text-fg">{data.tier.label ?? data.tier.tier}</span> ·
+                rank #{data.tier.rank}
               </p>
             )}
           </div>
@@ -192,6 +207,7 @@ export default function MayhemPage() {
               data={data}
               reload={reload}
               inChampSelect={champMode === 'mayhem'}
+              source={data?.ok ? data.source : source}
             />
           ) : (
             <ModeBody
@@ -216,9 +232,10 @@ export default function MayhemPage() {
  *   data: any,
  *   reload: () => void,
  *   inChampSelect: boolean,
+ *   source: 'opgg' | 'arammayhem' | undefined,
  * }} props
  */
-function Body({ selected, loading, data, reload, inChampSelect }) {
+function Body({ selected, loading, data, reload, inChampSelect, source }) {
   if (!selected) return <Empty>Pick a champion to see its augments, combos and build.</Empty>
   if (loading) return <Skeleton />
   if (!data?.ok) {
@@ -247,8 +264,19 @@ function Body({ selected, loading, data, reload, inChampSelect }) {
         <BuildPanel
           championId={data.championId}
           build={data.build}
-          canApplySpells={inChampSelect}
+          canApplySpells={inChampSelect && source !== 'arammayhem'}
+          canImport={source !== 'arammayhem'}
+          note={
+            source === 'arammayhem'
+              ? 'From arammayhem.com: ARAM: Mayhem games, pick rates and win rates of the build (not augments)'
+              : undefined
+          }
         />
+      )}
+      {source === 'arammayhem' && (
+        <p className="text-xs text-fg-subtle">
+          Data from <ExternalLink href="https://arammayhem.com/">arammayhem.com</ExternalLink>.
+        </p>
       )}
     </div>
   )
@@ -333,6 +361,12 @@ function ModeBody({ selected, mode, loading, data, reload, inChampSelect }) {
     </div>
   )
 }
+
+/** Where the ARAM: Mayhem data can come from (the overlay follows the same choice). */
+const SOURCES = [
+  { id: 'opgg', label: 'OP.GG' },
+  { id: 'arammayhem', label: 'ARAM Mayhem (arammayhem.com)' },
+]
 
 function Empty({ children }) {
   return (

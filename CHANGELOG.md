@@ -6,6 +6,24 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.34.0] - 2026-12-09
+
+### Added
+
+- Champion info (ARAM: Mayhem) can take its data from OP.GG or from arammayhem.com: a Data from
+  switch picks one, and only that site's data is shown. With arammayhem.com you get its augment
+  ranking by rarity (its tier letters and pick rates), its combos with the site's note and rating
+  on each, and its build (skill order, starting items, boots, core and other items). OP.GG keeps
+  the summoner spells, runes and item set import, which the other site does not have. The in-game
+  overlay follows the same choice. The arammayhem.com data is read from the champion's page on
+  the site when you open it, not from its open dataset; the page is cached for a few hours.
+
+### Changed
+
+- With OP.GG chosen, the combo list (arammayhem.com's) is no longer shown on Champion info.
+- The tests run in threads (`pool: 'threads'` in `vitest.config.js`): the default worker processes
+  failed to start when all the files ran together.
+
 ## [0.33.0] - 2026-12-09
 
 ### Added

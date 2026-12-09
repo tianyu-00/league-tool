@@ -21,6 +21,9 @@ import { DEFAULT_UI_SCALE, UI_SCALE_VALUES } from '@shared/ui-scale.js'
  *   `celebration` line in the champion select chat. Off by default.
  * @property {number} togetherThreshold  How many of two players' recent games on the same team make
  *   them "often together" on the Current match page (2 to 10). 3 by default.
+ * @property {'opgg' | 'arammayhem'} championInfoSource  Where the ARAM: Mayhem data (augments,
+ *   build, combos) comes from on the Champion info page and in the overlay: OP.GG, or
+ *   arammayhem.com. OP.GG by default.
  * @property {boolean} debugMode  Record what the app sends and receives, and why the automations
  *   act, to the debug log (Log page and a file). Off by default; nothing is recorded while off.
  * @property {boolean} checkUpdatesOnStart  Look for a newer version of the app shortly after it
@@ -66,6 +69,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   mayhemChatNote: false,
   postGameAutoOpen: true,
   checkUpdatesOnStart: true,
+  championInfoSource: 'opgg',
   debugMode: false,
   togetherThreshold: 3,
   autoAcceptMatch: false,
@@ -101,6 +105,7 @@ const fields = {
   mayhemChatNote: z.boolean(),
   postGameAutoOpen: z.boolean(),
   checkUpdatesOnStart: z.boolean(),
+  championInfoSource: z.enum(['opgg', 'arammayhem']),
   debugMode: z.boolean(),
   togetherThreshold: z.number().int().min(2).max(10),
   autoAcceptMatch: z.boolean(),

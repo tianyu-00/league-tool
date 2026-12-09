@@ -78,6 +78,7 @@ describe('settings store', () => {
       mayhemChatNote: false,
       postGameAutoOpen: true,
       checkUpdatesOnStart: true,
+      championInfoSource: 'opgg',
       debugMode: false,
       togetherThreshold: 3,
       autoAcceptMatch: false,

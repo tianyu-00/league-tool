@@ -6,7 +6,7 @@ import { comboTag, sortCombos } from '@/lib/mayhem.js'
 /**
  * A champion's curated augment combos (arammayhem.com), best-regarded first.
  *
- * @param {{ combos: { id: number, augmentIds: number[], tags: string[], url: string | null }[] }} props
+ * @param {{ combos: { id: number, augmentIds: number[], tags: string[], url: string | null, note?: string | null, rating?: string | null }[] }} props
  */
 export default function ComboList({ combos }) {
   const names = useGameNames('augment')
@@ -32,8 +32,13 @@ export default function ComboList({ combos }) {
               className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 rounded-lg border border-line bg-surface p-4"
             >
               <div className="min-w-0 flex-1 space-y-2">
-                {combo.tags.length > 0 && (
+                {(combo.tags.length > 0 || combo.rating) && (
                   <div className="flex flex-wrap gap-2">
+                    {combo.rating && (
+                      <span className="rounded bg-raised px-1.5 py-0.5 text-[0.6875rem] font-medium text-fg-soft">
+                        Rating {combo.rating}
+                      </span>
+                    )}
                     {combo.tags.map((tag) => {
                       const { label, className } = comboTag(tag)
                       return (
@@ -61,6 +66,7 @@ export default function ComboList({ combos }) {
                     )
                   })}
                 </ul>
+                {combo.note && <p className="text-sm text-fg-muted">{combo.note}</p>}
               </div>
               {combo.url && (
                 <ExternalLink href={combo.url} className="shrink-0 text-xs">

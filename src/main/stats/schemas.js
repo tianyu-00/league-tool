@@ -196,6 +196,7 @@ export const tiersResponseSchema = z
 
 const comboRow = z.object({
   comboId: z.number().int(),
+  slug: z.string().min(1).max(120),
   championId: z.string().min(1).max(40),
   augmentIds: z.array(z.string().min(1).max(80)).min(1).max(30),
   augmentNames: z.array(z.record(z.string(), z.string()).catch({})).catch([]),
@@ -206,11 +207,50 @@ const comboRow = z.object({
 // Links shown to the player must lead to the site that credits the data.
 const SITE = 'https://arammayhem.com/'
 
+const names = z.record(z.string(), z.string()).catch({})
+
+/** The dataset's champion list: Riot key and the page name (`/build/<slug>/`). */
+export const championIndexSchema = z
+  .object({
+    rows: rows(
+      z.object({ championId: z.string().min(1).max(40), slug: z.string().min(1).max(60) }),
+    ),
+  })
+  .transform(({ rows: list }) => new Map(list.map((r) => [r.championId, r.slug])))
+
+/** The dataset's augment list: page name and the name in every language of the site. */
+export const augmentIndexSchema = z
+  .object({
+    rows: rows(z.object({ slug: z.string().min(1).max(80), name: names })),
+  })
+  .transform(({ rows: list }) => list.map((r) => ({ slug: r.slug, names: r.name })))
+
+/** The dataset's item list: page name (`fated_ashes`) -> the game's item id. */
+export const itemIndexSchema = z
+  .object({
+    rows: rows(
+      z.object({
+        itemId: z.string().min(1).max(80),
+        gameItemId: z.union([z.string(), z.number()]).catch(''),
+      }),
+    ),
+  })
+  .transform(
+    ({ rows: list }) =>
+      new Map(
+        list.flatMap((r) => {
+          const id = Number(r.gameItemId)
+          return Number.isInteger(id) && id > 0 ? [[r.itemId, id]] : []
+        }),
+      ),
+  )
+
 export const combosResponseSchema = z.object({ rows: rows(comboRow) }).transform(
   ({ rows: list }) =>
     /** @type {ArammayhemCombo[]} */ (
       list.map((row) => ({
         id: row.comboId,
+        slug: row.slug,
         championKey: row.championId,
         augments: row.augmentIds.map((slug, i) => ({ slug, names: row.augmentNames[i] ?? {} })),
         tags: row.types,

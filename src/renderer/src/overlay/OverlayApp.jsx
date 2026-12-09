@@ -92,7 +92,7 @@ function CardBox({ card, championName, left }) {
             <span className="card-name">{card.name}</span>
             {card.tier !== null && (
               <span className="card-tier">
-                {card.tier === 0 ? 'OP' : `Tier ${augmentTierLabel(card.tier)}`}
+                {card.tierLabel ?? (card.tier === 0 ? 'OP' : `Tier ${augmentTierLabel(card.tier)}`)}
               </span>
             )}
             <span className="card-champion">{championName}</span>
@@ -102,7 +102,12 @@ function CardBox({ card, championName, left }) {
               'No stats for this champion'
             ) : (
               <>
-                Pick rate <b>{percent(card.pickRate)}</b> · Performance <b>{card.score}</b>
+                Pick rate <b>{percent(card.pickRate)}</b>
+                {card.score !== null && (
+                  <>
+                    {' · '}Performance <b>{card.score}</b>
+                  </>
+                )}
               </>
             )}
           </p>

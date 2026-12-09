@@ -1,5 +1,5 @@
 import { opggPosition, parseBuildRequest } from '@shared/modes.js'
-import { StatsError, mapCombos } from '../stats/index.js'
+import { StatsError, createAugmentMatcher, mapCombos } from '../stats/index.js'
 
 /** @typedef {import('../stats/index.js').StatsClient} StatsClient */
 /** @typedef {import('./game-data-service.js').GameDataService} GameDataService */
@@ -21,8 +21,10 @@ import { StatsError, mapCombos } from '../stats/index.js'
  *
  * @typedef {Object} MayhemChampion
  * @property {number} championId
- * @property {{ tier: number, rank: number } | null} tier  Place in the Mayhem tier list; null when
- *   the champion is not listed or `unavailable` has `tier`.
+ * @property {{ tier: number, rank: number, label?: string } | null} tier  Place in the Mayhem tier
+ *   list; null when the champion is not listed or `unavailable` has `tier`. `label`: the source's
+ *   own letter (arammayhem.com's `S+`), else the number is the label.
+ * @property {'opgg' | 'arammayhem'} source  Which site the data is from (the player's choice).
  * @property {ChampionBuild | null} build  Normal ARAM build (Mayhem has none); null if unavailable.
  * @property {MayhemAugment[] | null} augments  Best first; null if unavailable.
  * @property {MayhemCombo[] | null} combos  Curated combos for the champion; null if unavailable.
@@ -53,13 +55,15 @@ const isChampionId = (championId) =>
 function toErrorResult(error) {
   if (error instanceof StatsError) {
     const message =
-      error.code === 'RATE_LIMITED'
-        ? 'The stats site is busy right now. Try again in a moment.'
-        : error.code === 'TIMEOUT' || error.code === 'NETWORK'
-          ? 'Could not reach the stats site.'
-          : error.code === 'INVALID_INPUT'
-            ? 'Invalid request.'
-            : 'The stats site returned something unexpected.'
+      error.code === 'HTTP' && error.status === 404
+        ? 'The stats site has nothing for this champion.'
+        : error.code === 'RATE_LIMITED'
+          ? 'The stats site is busy right now. Try again in a moment.'
+          : error.code === 'TIMEOUT' || error.code === 'NETWORK'
+            ? 'Could not reach the stats site.'
+            : error.code === 'INVALID_INPUT'
+              ? 'Invalid request.'
+              : 'The stats site returned something unexpected.'
     return { ok: false, error: { code: error.code, message } }
   }
   return { ok: false, error: { code: 'FAILED', message: 'Stats are not available right now.' } }
@@ -73,9 +77,17 @@ function toErrorResult(error) {
  * @param {{
  *   stats: Pick<StatsClient, 'opgg' | 'arammayhem'>,
  *   gameData: Pick<GameDataService, 'augments' | 'champions' | 'augmentRarities' | 'spellsForMode'>,
+ *   settings?: { get: () => { championInfoSource?: 'opgg' | 'arammayhem' } },
  * }} deps
  */
-export function createMayhemService({ stats, gameData }) {
+export function createMayhemService({ stats, gameData, settings }) {
+  /** Which site the champion data comes from now: the player's choice (OP.GG by default). */
+  const sourceNow = (/** @type {unknown} */ asked) => {
+    const source =
+      asked === 'opgg' || asked === 'arammayhem' ? asked : settings?.get().championInfoSource
+    return source === 'arammayhem' ? 'arammayhem' : 'opgg'
+  }
+
   /**
    * The champion's combos, with their augments matched to the client's ids.
    *
@@ -97,24 +109,169 @@ export function createMayhemService({ stats, gameData }) {
     return mapped.combos.filter((c) => c.championId === championId)
   }
 
+  /** The augment letter tiers of arammayhem.com on OP.GG's 0 (best) to 5 scale, for colours. */
+  const tierNumber = (/** @type {string} */ label) => {
+    const letter = label[0]
+    const plus = label.endsWith('+')
+    const minus = label.endsWith('-')
+    if (letter === 'S') return plus ? 0 : 1
+    if (letter === 'A') return minus ? 3 : 2
+    if (letter === 'B') return plus ? 3 : 4
+    return 5
+  }
+
+  /**
+   * A champion's data from arammayhem.com only: its build page (augment ranking, combo notes,
+   * skill order and items) with the open dataset's lists to match the site's names to the
+   * client's ids. No summoner spells or runes: the site has none.
+   *
+   * @param {number} id
+   * @returns {Promise<Result<MayhemChampion>>}
+   */
+  async function fromArammayhem(id) {
+    const champions = await gameData.champions()
+    const alias = champions.find((c) => c.id === id)?.alias
+    const slug = alias ? (await stats.arammayhem.getChampionIndex()).get(alias) : undefined
+    if (!slug) {
+      throw new StatsError('The champion has no page on arammayhem.com', {
+        code: 'HTTP',
+        status: 404,
+      })
+    }
+    const [page, augmentIndex, itemIndex, combos, catalogue, rarities] = await Promise.allSettled([
+      attempt(() => stats.arammayhem.getChampionPage(slug)),
+      attempt(() => stats.arammayhem.getAugmentIndex()),
+      attempt(() => stats.arammayhem.getItemIndex()),
+      attempt(() => combosFor(id)),
+      gameData.augments(),
+      gameData.augmentRarities(),
+    ])
+    if (page.status === 'rejected' && combos.status === 'rejected') {
+      throw page.reason
+    }
+    /** @type {MayhemPart[]} */
+    const unavailable = []
+    const rarityOf = rarities.status === 'fulfilled' ? rarities.value : {}
+
+    /** @type {MayhemAugment[] | null} */
+    let augments = null
+    // Without the client's lists every augment would look unmatched: unavailable, not empty.
+    const clientAugments =
+      catalogue.status === 'fulfilled'
+        ? catalogue.value.filter((a) => a.id >= MAYHEM_AUGMENT_MIN_ID)
+        : []
+    if (
+      page.status === 'fulfilled' &&
+      augmentIndex.status === 'fulfilled' &&
+      clientAugments.length > 0
+    ) {
+      const match = createAugmentMatcher(clientAugments)
+      const bySlug = new Map(augmentIndex.value.map((a) => [a.slug, a]))
+      augments = page.value.augments.flatMap((a) => {
+        const known = bySlug.get(a.slug)
+        const augmentId = known ? match(known) : null
+        return augmentId === null
+          ? []
+          : [
+              {
+                id: augmentId,
+                tier: tierNumber(a.tier),
+                label: a.tier,
+                score: 0,
+                pickRate: a.pickRate,
+                rarity: rarityOf[augmentId] ?? a.rarity,
+              },
+            ]
+      })
+    } else unavailable.push('augments')
+
+    /** @type {ChampionBuild | null} */
+    let build = null
+    if (page.status === 'fulfilled' && itemIndex.status === 'fulfilled') {
+      const items = itemIndex.value
+      /** @param {{ slugs: string[], pickRate: number, winRate: number }[]} rows */
+      const options = (rows) =>
+        rows.flatMap((row) => {
+          const ids = row.slugs.map((s) => items.get(s))
+          return ids.every((x) => x !== undefined)
+            ? [
+                {
+                  ids: /** @type {number[]} */ (ids),
+                  games: 0,
+                  pickRate: row.pickRate,
+                  winRate: row.winRate,
+                },
+              ]
+            : []
+        })
+      const skills = (
+        /** @type {{ order: string[], pickRate: number, winRate: number }[]} */ rows,
+      ) => rows.map((r) => ({ ...r, games: 0 }))
+      build = {
+        championId: id,
+        games: 0,
+        summonerSpells: [],
+        starterItems: options(page.value.starterItems),
+        coreItems: options(page.value.coreItems),
+        boots: options(page.value.boots),
+        lastItems: options(page.value.lastItems),
+        runePages: [],
+        positions: [],
+        skillOrders: skills(page.value.skillOrders),
+        skillPriorities: skills(page.value.skillPriorities),
+      }
+    } else unavailable.push('build')
+
+    if (page.status === 'rejected') unavailable.push('tier')
+    const notes = new Map(
+      page.status === 'fulfilled' ? page.value.combos.map((c) => [c.slug, c]) : [],
+    )
+    if (combos.status === 'rejected') unavailable.push('combos')
+    const tier = page.status === 'fulfilled' ? page.value.tier : null
+    return {
+      ok: true,
+      championId: id,
+      source: 'arammayhem',
+      tier: tier ? { tier: tierNumber(tier.label), rank: tier.rank, label: tier.label } : null,
+      build,
+      augments,
+      combos:
+        combos.status === 'fulfilled'
+          ? combos.value.map((c) => ({
+              ...c,
+              note: notes.get(c.slug)?.note ?? null,
+              rating: notes.get(c.slug)?.rating ?? null,
+            }))
+          : null,
+      unavailable,
+    }
+  }
+
   /** Turns a synchronous throw (bad input) into a rejection, so allSettled sees it. */
   const attempt = (/** @type {() => Promise<any>} */ run) => Promise.resolve().then(run)
 
   return {
     /**
      * @param {unknown} championId
+     * @param {unknown} [source]  `opgg` or `arammayhem`; the player's setting when not given.
      * @returns {Promise<Result<MayhemChampion>>}
      */
-    async getMayhemChampion(championId) {
+    async getMayhemChampion(championId, source) {
       if (!isChampionId(championId)) {
         return { ok: false, error: { code: 'INVALID_INPUT', message: 'Invalid champion.' } }
       }
       const id = /** @type {number} */ (championId)
-      const [build, augments, tiers, combos, rarities, spellIds] = await Promise.allSettled([
+      if (sourceNow(source) === 'arammayhem') {
+        try {
+          return await fromArammayhem(id)
+        } catch (error) {
+          return toErrorResult(error)
+        }
+      }
+      const [build, augments, tiers, rarities, spellIds] = await Promise.allSettled([
         attempt(() => stats.opgg.getBuild(id)),
         attempt(() => stats.opgg.getAugments(id)),
         attempt(() => stats.opgg.getChampionTiers()),
-        attempt(() => combosFor(id)),
         gameData.augmentRarities(),
         gameData.spellsForMode(MAYHEM_GAME_MODE),
       ])
@@ -125,7 +282,6 @@ export function createMayhemService({ stats, gameData }) {
         ['build', build],
         ['augments', augments],
         ['tier', tiers],
-        ['combos', combos],
       ])
       for (const [part, result] of parts) if (result.status === 'rejected') unavailable.push(part)
       if (unavailable.length === parts.length) {
@@ -153,13 +309,14 @@ export function createMayhemService({ stats, gameData }) {
       return {
         ok: true,
         championId: id,
+        source: 'opgg',
         tier: listed ? { tier: listed.tier, rank: listed.rank } : null,
         build: mayhemBuild,
         augments:
           augments.status === 'fulfilled'
             ? augments.value.map((a) => ({ ...a, rarity: rarityOf[a.id] ?? null }))
             : null,
-        combos: combos.status === 'fulfilled' ? combos.value : null,
+        combos: null,
         unavailable,
       }
     },
@@ -218,10 +375,23 @@ export function createMayhemService({ stats, gameData }) {
     /**
      * The Mayhem champion tier list, best first.
      *
+     * @param {unknown} [source]  `opgg` or `arammayhem`; the player's setting when not given.
      * @returns {Promise<Result<{ tiers: ChampionTier[] }>>}
      */
-    async getMayhemTiers() {
+    async getMayhemTiers(source) {
       try {
+        if (sourceNow(source) === 'arammayhem') {
+          // Only the champions the site has a page for (no tier list in its open data).
+          const [index, champions] = await Promise.all([
+            stats.arammayhem.getChampionIndex(),
+            gameData.champions(),
+          ])
+          const listed = champions.filter((c) => index.has(c.alias))
+          return {
+            ok: true,
+            tiers: listed.map((c, i) => ({ championId: c.id, tier: 0, rank: i + 1 })),
+          }
+        }
         return { ok: true, tiers: await stats.opgg.getChampionTiers() }
       } catch (error) {
         return toErrorResult(error)

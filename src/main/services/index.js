@@ -159,7 +159,7 @@ export async function createServices({
     reader: createNameReader({ cachePath: join(userDataDir, 'tessdata-4.0.0') }),
   })
 
-  const mayhem = createMayhemService({ stats, gameData })
+  const mayhem = createMayhemService({ stats, gameData, settings })
   const postGame = createPostGameService({ lcu, clientState })
   createAutoAcceptService({ lcu, clientState, settings, debug })
   createAfterGameService({ lcu, clientState, settings, debug })

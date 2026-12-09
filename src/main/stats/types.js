@@ -79,6 +79,8 @@
  * @property {number} tier  0 (best) to 5.
  * @property {number} score  0–100, OP.GG's performance score.
  * @property {number} pickRate  0–1.
+ * @property {string} [label]  The source's own tier text (arammayhem.com's `A+`), shown instead of
+ *   the number; `score` is 0 without one.
  */
 
 /**
@@ -91,11 +93,32 @@
  */
 
 /**
+ * A champion's build page on arammayhem.com, as read (see arammayhem-page.js): everything still as
+ * the site's slugs. Rates are 0–1.
+ *
+ * @typedef {{ slugs: string[], pickRate: number, winRate: number }} ArammayhemItemRow
+ * @typedef {{ order: string[], pickRate: number, winRate: number }} ArammayhemSkillRow
+ * @typedef {Object} ArammayhemChampionPage
+ * @property {{ label: string, rank: number } | null} tier  e.g. `S+`, rank 7.
+ * @property {{ slug: string, rarity: 'prismatic' | 'gold' | 'silver', tier: string, rank: number, pickRate: number }[]} augments
+ *   The augments it ranks for the champion, by rarity (`tier` e.g. `A+`; no win rates).
+ * @property {{ slug: string, rating: string | null, note: string | null }[]} combos  Combo
+ *   notes by combo slug (the dataset's `slug`), with the combo's rating letter.
+ * @property {ArammayhemSkillRow[]} skillPriorities  `order` is the max order, e.g. Q, E, W.
+ * @property {ArammayhemSkillRow[]} skillOrders  `order`: 15 abilities by level.
+ * @property {ArammayhemItemRow[]} starterItems
+ * @property {ArammayhemItemRow[]} boots
+ * @property {ArammayhemItemRow[]} coreItems
+ * @property {ArammayhemItemRow[]} lastItems  Other completed items, one per row.
+ */
+
+/**
  * A curated augment combo for a champion, as arammayhem.com publishes it (CC BY 4.0, credit
  * "Data: arammayhem.com"), before its augments are matched to the client's ids.
  *
  * @typedef {Object} ArammayhemCombo
  * @property {number} id
+ * @property {string} slug  The combo's page name, e.g. `morgana-infernal-conduit`.
  * @property {string} championKey  Riot champion key, e.g. `TahmKench`.
  * @property {{ slug: string, names: Record<string, string> }[]} augments  Site slug and the
  *   name per site locale (`en`, `zh-CN`, `ja-JP`, `ko-KR`, `es-MX`, `zh-TW`, `vi-VN`).
@@ -109,10 +132,13 @@
  *
  * @typedef {Object} MayhemCombo
  * @property {number} id
+ * @property {string} slug
  * @property {number} championId
  * @property {number[]} augmentIds  Client Mayhem augment ids.
  * @property {string[]} tags
  * @property {string | null} url
+ * @property {string | null} [note]  The site's note on the combo (from the champion's page).
+ * @property {string | null} [rating]  The site's rating letter for the combo (`S`, `A` ...).
  */
 
 export {}

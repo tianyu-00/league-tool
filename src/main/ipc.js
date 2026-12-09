@@ -141,8 +141,10 @@ export function registerIpc(services) {
 
   // ARAM: Mayhem stats; input is validated in the service.
   const mayhem = services.mayhem
-  handle(IPC.MAYHEM_CHAMPION, (_event, championId) => mayhem.getMayhemChampion(championId))
-  handle(IPC.MAYHEM_TIERS, () => mayhem.getMayhemTiers())
+  handle(IPC.MAYHEM_CHAMPION, (_event, championId, source) =>
+    mayhem.getMayhemChampion(championId, source),
+  )
+  handle(IPC.MAYHEM_TIERS, (_event, source) => mayhem.getMayhemTiers(source))
   handle(IPC.CHAMPION_BUILD, (_event, request) => mayhem.getChampionBuild(request))
   handle(IPC.MAYHEM_APPLY_SPELLS, (_event, request) =>
     services.buildImport.applySpells(request?.spell1Id, request?.spell2Id),

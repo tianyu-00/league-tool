@@ -66,9 +66,9 @@ export default function AugmentColumns({ augments }) {
                       </span>
                       <span
                         className={`rounded px-1.5 py-0.5 text-[0.6875rem] font-semibold ${augmentTierClass(a.tier)}`}
-                        title={`Score ${a.score.toFixed(1)}`}
+                        title={a.label ? undefined : `Score ${a.score.toFixed(1)}`}
                       >
-                        {augmentTierLabel(a.tier)}
+                        {a.label ?? augmentTierLabel(a.tier)}
                       </span>
                       <span className="w-12 text-right text-xs text-fg-muted tabular-nums">
                         {percent(a.pickRate)}

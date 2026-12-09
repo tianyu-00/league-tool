@@ -64,16 +64,18 @@ export function createHttp({
   /**
    * @template T
    * @param {string} url
-   * @param {import('zod').ZodType<T>} schema
+   * @param {(text: string, label: string) => T} decode  Turns the body into the result; throws a
+   *   StatsError when it is not what was expected.
+   * @param {string} accept
    * @returns {Promise<T>}
    */
-  async function fetchOnce(url, schema) {
+  async function fetchOnce(url, decode, accept) {
     const { host, pathname } = new URL(url)
     const label = `${host}${pathname}`
     let res
     try {
       res = await fetchImpl(url, {
-        headers: { Accept: 'application/json', 'User-Agent': APP_NAME },
+        headers: { Accept: accept, 'User-Agent': APP_NAME },
         signal: AbortSignal.timeout(timeoutMs),
       })
     } catch (error) {
@@ -107,6 +109,15 @@ export function createHttp({
     if (text.length > maxBytes) {
       throw new StatsError(`${label} is too large`, { code: 'INVALID_RESPONSE' })
     }
+    return decode(text, label)
+  }
+
+  /**
+   * @template T
+   * @param {import('zod').ZodType<T>} schema
+   * @returns {(text: string, label: string) => T}
+   */
+  const decodeJson = (schema) => (text, label) => {
     let body
     try {
       body = JSON.parse(text)
@@ -127,6 +138,31 @@ export function createHttp({
     return parsed.data
   }
 
+  /**
+   * One request through cache -> limiter -> fetch, retried once on a transient failure.
+   *
+   * @template T
+   * @param {string} url
+   * @param {(text: string, label: string) => T} decode
+   * @param {string} accept
+   * @param {number} ttlMs
+   * @returns {Promise<T>}
+   */
+  function load(url, decode, accept, ttlMs) {
+    const { origin } = new URL(url)
+    const attempt = () => limiter.schedule(origin, () => fetchOnce(url, decode, accept))
+    return cache.getOrLoad(url, ttlMs, async () => {
+      try {
+        return await attempt()
+      } catch (error) {
+        if (!isTransient(error)) throw error
+        log(`${/** @type {Error} */ (error).message}; retrying once`)
+        await new Promise((resolve) => setTimeout(resolve, retryDelayMs))
+        return attempt()
+      }
+    })
+  }
+
   return {
     /**
      * @template T
@@ -136,18 +172,36 @@ export function createHttp({
      * @returns {Promise<T>}
      */
     getJson(url, schema, ttlMs) {
-      const { origin } = new URL(url)
-      const attempt = () => limiter.schedule(origin, () => fetchOnce(url, schema))
-      return cache.getOrLoad(url, ttlMs, async () => {
-        try {
-          return await attempt()
-        } catch (error) {
-          if (!isTransient(error)) throw error
-          log(`${/** @type {Error} */ (error).message}; retrying once`)
-          await new Promise((resolve) => setTimeout(resolve, retryDelayMs))
-          return attempt()
-        }
-      })
+      return load(url, decodeJson(schema), 'application/json', ttlMs)
+    },
+
+    /**
+     * A web page, read by `parse` (which throws a StatsError for a page it does not understand).
+     * Same cache, limiter and size cap as `getJson`.
+     *
+     * @template T
+     * @param {string} url  Absolute https URL.
+     * @param {(html: string) => T} parse
+     * @param {number} ttlMs
+     * @returns {Promise<T>}
+     */
+    getPage(url, parse, ttlMs) {
+      return load(
+        url,
+        (text, label) => {
+          try {
+            return parse(text)
+          } catch (error) {
+            if (error instanceof StatsError) throw error
+            throw new StatsError(`${label} could not be read`, {
+              code: 'INVALID_RESPONSE',
+              cause: error,
+            })
+          }
+        },
+        'text/html',
+        ttlMs,
+      )
     },
 
     /** Drop cached results. */

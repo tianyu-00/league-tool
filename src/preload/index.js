@@ -217,14 +217,15 @@ const api = {
    * @param {number} championId
    * @returns {Promise<{ ok: true, championId: number, tier: { tier: number, rank: number } | null, build: object | null, augments: { id: number, tier: number, score: number, pickRate: number, rarity: 'silver' | 'gold' | 'prismatic' | null }[] | null, combos: { id: number, championId: number, augmentIds: number[], tags: string[], url: string | null }[] | null, unavailable: string[] } | { ok: false, error: { code: string, message: string } }>}
    */
-  getMayhemChampion: (championId) => ipcRenderer.invoke(IPC.MAYHEM_CHAMPION, championId),
+  getMayhemChampion: (championId, source) =>
+    ipcRenderer.invoke(IPC.MAYHEM_CHAMPION, championId, source),
 
   /**
    * The Mayhem champion tier list, best first.
    *
    * @returns {Promise<{ ok: true, tiers: { championId: number, tier: number, rank: number }[] } | { ok: false, error: { code: string, message: string } }>}
    */
-  getMayhemTiers: () => ipcRenderer.invoke(IPC.MAYHEM_TIERS),
+  getMayhemTiers: (source) => ipcRenderer.invoke(IPC.MAYHEM_TIERS, source),
 
   /**
    * A champion's build in a mode (`aram`, `rift` for Summoner's Rift, `urf`): items, spells the

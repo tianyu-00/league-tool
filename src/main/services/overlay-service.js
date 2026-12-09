@@ -13,9 +13,11 @@ import { bestTag, sortCombos } from '@shared/combos.js'
  * @typedef {Object} OverlayCard  A box above one offered card.
  * @property {number | null} augmentId  Null for a card that could not be read.
  * @property {string | null} name
- * @property {number | null} tier  OP.GG's tier for this champion, 0 (best) to 5; null without data.
+ * @property {number | null} tier  The tier for this champion, 0 (best) to 5; null without data.
+ * @property {string | null} tierLabel  The source's own tier text (arammayhem.com's `A+`), shown
+ *   instead of the number; null for OP.GG's.
  * @property {number | null} pickRate  0–1.
- * @property {number | null} score  OP.GG's performance score, 0–100.
+ * @property {number | null} score  OP.GG's performance score, 0–100; null when the source has none.
  * @property {boolean} inCombo  Belongs to one of the champion's combos (the box glows).
  *
  * @typedef {Object} OverlayCombo
@@ -44,7 +46,7 @@ const WARNING_TAGS = new Set(['trap', 'bug'])
  * @param {{
  *   offer: OfferedAugment[],
  *   championName: string,
- *   stats: { id: number, tier: number, score: number, pickRate: number }[] | null,
+ *   stats: { id: number, tier: number, score: number, pickRate: number, label?: string }[] | null,
  *   combos: { augmentIds: number[], tags: string[] }[] | null,
  *   names: Record<number, string>,
  * }} input
@@ -69,8 +71,9 @@ export function buildOverlay({ offer, championName, stats, combos, names }) {
         augmentId: card.augmentId,
         name: card.name,
         tier: stat?.tier ?? null,
+        tierLabel: stat?.label ?? null,
         pickRate: stat?.pickRate ?? null,
-        score: stat?.score ?? null,
+        score: stat && !stat.label ? stat.score : null,
         inCombo:
           card.augmentId !== null && relevant.some((c) => c.augmentIds.includes(card.augmentId)),
       }

@@ -30,12 +30,20 @@ import { percent } from '@/lib/mayhem.js'
  *   canApplySpells: boolean,
  *   note?: string,
  *   importRequest?: { mode: 'aram' | 'rift' | 'urf', position: string | null },
+ *   canImport?: boolean,
  * }} props
  *   canApplySpells: in a champion select of this mode, so each spell pair gets a button that sets
  *   it. note: what the data is, under the title. importRequest: which mode's build the item set is
  *   made from (none: normal ARAM's, for Mayhem).
  */
-export default function BuildPanel({ championId, build, canApplySpells, note, importRequest }) {
+export default function BuildPanel({
+  championId,
+  build,
+  canApplySpells,
+  note,
+  importRequest,
+  canImport = true,
+}) {
   const spells = useGameNames('summoner-spell')
   const items = useGameNames('item')
 
@@ -50,19 +58,21 @@ export default function BuildPanel({ championId, build, canApplySpells, note, im
             `Normal ARAM at Emerald+ (${build.games.toLocaleString()} games): Mayhem has no build data`}
         </span>
       </div>
-      <ImportItemSet championId={championId} request={importRequest} />
+      {canImport && <ImportItemSet championId={championId} request={importRequest} />}
 
       <div className="grid gap-4 @3xl:grid-cols-2">
-        <Group title="Summoner spells" total={build.summonerSpells.length} initial={3}>
-          {(count) => (
-            <Options
-              kind="summoner-spell"
-              options={build.summonerSpells.slice(0, count)}
-              names={spells}
-              canApply={canApplySpells}
-            />
-          )}
-        </Group>
+        {build.summonerSpells.length > 0 && (
+          <Group title="Summoner spells" total={build.summonerSpells.length} initial={3}>
+            {(count) => (
+              <Options
+                kind="summoner-spell"
+                options={build.summonerSpells.slice(0, count)}
+                names={spells}
+                canApply={canApplySpells}
+              />
+            )}
+          </Group>
+        )}
 
         <Group
           title="Skill order"

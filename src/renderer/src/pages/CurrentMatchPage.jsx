@@ -35,6 +35,7 @@ const SOURCE_LABEL = {
   'champ-select': 'Champion select',
   game: 'In game',
   after: 'Finished game',
+  sample: 'Sample game (debug)',
   none: '',
 }
 

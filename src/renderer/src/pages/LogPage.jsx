@@ -118,6 +118,17 @@ export default function LogPage({ debugMode, onDebugMode }) {
     }
   }
 
+  const [sampleNote, setSampleNote] = useState('')
+  async function loadSample() {
+    setSampleNote('Loading your last game…')
+    const result = await window.api.loadSampleGame()
+    setSampleNote(
+      result.ok
+        ? 'Loaded. Look at Champion info, Current match and Post-game.'
+        : (result.error ?? 'Could not load the game.'),
+    )
+  }
+
   async function openFolder() {
     setFolderError(await window.api.openLogFolder())
   }
@@ -129,16 +140,33 @@ export default function LogPage({ debugMode, onDebugMode }) {
           <h1 className="text-2xl font-semibold">Log</h1>
           <p className="text-sm text-fg-muted">What the app sent and received, and why it acted.</p>
         </div>
-        <label className="flex cursor-pointer items-center gap-3 rounded-md border border-line bg-surface px-3 py-2 text-sm text-fg-soft">
-          <input
-            type="checkbox"
-            role="switch"
-            checked={debugMode}
-            onChange={(e) => onDebugMode(e.target.checked)}
-          />
-          Debug mode
-        </label>
+        <div className="flex flex-wrap items-center gap-3">
+          {debugMode && (
+            <button
+              type="button"
+              onClick={loadSample}
+              title="Fills Champion info, Current match and Post-game with your last finished game, to look at them without playing"
+              className="rounded-md border border-line-strong px-3 py-2 text-sm font-medium text-fg-soft hover:bg-raised/60 hover:text-fg focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+            >
+              Load sample game
+            </button>
+          )}
+          <label className="flex cursor-pointer items-center gap-3 rounded-md border border-line bg-surface px-3 py-2 text-sm text-fg-soft">
+            <input
+              type="checkbox"
+              role="switch"
+              checked={debugMode}
+              onChange={(e) => onDebugMode(e.target.checked)}
+            />
+            Debug mode
+          </label>
+        </div>
       </div>
+      {sampleNote && (
+        <p role="status" className="text-right text-xs text-fg-muted">
+          {sampleNote}
+        </p>
+      )}
 
       {debugMode ? (
         <p className="rounded-md border border-warn/40 bg-warn/10 px-3 py-2 text-xs text-fg-soft">

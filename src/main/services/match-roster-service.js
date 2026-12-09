@@ -13,7 +13,7 @@ import { EventEmitter } from 'node:events'
  * next one starts.
  *
  * @typedef {Object} MatchRoster
- * @property {'none' | 'champ-select' | 'game' | 'after'} source  Where the list came from last: the
+ * @property {'none' | 'champ-select' | 'game' | 'after' | 'sample'} source  Where the list came from last: the
  *   champion select, the running game, or the finished game's numbers (only for a game seen only
  *   afterwards).
  * @property {number | null} queueId  The match's queue (the champion select tells it; for a game
@@ -275,11 +275,14 @@ export function createMatchRosterService({
     if (state.source !== 'none') return
     const { summary } = pg
     if (summary.players.length === 0) return
-    const queueId =
-      Number.isInteger(Number(summary.queueType)) && Number(summary.queueType) > 0
-        ? Number(summary.queueType)
-        : (MODE_QUEUE[summary.mode] ?? null)
-    set({ source: 'after', queueId, players: summary.players })
+    set({ source: 'after', queueId: queueOf(summary), players: summary.players })
+  }
+
+  /** @param {import('./post-game-service.js').PostGameSummary} summary */
+  function queueOf(summary) {
+    return Number.isInteger(Number(summary.queueType)) && Number(summary.queueType) > 0
+      ? Number(summary.queueType)
+      : (MODE_QUEUE[summary.mode] ?? null)
   }
 
   // The game. When a game starts, the session is read once and the game's own player list is
@@ -486,6 +489,16 @@ export function createMatchRosterService({
   return {
     /** @returns {MatchRoster} */
     get: () => state,
+    /**
+     * Debug mode: shows a finished game's list as if it were the current match (until the next
+     * real champion select writes the page).
+     *
+     * @param {import('./post-game-service.js').PostGameSummary} summary
+     */
+    loadSample(summary) {
+      handledGame = null
+      set({ source: 'sample', queueId: queueOf(summary), players: summary.players })
+    },
     /**
      * @param {(roster: MatchRoster) => void} listener
      * @returns {() => void} unsubscribe

@@ -36,6 +36,7 @@ import { createPostGameService } from './post-game-service.js'
 import { createPickService } from './pick-service.js'
 import { createRewardService } from './reward-service.js'
 import { createRuneService } from './rune-service.js'
+import { createSampleService } from './sample-service.js'
 import { createSettingsService } from './settings-service.js'
 import { createSgpService } from './sgp-service.js'
 import { createUpdateService } from './update-service.js'
@@ -217,6 +218,7 @@ export async function createServices({
     overlay,
     postGame,
     matchRoster,
+    sample: createSampleService({ debugLog, postGame, matchRoster }),
     itemSets,
     runes,
     rewards: createRewardService({ lcu }),

@@ -565,6 +565,26 @@ export function createPostGameService({
     }
   }
 
+  /**
+   * Debug mode: the last finished game from the client's match history, shown as if it had just
+   * ended. Null when the client has none.
+   */
+  async function loadLast() {
+    const puuid = clientState.get().summoner?.puuid
+    if (!puuid) return null
+    try {
+      const gameId = (await lcu.get(RECENT_URI))?.games?.games?.[0]?.gameId
+      if (!Number.isInteger(gameId)) return null
+      const summary = parseGameRecord(await lcu.get(`${RECORD_URI}/${gameId}`), puuid)
+      if (!summary) return null
+      set({ status: 'ready', summary, seq: state.seq + 1 })
+      void loadTimeline(summary)
+      return summary
+    } catch {
+      return null
+    }
+  }
+
   function evaluate() {
     const phase = clientState.get().phase
     if (!phase || !AFTER_GAME_PHASES.has(phase)) {
@@ -580,6 +600,7 @@ export function createPostGameService({
   return {
     /** @returns {PostGameState} */
     get: () => state,
+    loadLast,
     /**
      * @param {(state: PostGameState) => void} listener
      * @returns {() => void} unsubscribe

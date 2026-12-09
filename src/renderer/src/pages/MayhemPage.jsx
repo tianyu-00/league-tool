@@ -12,6 +12,7 @@ import {
   useChampionBuild,
   useGameNames,
   useMayhemChampion,
+  useMatchRoster,
   useMayhemTiers,
 } from '@/lib/hooks.js'
 
@@ -26,7 +27,19 @@ export default function MayhemPage() {
   const champions = useGameNames('champion')
   const aliases = useChampionAliases()
   const tiers = useMayhemTiers()
-  const champSelect = useChampSelect()
+  const realChampSelect = useChampSelect()
+  // Debug mode's sample game stands in for a champion select when none is running.
+  const roster = useMatchRoster()
+  const sample = roster.source === 'sample' && !realChampSelect.active
+  const champSelect = sample
+    ? {
+        ...realChampSelect,
+        active: true,
+        queueId: roster.queueId,
+        championId: roster.players.find((p) => p.isMe)?.championId ?? null,
+        players: roster.players,
+      }
+    : realChampSelect
   // A champion select of a mode with builds: the page follows it.
   const champMode = modeOfChampSelect(champSelect)
   const following = champMode ? champSelect.championId : null
@@ -117,7 +130,7 @@ export default function MayhemPage() {
               <span className="size-2 shrink-0 animate-pulse rounded-full bg-accent" />
               <span className="text-fg">
                 {champSelect.championId
-                  ? `In champion select: following ${champions[champSelect.championId] ?? 'your champion'}`
+                  ? `${sample ? 'Sample game' : 'In champion select'}: following ${champions[champSelect.championId] ?? 'your champion'}`
                   : 'In champion select: waiting for your champion…'}
                 {' · '}
                 {INFO_MODES.find((m) => m.id === champMode)?.label}

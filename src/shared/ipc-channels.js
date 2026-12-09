@@ -22,6 +22,9 @@ export const IPC = Object.freeze({
   LOG_CLEAR: 'log:clear',
   /** invoke -> string: opens the folder with the log files; an error text, or '' */
   LOG_OPEN_FOLDER: 'log:open-folder',
+  /** invoke -> { ok: true } | { ok: false, error }: debug mode only, fills Champion info, Current
+   * match and Post-game with the last finished game (see services/sample-service.js) */
+  SAMPLE_LOAD: 'sample:load',
   /** invoke -> UpdateState: what the update check knows (see update-service.js) */
   UPDATE_STATE: 'update:state',
   /** main -> renderer push, same payload as UPDATE_STATE */

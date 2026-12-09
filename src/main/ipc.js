@@ -49,6 +49,7 @@ export function registerIpc(services) {
   ipcMain.handle(IPC.LOG_ENTRIES, () => debugLog.entries())
   ipcMain.handle(IPC.LOG_CLEAR, () => debugLog.clear())
   ipcMain.handle(IPC.LOG_OPEN_FOLDER, () => services.openLogFolder())
+  ipcMain.handle(IPC.SAMPLE_LOAD, () => services.sample.load())
   /** @type {import('./debug/logger.js').LogEntry[]} */
   let pending = []
   /** @type {ReturnType<typeof setTimeout> | null} */

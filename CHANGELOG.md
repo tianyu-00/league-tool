@@ -6,6 +6,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.33.0] - 2026-12-09
+
+### Added
+
+- Debug mode: a Load sample game button on the Log page fills Champion info, Current match and
+  Post-game with your last finished game from the client's history, so those pages can be tried
+  without playing. Read-only; the next real champion select replaces it.
+
 ## [0.32.0] - 2026-12-08
 
 ### Changed

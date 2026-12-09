@@ -33,6 +33,9 @@ const api = {
   /** Empties the Log page's list (the files are kept). */
   clearLog: () => ipcRenderer.invoke(IPC.LOG_CLEAR),
 
+  /** Debug mode: fills the pages with the last finished game. @returns {Promise<{ ok: boolean, error?: string }>} */
+  loadSampleGame: () => ipcRenderer.invoke(IPC.SAMPLE_LOAD),
+
   /** Opens the folder with the debug log files. @returns {Promise<string>} an error text, or '' */
   openLogFolder: () => ipcRenderer.invoke(IPC.LOG_OPEN_FOLDER),
 

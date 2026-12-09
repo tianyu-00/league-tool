@@ -25,7 +25,11 @@ export default function AugmentColumns({ augments }) {
           Augments
         </h2>
         <div className="flex items-center gap-3 text-xs text-fg-subtle">
-          <span>Tier: OP is best, then 1 to 5. Pick rate on the right.</span>
+          <span>
+            {augments.some((a) => a.label)
+              ? 'Tier: S+ is best, then S, A, B … Pick rate on the right.'
+              : 'Tier: OP is best, then 1 to 5. Pick rate on the right.'}
+          </span>
           {canExpand && (
             <button
               type="button"

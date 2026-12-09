@@ -6,6 +6,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.34.1] - 2026-12-09
+
+### Fixed
+
+- Champion info no longer goes blank when you open it: the page read its tier list before the
+  settings had loaded and failed. The augment hint also names the tier letters when arammayhem.com
+  is the source.
+
 ## [0.34.0] - 2026-12-09
 
 ### Added

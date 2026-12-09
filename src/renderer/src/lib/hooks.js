@@ -522,7 +522,7 @@ export function useMayhemTiers(source) {
     }
   }, [source])
   // The list of another source is not shown while this one loads.
-  return loaded?.source === source ? loaded.tiers : null
+  return loaded && loaded.source === source ? loaded.tiers : null
 }
 
 /** App version from package.json (via main); null until loaded. */

@@ -128,10 +128,27 @@
  */
 
 /**
+ * A combo a player submitted on arammayhem.com (listed in the site's combo index, which is not part
+ * of the open dataset), before its augments are matched to the client's ids.
+ *
+ * @typedef {Object} ArammayhemCommunityCombo
+ * @property {string} id
+ * @property {string} championKey  Riot champion key, e.g. `TahmKench`.
+ * @property {{ slug: string, names: Record<string, string> }[]} augments
+ * @property {string | null} name  The submitter's title for the combo.
+ * @property {string | null} description
+ * @property {number} upvotes
+ * @property {string} url  The champion's page on arammayhem.com, where the combo is listed.
+ */
+
+/**
  * A combo with its champion and augments matched to the client's ids.
  *
  * @typedef {Object} MayhemCombo
- * @property {number} id
+ * @property {number | string} id  A number for a curated combo, a text for a community one.
+ * @property {'curated' | 'community'} [source]  Curated when not given.
+ * @property {string | null} [title]  A community combo's name.
+ * @property {number} [upvotes]  A community combo's votes on the site.
  * @property {string} slug
  * @property {number} championId
  * @property {number[]} augmentIds  Client Mayhem augment ids.

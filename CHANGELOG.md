@@ -6,6 +6,34 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.35.0] - 2026-12-09
+
+### Fixed
+
+- Champion info keeps its champion, mode and role when you go to another page and come back.
+- Augment recognition reads an unread card again at once, larger, on the same picture, instead
+  of waiting for the next one, so all four names show sooner. It also takes no screen pictures
+  while the app's window is the one in use, and takes the full-size safety-net picture every 20
+  seconds instead of every 5 (screen grabs hold up the main process, which made the whole window
+  stutter every few seconds during a game).
+- The champion select chat note now waits for the chat room, so an import that finishes a moment
+  before the room exists still gets its line.
+- Overlay with arammayhem.com: an augment its champion page does not rank (the pages list the best
+  six of each rarity) shows the augment's overall tier and pick rate, with "Overall" in place of the
+  champion's name.
+
+### Added
+
+- Champion info (arammayhem.com source): the combos players submitted on the site, under the
+  curated ones, with their title, description and upvotes, most upvoted first (the first six, the
+  rest behind "Show all"). They are not in the in-game overlay.
+- Champion info: with arammayhem.com as the data source, "Import item set" is back and builds the
+  set from that site's starting, core, boot and last items. The automatic item set import in ARAM:
+  Mayhem champion select follows the same source.
+- Settings: "ARAM: Mayhem data" picks OP.GG or arammayhem.com for the Champion info page, the
+  augment overlay and the item set import in one place (the switch on the Champion info page sets the
+  same choice).
+
 ## [0.34.1] - 2026-12-09
 
 ### Fixed

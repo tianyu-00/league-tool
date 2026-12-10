@@ -28,12 +28,30 @@ describe('the chat note', () => {
     await off.note('x')
     expect(off.lcu.get).not.toHaveBeenCalled()
     expect(off.lcu.post).not.toHaveBeenCalled()
+    vi.useFakeTimers()
     const none = setup({ rooms: [{ id: 'club@x.pvp.net', type: 'club' }] })
-    await none.note('x')
+    const waiting = none.note('x')
+    await vi.runAllTimersAsync()
+    await waiting
+    vi.useRealTimers()
     expect(none.lcu.post).not.toHaveBeenCalled()
     const odd = setup({ rooms: [{ id: '../x', type: 'championSelect' }] })
     await odd.note('x')
     expect(odd.lcu.post).not.toHaveBeenCalled()
+  })
+
+  it('waits for the champion select room when the import beat it', async () => {
+    vi.useFakeTimers()
+    const t = setup({ rooms: [] })
+    t.lcu.get
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([])
+      .mockResolvedValue([{ id: 'abc123@champ-select.eu1.pvp.net', type: 'championSelect' }])
+    const sent = t.note('x')
+    await vi.runAllTimersAsync()
+    await sent
+    vi.useRealTimers()
+    expect(t.lcu.post).toHaveBeenCalledTimes(1)
   })
 
   it('never throws, whatever the chat does', async () => {

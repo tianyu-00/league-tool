@@ -165,30 +165,38 @@ describe('reading the offer', () => {
   })
 
   it('shows a card it cannot tell as unknown rather than guessing', async () => {
-    const t = setup({ texts: [['拯救', '弹球', '甘拓大师']] })
+    const t = setup({ texts: [['拯救', '弹球', '甘拓大师'], ['甘拓大师']] })
     await t.status('watching')
     await t.service.tick()
     await t.service.tick()
     expect(t.service.get().offer?.[2]).toEqual({ augmentId: null, name: null, rarity: null })
   })
 
-  it('reads an unknown card again while the cards stay, a few times at most', async () => {
+  it('reads an unknown card again at once, larger, on the same picture', async () => {
     const t = setup({
       texts: [
-        ['拯救', '弹球', '甘拓大师'], // caught mid-animation
-        ['拯救', '弹球', '高压锅'],
+        ['拯救', '弹球', '甘拓大师'], // the third does not read at the normal size
+        ['高压锅'], // only that card is read again, larger
       ],
     })
     await t.status('watching')
     for (let i = 0; i < 5; i++) await t.service.tick()
     expect(t.reader.read).toHaveBeenCalledTimes(2)
+    expect(t.reader.read.mock.calls.map((call) => [call[1].length, call[2]])).toEqual([
+      [3, 1],
+      [1, 2],
+    ])
     expect(t.service.get().offer?.[2]?.augmentId).toBe(1003)
-    expect(t.service.get().seq).toBe(2) // the better reading is a new offer
+    expect(t.service.get().seq).toBe(1) // the offer is shown once, complete
+  })
 
-    const stuck = setup({ texts: [['拯救', '弹球', '甘拓大师']] })
+  it('keeps reading an unknown card on later pictures, a few times at most', async () => {
+    const stuck = setup({ texts: [['拯救', '弹球', '甘拓大师'], ['甘拓大师']] })
     await stuck.status('watching')
     for (let i = 0; i < 8; i++) await stuck.service.tick()
-    expect(stuck.reader.read).toHaveBeenCalledTimes(3)
+    // Three pictures, each read at two sizes; after the first only the unknown card is read.
+    expect(stuck.reader.read).toHaveBeenCalledTimes(6)
+    expect(stuck.reader.read.mock.calls.map((call) => call[1].length)).toEqual([3, 1, 1, 1, 1, 1])
     expect(stuck.service.get().offer?.[2]?.augmentId).toBeNull()
     expect(stuck.service.get().seq).toBe(1) // reading it again did not change the answer
   })
@@ -196,7 +204,10 @@ describe('reading the offer', () => {
   it('refuses a name that is not as wide as the text on the card', async () => {
     // 邦！ (one character and a mark) was read as 坚韧: the text is far too narrow for two characters.
     const widths = [53, 53, 33]
-    const t = setup({ measure: () => widths.shift() ?? 53, texts: [['拯救', '弹球', '坚韧']] })
+    const t = setup({
+      measure: () => widths.shift() ?? 33,
+      texts: [['拯救', '弹球', '坚韧'], ['坚韧']],
+    })
     await t.status('watching')
     await t.service.tick()
     expect(t.service.get().offer?.map((card) => card.name)).toEqual(['拯救', '弹球', null])
@@ -215,13 +226,14 @@ describe('reading the offer', () => {
     for (let i = 0; i < 8; i++) await t.service.tick()
     expect(t.service.get().offer).toBeNull()
     expect(t.service.get().seq).toBe(0)
-    // It is read a few times in case the cards were still moving, then left alone.
-    expect(t.reader.read).toHaveBeenCalledTimes(3)
+    // It is read a few times (at two sizes each) in case the cards were still moving, then left alone.
+    expect(t.reader.read).toHaveBeenCalledTimes(6)
   })
 
   it('shows the offer once the names can be read, if the first readings found nothing', async () => {
     const t = setup({
       texts: [
+        ['', '', ''],
         ['', '', ''],
         ['拯救', '弹球', '高压锅'],
       ],
@@ -233,18 +245,17 @@ describe('reading the offer', () => {
     expect(t.service.get().offer?.map((card) => card.augmentId)).toEqual([1001, 1002, 1003])
   })
 
-  it('reads an unknown card again, and keeps a card it already told', async () => {
+  it('fills in only the unknown card, and keeps the cards it already told', async () => {
     const t = setup({
       texts: [
         ['拯救', '弹球', '甘拓大师'], // the third card is unknown
-        ['甘拓大师', '弹球', '高压锅'], // the third is right now, but the first is lost
-        ['拯救', '弹球', '高压锅'],
+        ['甘拓大师'], // still unknown larger
+        ['高压锅'], // a later picture: right now
       ],
     })
     await t.status('watching')
     for (let i = 0; i < 4; i++) await t.service.tick()
-    expect(t.reader.read.mock.calls.map((call) => call[2])).toEqual([1, 1])
-    // The first card stays what it was told as; the third is filled in by the larger reading.
+    expect(t.reader.read.mock.calls.map((call) => call[1].length)).toEqual([3, 1, 1])
     expect(t.service.get().offer?.map((card) => card.augmentId)).toEqual([1001, 1002, 1003])
   })
 
@@ -299,9 +310,9 @@ describe('reading the offer', () => {
   it('checks with a small picture while no cards are shown, and takes a full one now and then', async () => {
     const t = setup({ screen: () => frame({ cards: 0 }) })
     await t.status('watching')
-    for (let i = 0; i < 5; i++) await t.service.tick()
+    for (let i = 0; i < 20; i++) await t.service.tick()
     const calls = t.capture.mock.calls.map(([options]) => (options?.probe ? 'small' : 'full'))
-    expect(calls).toEqual(['small', 'small', 'small', 'small', 'full'])
+    expect(calls).toEqual([...Array(19).fill('small'), 'full'])
   })
 
   it('takes the full picture as soon as the small one shows the cards', async () => {

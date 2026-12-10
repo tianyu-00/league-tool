@@ -146,7 +146,6 @@ export async function createServices({
   const sgp = createSgpService({ lcu, clientState, fetchImpl: tracedFetch })
   const players = createPlayerService({ lcu })
   const stats = createStatsClient({ fetchImpl: tracedFetch })
-  const itemSets = createItemSetService({ lcu, gameData, stats, settings })
   const runes = createRuneService({ lcu, gameData, stats, settings })
   const augments = createAugmentService({
     lcu,
@@ -160,6 +159,17 @@ export async function createServices({
   })
 
   const mayhem = createMayhemService({ stats, gameData, settings })
+  const itemSets = createItemSetService({
+    lcu,
+    gameData,
+    stats,
+    settings,
+    mayhemBuild: async (championId) => {
+      const result = await mayhem.getMayhemChampion(championId, 'arammayhem')
+      if (!result.ok || !result.build) throw new Error('No build from arammayhem.com')
+      return result.build
+    },
+  })
   const postGame = createPostGameService({ lcu, clientState })
   createAutoAcceptService({ lcu, clientState, settings, debug })
   createAfterGameService({ lcu, clientState, settings, debug })

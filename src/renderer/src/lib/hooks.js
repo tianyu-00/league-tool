@@ -15,6 +15,7 @@ import { appendEntries } from './log.js'
  * @property {boolean} mayhemChatNote
  * @property {boolean} postGameAutoOpen
  * @property {boolean} checkUpdatesOnStart
+ * @property {'opgg' | 'arammayhem'} championInfoSource
  * @property {boolean} debugMode
  * @property {number} togetherThreshold
  * @property {boolean} autoAcceptMatch

@@ -73,15 +73,21 @@ export default function OverlayApp() {
       style={{ width: stageWidth, height: DESIGN_HEIGHT, transform: `scale(${scale})` }}
     >
       {state.cards.map((card, i) => (
-        <CardBox key={i} card={card} championName={state.championName} left={centres[i] - 212} />
+        <CardBox
+          key={i}
+          card={card}
+          championName={state.championName}
+          source={state.source}
+          left={centres[i] - 212}
+        />
       ))}
       {state.combos.length > 0 && <ComboPanel state={state} />}
     </div>
   )
 }
 
-/** @param {{ card: OverlayCard, championName: string, left: number }} props */
-function CardBox({ card, championName, left }) {
+/** @param {{ card: OverlayCard, championName: string, source?: string, left: number }} props */
+function CardBox({ card, championName, source, left }) {
   return (
     <div className={`card-box${card.inCombo ? ' in-combo' : ''}`} style={{ left }}>
       {card.augmentId === null ? (
@@ -95,11 +101,16 @@ function CardBox({ card, championName, left }) {
                 {card.tierLabel ?? (card.tier === 0 ? 'OP' : `Tier ${augmentTierLabel(card.tier)}`)}
               </span>
             )}
-            <span className="card-champion">{championName}</span>
+            <span className="card-champion">{card.overall ? 'Overall' : championName}</span>
           </div>
           <p className="card-stats">
             {card.pickRate === null ? (
-              'No stats for this champion'
+              // arammayhem.com's page ranks only the top six augments of each rarity.
+              source === 'arammayhem' ? (
+                'Not in the site’s top 6 for this champion'
+              ) : (
+                'No stats for this champion'
+              )
             ) : (
               <>
                 Pick rate <b>{percent(card.pickRate)}</b>

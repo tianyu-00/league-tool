@@ -28,6 +28,7 @@ export const DEFAULT_TARGET = Object.freeze({
   opgg: /** @type {const} */ ('aram'),
   position: null,
   mapId: HOWLING_ABYSS,
+  mayhem: true,
 })
 /** The sets this app wrote start with this; every other set belongs to the player. */
 export const SET_PREFIX = `${APP_NAME} - `
@@ -135,10 +136,11 @@ export function replaceOwnSet(existing, set) {
  *   lcu: Pick<LcuClient, 'get' | 'put' | 'post'>,
  *   gameData: Pick<GameDataService, 'names'>,
  *   stats: Pick<StatsClient, 'opgg'>,
+ *   mayhemBuild?: (championId: number) => Promise<ChampionBuild>,
  *   settings: Pick<import('./settings-service.js').SettingsService, 'get'>,
  * }} deps
  */
-export function createItemSetService({ lcu, gameData, stats, settings }) {
+export function createItemSetService({ lcu, gameData, stats, settings, mayhemBuild }) {
   const note = createChatNote({ lcu, settings })
 
   // The client replaces the whole list, so two imports must not read and write at the same time.
@@ -154,10 +156,14 @@ export function createItemSetService({ lcu, gameData, stats, settings }) {
   async function run(championId, target, announce) {
     let build
     try {
-      build = await stats.opgg.getBuild(championId, {
-        mode: target.opgg,
-        position: target.position,
-      })
+      // In ARAM: Mayhem the player may have chosen arammayhem.com as the data source.
+      build =
+        target.mayhem && mayhemBuild && settings.get().championInfoSource === 'arammayhem'
+          ? await mayhemBuild(championId)
+          : await stats.opgg.getBuild(championId, {
+              mode: target.opgg,
+              position: target.position,
+            })
     } catch {
       return fail('UNAVAILABLE', 'Could not load the build from the stats site.')
     }
@@ -235,7 +241,7 @@ export function createItemSetService({ lcu, gameData, stats, settings }) {
 /**
  * Where a build comes from and where its item set shows.
  *
- * @typedef {{ opgg: 'aram' | 'ranked' | 'urf', position: string | null, mapId: number }} ImportTarget
+ * @typedef {{ opgg: 'aram' | 'ranked' | 'urf', position: string | null, mapId: number, mayhem?: boolean }} ImportTarget
  */
 
 /** @typedef {ReturnType<typeof createItemSetService>} ItemSetService */

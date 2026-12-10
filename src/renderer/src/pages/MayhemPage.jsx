@@ -265,7 +265,6 @@ function Body({ selected, loading, data, reload, inChampSelect, source }) {
           championId={data.championId}
           build={data.build}
           canApplySpells={inChampSelect && source !== 'arammayhem'}
-          canImport={source !== 'arammayhem'}
           note={
             source === 'arammayhem'
               ? 'From arammayhem.com: ARAM: Mayhem games, pick rates and win rates of the build (not augments)'
@@ -273,11 +272,15 @@ function Body({ selected, loading, data, reload, inChampSelect, source }) {
           }
         />
       )}
-      {source === 'arammayhem' && (
-        <p className="text-xs text-fg-subtle">
-          Data from <ExternalLink href="https://arammayhem.com/">arammayhem.com</ExternalLink>.
-        </p>
-      )}
+      <p className="text-xs text-fg-subtle">
+        Data from{' '}
+        {source === 'arammayhem' ? (
+          <ExternalLink href="https://arammayhem.com/">arammayhem.com</ExternalLink>
+        ) : (
+          <ExternalLink href="https://op.gg/">OP.GG</ExternalLink>
+        )}
+        .
+      </p>
     </div>
   )
 }

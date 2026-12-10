@@ -350,7 +350,7 @@ describe('the builds in every mode', () => {
     await flush()
     expect(rift.itemSets.importItemSet).toHaveBeenCalledWith(
       26,
-      { opgg: 'ranked', position: 'support', mapId: 11 },
+      { opgg: 'ranked', position: 'support', mapId: 11, mayhem: false },
       { announce: false },
     )
     const aram = setup({ autoItems: true })
@@ -358,7 +358,7 @@ describe('the builds in every mode', () => {
     await flush()
     expect(aram.itemSets.importItemSet).toHaveBeenCalledWith(
       26,
-      { opgg: 'aram', position: null, mapId: 12 },
+      { opgg: 'aram', position: null, mapId: 12, mayhem: false },
       { announce: false },
     )
     const mayhem = setup({ autoItems: true })
@@ -411,7 +411,7 @@ describe('the builds in every mode', () => {
     await vi.waitFor(() => expect(itemSets.importItemSet).toHaveBeenCalledTimes(1))
     expect(itemSets.importItemSet).toHaveBeenCalledWith(
       26,
-      { opgg: 'ranked', position: 'adc', mapId: 11 },
+      { opgg: 'ranked', position: 'adc', mapId: 11, mayhem: false },
       { announce: false },
     )
     expect(calls(stats.opgg.getBuild)[0]).toEqual([26, { mode: 'ranked', position: 'top' }])

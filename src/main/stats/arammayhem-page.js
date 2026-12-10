@@ -210,3 +210,24 @@ export function parseChampionPage(html) {
   }
   return page
 }
+
+/**
+ * The overall tier letter of every augment, from the site's augment list (`/augments/`): each row
+ * is a link to the augment's page with its tier. Rows without a letter are left out.
+ *
+ * @param {string} html
+ * @returns {Map<string, string>}  Page name (`jeweled-gauntlet`) -> tier (`S`, `A-` ...).
+ */
+export function parseAugmentTiers(html) {
+  /** @type {Map<string, string>} */
+  const tiers = new Map()
+  const row = /<a href="\/augments\/([a-z0-9-]{1,80})\/" class="augment-rank-row[^>]*>(.*?)<\/a>/gs
+  for (const m of html.matchAll(row)) {
+    const letter = /class="[^"]*text-tier-[a-z-]*"[^>]*>\s*([A-Z][+-]?)\s*<\/div>/.exec(m[2])?.[1]
+    if (letter) tiers.set(m[1], letter)
+  }
+  if (tiers.size === 0) {
+    throw new StatsError('arammayhem.com augment list has no tiers', { code: 'INVALID_RESPONSE' })
+  }
+  return tiers
+}

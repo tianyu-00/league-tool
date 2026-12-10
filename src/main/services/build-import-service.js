@@ -256,7 +256,12 @@ export function createBuildImportService({
         itemSets
           .importItemSet(
             championId,
-            { opgg: target.mode.opgg, position: target.position, mapId: target.mode.mapId },
+            {
+              opgg: target.mode.opgg,
+              position: target.position,
+              mapId: target.mode.mapId,
+              mayhem: target.mode.key === 'mayhem',
+            },
             { announce: false },
           )
           .then((result) => {

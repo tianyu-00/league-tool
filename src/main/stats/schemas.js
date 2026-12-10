@@ -221,9 +221,18 @@ export const championIndexSchema = z
 /** The dataset's augment list: page name and the name in every language of the site. */
 export const augmentIndexSchema = z
   .object({
-    rows: rows(z.object({ slug: z.string().min(1).max(80), name: names })),
+    rows: rows(
+      z.object({ slug: z.string().min(1).max(80), name: names, pickRate: z.number().catch(0) }),
+    ),
   })
-  .transform(({ rows: list }) => list.map((r) => ({ slug: r.slug, names: r.name })))
+  // `pickRate` is the augment's overall pick rate, in percent in the file; here 0-1.
+  .transform(({ rows: list }) =>
+    list.map((r) => ({
+      slug: r.slug,
+      names: r.name,
+      pickRate: Math.min(1, Math.max(0, r.pickRate / 100)),
+    })),
+  )
 
 /** The dataset's item list: page name (`fated_ashes`) -> the game's item id. */
 export const itemIndexSchema = z
@@ -258,3 +267,57 @@ export const combosResponseSchema = z.object({ rows: rows(comboRow) }).transform
       }))
     ),
 )
+
+/**
+ * arammayhem.com's combo index (the page's own list of every combo): only the combos players
+ * submitted are read, one bad card skipped. Augments come with the names to match them by.
+ */
+const communityCard = z.object({
+  source: z.literal('community'),
+  id: z.string().min(1).max(80),
+  championId: z.string().regex(/^[A-Za-z][A-Za-z0-9]{0,39}$/),
+  augmentId: z.string().min(1).max(80),
+  extraAugmentIds: z.array(z.string().min(1).max(80)).max(30).catch([]),
+  comboName: z.string().max(200).nullable().catch(null),
+  description: z.string().max(4000).nullable().catch(null),
+  englishDescription: z.string().max(4000).nullable().catch(null),
+  upvoteCount: num,
+})
+
+export const communityCombosSchema = z
+  .object({
+    augments: z
+      .array(
+        z.object({
+          id: z.string().min(1).max(80),
+          name: str,
+          englishName: str,
+        }),
+      )
+      .catch([]),
+    cards: z.array(z.unknown()),
+  })
+  .transform(({ augments, cards }) => {
+    const known = new Map(augments.map((a) => [a.id, { en: a.englishName, local: a.name }]))
+    return /** @type {import('./types.js').ArammayhemCommunityCombo[]} */ (
+      cards.flatMap((raw) => {
+        const parsed = communityCard.safeParse(raw)
+        if (!parsed.success) return []
+        const card = parsed.data
+        return [
+          {
+            id: card.id,
+            championKey: card.championId,
+            augments: [card.augmentId, ...card.extraAugmentIds].map((slug) => ({
+              slug,
+              names: known.get(slug) ?? {},
+            })),
+            name: card.comboName?.trim() || null,
+            description: (card.description ?? card.englishDescription)?.trim() || null,
+            upvotes: Math.max(0, Math.round(card.upvoteCount)),
+            url: `${SITE}build/${card.championId.toLowerCase()}/`,
+          },
+        ]
+      })
+    )
+  })

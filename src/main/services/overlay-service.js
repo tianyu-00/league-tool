@@ -17,6 +17,8 @@ import { bestTag, sortCombos } from '@shared/combos.js'
  * @property {string | null} tierLabel  The source's own tier text (arammayhem.com's `A+`), shown
  *   instead of the number; null for OP.GG's.
  * @property {number | null} pickRate  0–1.
+ * @property {boolean} [overall]  The pick rate is the augment's over all champions (the source
+ *   has none for this champion).
  * @property {number | null} score  OP.GG's performance score, 0–100; null when the source has none.
  * @property {boolean} inCombo  Belongs to one of the champion's combos (the box glows).
  *
@@ -28,6 +30,7 @@ import { bestTag, sortCombos } from '@shared/combos.js'
  * @typedef {{ visible: false } | {
  *   visible: true,
  *   championName: string,
+ *   source?: 'opgg' | 'arammayhem',
  *   cards: OverlayCard[],
  *   combos: OverlayCombo[],
  *   hiddenCombos: number,
@@ -46,27 +49,47 @@ const WARNING_TAGS = new Set(['trap', 'bug'])
  * @param {{
  *   offer: OfferedAugment[],
  *   championName: string,
+ *   source?: 'opgg' | 'arammayhem',
  *   stats: { id: number, tier: number, score: number, pickRate: number, label?: string }[] | null,
- *   combos: { augmentIds: number[], tags: string[] }[] | null,
+ *   overall?: { id: number, pickRate: number, tier?: number, label?: string }[] | null,
+ *   combos: { augmentIds: number[], tags: string[], source?: string }[] | null,
  *   names: Record<number, string>,
  * }} input
  * @returns {OverlayState}
  */
-export function buildOverlay({ offer, championName, stats, combos, names }) {
+export function buildOverlay({ offer, championName, source, stats, overall, combos, names }) {
   const offered = new Set(
     offer.flatMap((card) => (card.augmentId === null ? [] : [card.augmentId])),
   )
   const relevant = sortCombos(
-    (combos ?? []).filter((combo) => combo.augmentIds.some((id) => offered.has(id))),
+    // Players' combos are for the Champion info page; the overlay stays with the curated ones.
+    (combos ?? []).filter(
+      (combo) => combo.source !== 'community' && combo.augmentIds.some((id) => offered.has(id)),
+    ),
   )
   const shown = relevant.slice(0, MAX_COMBO_ROWS)
   const hidden = relevant.slice(MAX_COMBO_ROWS)
   const statOf = new Map((stats ?? []).map((s) => [s.id, s]))
+  const overallOf = new Map((overall ?? []).map((s) => [s.id, s]))
   return {
     visible: true,
     championName,
+    source,
     cards: offer.map((card) => {
       const stat = card.augmentId === null ? undefined : statOf.get(card.augmentId)
+      const fallback = card.augmentId === null || stat ? undefined : overallOf.get(card.augmentId)
+      if (fallback !== undefined) {
+        return {
+          augmentId: card.augmentId,
+          name: card.name,
+          tier: fallback.tier ?? null,
+          tierLabel: fallback.label ?? null,
+          pickRate: fallback.pickRate,
+          score: null,
+          overall: true,
+          inCombo: relevant.some((c) => c.augmentIds.includes(card.augmentId)),
+        }
+      }
       return {
         augmentId: card.augmentId,
         name: card.name,
@@ -154,7 +177,9 @@ export function createOverlayService({
         buildOverlay({
           offer,
           championName: championNames[id] ?? '',
+          source: data.ok ? data.source : undefined,
           stats: data.ok ? data.augments : null,
+          overall: data.ok ? data.overall : null,
           combos: data.ok ? data.combos : null,
           names: augmentNames,
         }),

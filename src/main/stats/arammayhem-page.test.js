@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseChampionPage } from './arammayhem-page.js'
+import { parseAugmentTiers, parseChampionPage } from './arammayhem-page.js'
 
 // A trimmed build page, with the markup the site uses (verified 2026-12-09, patch 26.23).
 const row = (items, pick, win) =>
@@ -76,5 +76,26 @@ describe('parseChampionPage', () => {
 
   it('refuses a page with no build data (the layout changed)', () => {
     expect(() => parseChampionPage('<html><h1>Not found</h1></html>')).toThrow()
+  })
+})
+
+describe('parseAugmentTiers', () => {
+  const row = (slug, tier) =>
+    `<a href="/augments/${slug}/" class="augment-rank-row grid" data-rarity="gold"><img alt="x">` +
+    `<div class="text-right font-data text-base font-semibold text-tier-s">${tier}</div>` +
+    `<div class="hidden">59.90%</div></a>`
+
+  it('reads the tier letter of each augment row by its page name', () => {
+    const tiers = parseAugmentTiers(
+      `<main>${row('jeweled-gauntlet', 'S')}${row('ocean-soul', 'A-')}${row('odd', '')}</main>`,
+    )
+    expect([...tiers]).toEqual([
+      ['jeweled-gauntlet', 'S'],
+      ['ocean-soul', 'A-'],
+    ])
+  })
+
+  it('fails when the page has no tiers at all', () => {
+    expect(() => parseAugmentTiers('<main>nothing</main>')).toThrow()
   })
 })

@@ -93,7 +93,8 @@ two trees), `primary_rune_ids` (4: keystone and three more), `secondary_rune_ids
 ## arammayhem.com
 
 Open dataset under CC BY 4.0: `https://arammayhem.com/data/`. Credit "Data: arammayhem.com" with a
-link in the README (the app's combo cards still link to each combo's page). Only the curated combos are used.
+link in the README (the app's combo cards still link to each combo's page). The dataset's combos are the curated ones; the
+players' (community) combos come from the site's combo index, below.
 
 - Index: `/data/v1/index.json` (`latestPatch`, `releaseId`, file list). Files per patch
   (`/data/v1/26-23/…`) and `/data/v1/latest/…`, JSON and CSV: `champions`, `augments` (pick
@@ -155,3 +156,14 @@ with no data throws, so a layout change shows as "unavailable" rather than wrong
   Items, Boots, Core Builds, Other completed items; rows are `/items/<slug>/` links followed by
   `Pick Rate` and `Win Rate` (build rates, not augments). No runes or summoner spells.
 - Not read: partners, history, the per-augment descriptions on `/augments/<slug>/` pages.
+
+### Community combos
+
+`https://arammayhem.com/combo-index-data.json` is the file the site's own `/combo/` page loads
+(schema 2, ~450 KB, about 940 combos: 525 community, the rest curated). Not part of the open
+dataset and with no stated licence; it is one cached request (6 h) when a champion is opened, and
+the combos link back to the champion's page. `cards[]` with `source: 'community'` have `id` (uuid),
+`championId` (Riot key), `augmentId` + `extraAugmentIds` (site slugs; `augments[]` gives each one's
+`name`/`englishName`), `comboName`, `description`, `upvoteCount`, `createdAt`. A champion's build
+page does not list them (its `#community` block is empty) and `/combo/?champion=` is filtered in the
+browser only. Shown on Champion info only, not in the overlay.

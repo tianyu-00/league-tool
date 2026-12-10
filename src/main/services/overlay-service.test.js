@@ -23,6 +23,26 @@ describe('buildOverlay', () => {
     ])
   })
 
+  it('falls back to the overall pick rate for an augment the champion has no stats for', () => {
+    const state = buildOverlay({
+      ...base,
+      offer: [card(1), card(4), card(5)],
+      overall: [
+        { id: 4, pickRate: 0.31, tier: 2, label: 'A+' },
+        { id: 1, pickRate: 0.5 }, // the champion's own stats win
+      ],
+      combos: [],
+    })
+    if (!state.visible) throw new Error('expected a visible overlay')
+    expect(
+      state.cards.map((c) => [c.name, c.pickRate, c.overall ?? false, c.tier, c.tierLabel]),
+    ).toEqual([
+      ['弹球', 0.098, false, 0, null],
+      ['王冠之重', 0.31, true, 2, 'A+'],
+      ['极冰寒狱', null, false, null, null], // not in the overall list either
+    ])
+  })
+
   it('lists only the combos that include an offered augment, best first, with those marked', () => {
     const state = buildOverlay({
       ...base,

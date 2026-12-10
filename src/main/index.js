@@ -89,7 +89,11 @@ app.whenReady().then(async () => {
     openPath: (path) => shell.openPath(path),
     capture: createScreenCapture({ desktopCapturer, screen }),
     appVersion: app.getVersion(),
-    windowMoving: () => Date.now() - lastWindowChange < 1500,
+    // No screen pictures while the app's window is being moved or is the window in use (typing in
+    // it): a picture is read on the main process, which also delivers the window's key presses.
+    windowMoving: () =>
+      Date.now() - lastWindowChange < 1500 ||
+      [...appWindows].some((win) => !win.isDestroyed() && win.isFocused()),
   })
   registerIpc(services)
   services.update.start()

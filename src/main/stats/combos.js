@@ -97,3 +97,37 @@ export function mapCombos(combos, catalogue) {
   }
   return { combos: mapped, dropped }
 }
+
+/**
+ * Match the players' combos to the client's ids; ones that do not match are left out. Most
+ * upvoted first.
+ *
+ * @param {import('./types.js').ArammayhemCommunityCombo[]} combos
+ * @param {Catalogue} catalogue
+ * @returns {MayhemCombo[]}
+ */
+export function mapCommunityCombos(combos, catalogue) {
+  const resolve = createAugmentMatcher(catalogue.augments)
+  const champions = new Map(catalogue.champions.map((c) => [normalise(c.alias), c.id]))
+  return combos
+    .flatMap((combo) => {
+      const championId = champions.get(normalise(combo.championKey))
+      const augmentIds = combo.augments.map(resolve)
+      if (championId === undefined || augmentIds.some((id) => id === null)) return []
+      return [
+        {
+          id: `community:${combo.id}`,
+          source: /** @type {const} */ ('community'),
+          slug: combo.id,
+          title: combo.name,
+          upvotes: combo.upvotes,
+          championId,
+          augmentIds: /** @type {number[]} */ (augmentIds),
+          tags: [],
+          url: combo.url,
+          note: combo.description,
+        },
+      ]
+    })
+    .sort((a, b) => b.upvotes - a.upvotes)
+}

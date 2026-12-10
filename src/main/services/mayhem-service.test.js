@@ -59,7 +59,7 @@ const PAGE = {
   lastItems: [],
 }
 const AUGMENT_INDEX = [
-  { slug: 'ocean-soul', names: { en: 'Ocean Soul', 'zh-CN': '海洋龙魂' } },
+  { slug: 'ocean-soul', names: { en: 'Ocean Soul', 'zh-CN': '海洋龙魂' }, pickRate: 0.25 },
   { slug: 'not-in-the-client', names: { en: 'Nothing', 'zh-CN': '没有这个' } },
 ]
 const TIERS = [
@@ -79,6 +79,8 @@ function setup({ stats = {}, gameData = {}, source = 'opgg' } = {}) {
       },
       arammayhem: {
         getCombos: vi.fn(async () => RAW_COMBOS),
+        getCommunityCombos: vi.fn(async () => []),
+        getAugmentTiers: vi.fn(async () => new Map([['ocean-soul', 'S-']])),
         getChampionIndex: vi.fn(async () => new Map([['Morgana', 'morgana']])),
         getChampionPage: vi.fn(async () => PAGE),
         getAugmentIndex: vi.fn(async () => AUGMENT_INDEX),
@@ -148,6 +150,7 @@ describe('Mayhem service', () => {
     expect(result.combos).toEqual([
       expect.objectContaining({ id: 1, augmentIds: [1105], note: null, rating: null }),
     ])
+    expect(result.overall).toEqual([{ id: 1105, pickRate: 0.25, tier: 1, label: 'S-' }])
     for (const call of Object.values(stats.opgg)) expect(call).not.toHaveBeenCalled()
   })
 
@@ -159,6 +162,40 @@ describe('Mayhem service', () => {
     })
     const result = await service.getMayhemChampion(25)
     expect(result.combos[0]).toMatchObject({ note: 'CC a group first.', rating: 'A' })
+  })
+
+  it('adds the players’ combos for the champion, and keeps the curated ones if they fail', async () => {
+    const community = [
+      {
+        id: 'abc',
+        championKey: 'Morgana',
+        augments: [{ slug: 'ocean_soul', names: { 'zh-CN': '海洋龙魂' } }],
+        name: 'Soak',
+        description: 'Fun',
+        upvotes: 4,
+        url: 'https://arammayhem.com/build/morgana/',
+      },
+      { ...RAW_COMBOS[1], id: 'other', name: null, description: null, upvotes: 9, url: '' },
+    ]
+    const { service } = setup({
+      source: 'arammayhem',
+      stats: { arammayhem: { getCommunityCombos: vi.fn(async () => community) } },
+    })
+    const result = await service.getMayhemChampion(25)
+    expect(result.combos.map((c) => c.id)).toEqual([1, 'community:abc'])
+    expect(result.combos[1]).toMatchObject({
+      source: 'community',
+      title: 'Soak',
+      upvotes: 4,
+      note: 'Fun',
+    })
+    const failing = setup({
+      source: 'arammayhem',
+      stats: {
+        arammayhem: { getCommunityCombos: vi.fn(async () => Promise.reject(new Error('x'))) },
+      },
+    })
+    expect((await failing.service.getMayhemChampion(25)).combos.map((c) => c.id)).toEqual([1])
   })
 
   it('lets the request choose the source over the setting', async () => {

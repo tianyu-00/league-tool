@@ -84,6 +84,7 @@ describe('importItemSet', () => {
     sets = [theirs('Aram - Thresh')],
     summoner = { summonerId: 99 },
     chatNote = false,
+    source = 'opgg',
     rooms = [
       { id: 'club@x.pvp.net', type: 'club' },
       { id: 'abc123@champ-select.eu1.pvp.net', type: 'championSelect' },
@@ -102,17 +103,36 @@ describe('importItemSet', () => {
     }
     const stats = { opgg: { getBuild: vi.fn(async () => BUILD) } }
     const gameData = { names: vi.fn(async () => ({ 26: 'Zilean' })) }
+    const mayhemBuild = vi.fn(async () => BUILD)
     return {
       lcu,
       stats,
+      mayhemBuild,
       service: createItemSetService({
         lcu,
         gameData,
         stats,
-        settings: { get: () => ({ itemSetDiversify: true, mayhemChatNote: chatNote }) },
+        mayhemBuild,
+        settings: {
+          get: () => ({
+            itemSetDiversify: true,
+            mayhemChatNote: chatNote,
+            championInfoSource: source,
+          }),
+        },
       }),
     }
   }
+
+  it('builds ARAM: Mayhem’s set from arammayhem.com when that is the chosen source', async () => {
+    const { service, stats, mayhemBuild } = setup({ source: 'arammayhem' })
+    expect((await service.importItemSet(26)).ok).toBe(true)
+    expect(mayhemBuild).toHaveBeenCalledWith(26)
+    expect(stats.opgg.getBuild).not.toHaveBeenCalled()
+    // Another mode keeps using OP.GG.
+    await service.importItemSetFor(26, { mode: 'aram' })
+    expect(stats.opgg.getBuild).toHaveBeenCalledTimes(1)
+  })
 
   it('writes the list back with the player’s sets and the new one', async () => {
     const { service, lcu } = setup()
@@ -136,8 +156,12 @@ describe('importItemSet', () => {
     await off.service.importItemSet(26)
     expect(off.lcu.post).not.toHaveBeenCalled()
 
+    vi.useFakeTimers()
     const noRoom = setup({ chatNote: true, rooms: [{ id: 'club@x.pvp.net', type: 'club' }] })
-    expect(await noRoom.service.importItemSet(26)).toMatchObject({ ok: true })
+    const imported = noRoom.service.importItemSet(26)
+    await vi.runAllTimersAsync()
+    expect(await imported).toMatchObject({ ok: true })
+    vi.useRealTimers()
     expect(noRoom.lcu.post).not.toHaveBeenCalled()
   })
 

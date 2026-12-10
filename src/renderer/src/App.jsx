@@ -22,6 +22,10 @@ const automationKey = (settings) =>
 
 export default function App() {
   const [page, setPage] = useState('history')
+  // Champion info stays mounted once opened (hidden when not shown), so leaving the page does not
+  // lose the champion, mode and role picked there.
+  const [mayhemOpened, setMayhemOpened] = useState(false)
+  if (page === 'mayhem' && !mayhemOpened) setMayhemOpened(true)
   const [tabState, dispatch] = useReducer(tabsReducer, undefined, initialTabs)
   const { status, summoner, phase, ranked } = useClientState()
   const champSelect = useChampSelect()
@@ -219,7 +223,11 @@ export default function App() {
                 />
               </div>
             ))}
-            {page === 'mayhem' && <MayhemPage />}
+            {mayhemOpened && (
+              <div hidden={page !== 'mayhem'}>
+                <MayhemPage />
+              </div>
+            )}
             {page === 'match' && (
               <CurrentMatchPage
                 onOpenPlayer={openPlayer}

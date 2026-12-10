@@ -3,6 +3,7 @@ import {
   augmentsResponseSchema,
   buildResponseSchema,
   combosResponseSchema,
+  communityCombosSchema,
   tiersResponseSchema,
 } from './schemas.js'
 
@@ -194,6 +195,47 @@ describe('arammayhem.com combos', () => {
       url: 'https://arammayhem.com/combo/morgana-ocean-soul-652/',
     })
     expect(other.url).toBeNull()
+  })
+
+  it('reads only the players’ combos of the combo index, with their augment names', () => {
+    const card = (extra = {}) => ({
+      source: 'community',
+      id: 'abc-1',
+      championId: 'Yasuo',
+      augmentId: 'mystic_punch',
+      extraAugmentIds: ['adapt'],
+      comboName: ' infinite q ',
+      description: null,
+      englishDescription: 'Shield loop',
+      upvoteCount: 5,
+      ...extra,
+    })
+    const parsed = communityCombosSchema.parse({
+      augments: [
+        { id: 'mystic_punch', name: '神秘拳', englishName: 'Mystic Punch' },
+        { id: 'adapt', name: '适应', englishName: 'ADAPt' },
+      ],
+      cards: [
+        card(),
+        { ...card({ id: 'curated-1' }), source: 'curated' },
+        card({ id: 'bad', championId: '../x' }),
+        'junk',
+      ],
+    })
+    expect(parsed).toEqual([
+      {
+        id: 'abc-1',
+        championKey: 'Yasuo',
+        augments: [
+          { slug: 'mystic_punch', names: { en: 'Mystic Punch', local: '神秘拳' } },
+          { slug: 'adapt', names: { en: 'ADAPt', local: '适应' } },
+        ],
+        name: 'infinite q',
+        description: 'Shield loop',
+        upvotes: 5,
+        url: 'https://arammayhem.com/build/yasuo/',
+      },
+    ])
   })
 
   it('skips a combo without augments', () => {

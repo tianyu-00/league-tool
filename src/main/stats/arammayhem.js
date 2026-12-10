@@ -1,9 +1,10 @@
-import { parseChampionPage } from './arammayhem-page.js'
+import { parseAugmentTiers, parseChampionPage } from './arammayhem-page.js'
 import { StatsError } from './errors.js'
 import {
   augmentIndexSchema,
   championIndexSchema,
   combosResponseSchema,
+  communityCombosSchema,
   itemIndexSchema,
 } from './schemas.js'
 
@@ -50,6 +51,16 @@ export function createArammayhemClient({ http }) {
     },
 
     /**
+     * The overall tier of every augment, read from the site's augment list page (one request,
+     * cached): page name -> tier letter.
+     *
+     * @returns {Promise<Map<string, string>>}
+     */
+    getAugmentTiers() {
+      return http.getPage('https://arammayhem.com/augments/', parseAugmentTiers, PAGE_TTL_MS)
+    },
+
+    /**
      * Every curated combo of the latest patch (about 650, 800 KB), augments still as site slugs.
      * Use `mapCombos` to match them to the client's ids.
      *
@@ -57,6 +68,20 @@ export function createArammayhemClient({ http }) {
      */
     getCombos() {
       return http.getJson(`${DATA}/combos.json`, combosResponseSchema, TTL_MS)
+    },
+
+    /**
+     * The combos players submitted on the site (about 500, 450 KB, from the file the site's own
+     * combo page loads): one request for all champions, cached like the rest.
+     *
+     * @returns {Promise<import('./types.js').ArammayhemCommunityCombo[]>}
+     */
+    getCommunityCombos() {
+      return http.getJson(
+        'https://arammayhem.com/combo-index-data.json',
+        communityCombosSchema,
+        TTL_MS,
+      )
     },
   }
 }

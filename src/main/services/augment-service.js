@@ -50,14 +50,14 @@ const MIN_CARDS = 3
 const CLEAR_AFTER_EMPTY = 2
 // While nothing is on screen, a small picture checks for cards each second and a full one is taken
 // only every this many seconds, as a net in case the small picture ever misses them.
-const FULL_PICTURE_EVERY = 5
+const FULL_PICTURE_EVERY = 20
 // A card that could not be told is read again (a name can be caught mid-animation), this many
 // times in all, before it is left as unknown.
 const UNKNOWN_READS = 3
-// A card that comes out unknown is read again. Normal size reads best (22 of 22 sample cards;
-// enlarging the strip softens the text and got 20 or 21), and a repeat on a later picture helps
-// when the first caught the name mid-animation; the last repeat tries it enlarged.
-const READ_SCALES = [1, 1, 2]
+// A card that comes out unknown is read again on the same picture, larger (normal size reads best
+// - 22 of 22 sample cards, enlarging softens the text - but some characters only read larger), and
+// on later pictures too, in case the first caught the name mid-animation.
+const READ_SCALES = [1, 2]
 
 /** @param {OfferedAugment[] | null} a @param {OfferedAugment[]} b */
 const sameOffer = (a, b) =>
@@ -191,15 +191,24 @@ export function createAugmentService({
    * @param {Frame} frame
    * @param {number} count
    * @param {number} scale
+   * @param {number[] | null} [only]  Read just these cards (the others come back unknown).
    * @returns {Promise<OfferedAugment[]>}
    */
-  async function readOffer(frame, count, scale) {
+  async function readOffer(frame, count, scale, only = null) {
     const { width, height } = frame.bitmap
     const regions = cardCentres(width, height, count).map((centre) =>
       titleRegion(width, height, centre),
     )
-    const texts = await reader.read(frame, regions, scale)
+    const wanted = regions.map((_, i) => only === null || only.includes(i))
+    const read = await reader.read(
+      frame,
+      regions.filter((_, i) => wanted[i]),
+      scale,
+    )
+    let next = 0
+    const texts = wanted.map((w) => (w ? (read[next++] ?? '') : ''))
     return texts.map((text, i) => {
+      if (!wanted[i]) return { augmentId: null, name: null, rarity: null }
       const found = matchAugment(text, vocabulary ?? [])
       // A name whose width does not fit the text on the card is a misreading (the reader makes
       // up characters), whatever the match says.
@@ -270,11 +279,28 @@ export function createAugmentService({
       const changed = !readSignature || signatureChanged(readSignature, signature)
       if (!changed && readsLeft === 0) return
       if (changed) readsLeft = UNKNOWN_READS
-      const attempt = UNKNOWN_READS - readsLeft
-      const read = await readOffer(frame, count, READ_SCALES[attempt % READ_SCALES.length])
-      if (mine !== run) return
-      // The same cards read again: a card that was told stays, whatever this reading made of it.
+      // The same cards read again: only the ones not told yet are read, and a card that was told
+      // stays, whatever this reading made of it.
       const before = state.offer
+      const unknownBefore =
+        !changed && before?.length === count
+          ? before.flatMap((card, i) => (card.augmentId === null ? [i] : []))
+          : null
+      let read = await readOffer(frame, count, READ_SCALES[0], unknownBefore)
+      // A card that did not read is tried at once on the same picture, larger, instead of waiting
+      // for the next picture (the text reader is better at some characters at another size).
+      for (const scale of READ_SCALES.slice(1)) {
+        if (mine !== run) return
+        const missing = read.flatMap((card, i) =>
+          card.augmentId === null && (unknownBefore === null || unknownBefore.includes(i))
+            ? [i]
+            : [],
+        )
+        if (missing.length === 0) break
+        const again = await readOffer(frame, count, scale, missing)
+        read = read.map((card, i) => (missing.includes(i) ? again[i] : card))
+      }
+      if (mine !== run) return
       const offer =
         !changed && before?.length === read.length
           ? read.map((card, i) => (before[i].augmentId !== null ? before[i] : card))

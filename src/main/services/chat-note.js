@@ -28,6 +28,12 @@ export function setupLine(done, champion) {
   return `[${APP_NAME}] ${champion ? `${champion} - ` : ''}${parts.join(', ')}`
 }
 
+// The chat room of a champion select appears a moment after the champion select itself, and an
+// import can finish before it does: look for it a few times.
+const ROOM_TRIES = 6
+const ROOM_WAIT_MS = 700
+const sleep = (/** @type {number} */ ms) => new Promise((resolve) => setTimeout(resolve, ms))
+
 /**
  * A line in the champion select chat that something was set up, when the player asked for it
  * (Settings > Chat note). Nothing is sent outside a champion select, where there is no such room;
@@ -43,8 +49,12 @@ export function createChatNote({ lcu, settings }) {
   return async function note(text) {
     try {
       if (!settings.get().mayhemChatNote) return
-      const rooms = await lcu.get(CHAT_URI)
-      const room = Array.isArray(rooms) ? rooms.find((r) => r?.type === 'championSelect') : null
+      let room = null
+      for (let i = 0; i < ROOM_TRIES && !room; i++) {
+        if (i > 0) await sleep(ROOM_WAIT_MS)
+        const rooms = await lcu.get(CHAT_URI)
+        room = Array.isArray(rooms) ? rooms.find((r) => r?.type === 'championSelect') : null
+      }
       if (typeof room?.id !== 'string' || !/^[\w.@-]+$/.test(room.id)) return
       await lcu.post(`${CHAT_URI}/${room.id}/messages`, { body: text, type: MESSAGE_TYPE })
     } catch {

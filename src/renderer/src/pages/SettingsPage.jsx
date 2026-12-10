@@ -46,6 +46,7 @@ export default function SettingsPage({ settings, onSave, savedAt }) {
   const [autoRunes, setAutoRunes] = useState(settings.autoRunes)
   const [recognise, setRecognise] = useState(settings.augmentRecognition)
   const [flashKey, setFlashKey] = useState(settings.flashKey)
+  const [source, setSource] = useState(settings.championInfoSource)
   const version = useAppVersion()
   const { status: sgp, check } = useSgpStatus()
   const [saving, setSaving] = useState(false)
@@ -82,7 +83,8 @@ export default function SettingsPage({ settings, onSave, savedAt }) {
     startDelay !== settings.autoStartDelay ||
     autoRunes !== settings.autoRunes ||
     recognise !== settings.augmentRecognition ||
-    flashKey !== settings.flashKey
+    flashKey !== settings.flashKey ||
+    source !== settings.championInfoSource
 
   async function save() {
     setSaving(true)
@@ -111,6 +113,7 @@ export default function SettingsPage({ settings, onSave, savedAt }) {
       autoRunes,
       augmentRecognition: recognise,
       flashKey,
+      championInfoSource: source,
     })
     setSaving(false)
     if (next.ok) setInstallDir((value) => value.trim())
@@ -143,6 +146,7 @@ export default function SettingsPage({ settings, onSave, savedAt }) {
     autoRunes,
     recognise,
     flashKey,
+    source,
   ])
   useEffect(() => {
     if (!dirty) return
@@ -450,6 +454,22 @@ export default function SettingsPage({ settings, onSave, savedAt }) {
               max={30}
               onChange={setStartDelay}
             />
+          </SettingRow>
+
+          <SettingRow
+            id="mayhem-source"
+            title="ARAM: Mayhem data"
+            description="Where ARAM: Mayhem’s augments, combos and build come from. It is used on the Champion info page, in the augment overlay and for the item set import."
+          >
+            <select
+              id="mayhem-source"
+              value={source}
+              onChange={(e) => setSource(/** @type {'opgg' | 'arammayhem'} */ (e.target.value))}
+              className={CONTROL}
+            >
+              <option value="opgg">OP.GG</option>
+              <option value="arammayhem">arammayhem.com</option>
+            </select>
           </SettingRow>
 
           <SettingRow

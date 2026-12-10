@@ -2,7 +2,7 @@ import { createArammayhemClient } from './arammayhem.js'
 import { createHttp } from './http.js'
 import { createOpggClient } from './opgg.js'
 
-export { createAugmentMatcher, mapCombos } from './combos.js'
+export { createAugmentMatcher, mapCombos, mapCommunityCombos } from './combos.js'
 export { StatsError } from './errors.js'
 
 /**

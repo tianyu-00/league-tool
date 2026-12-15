@@ -615,12 +615,16 @@ export default function SettingsPage({ settings, onSave, savedAt }) {
   )
 }
 
+const UPDATE_BUTTON =
+  'inline-flex h-8 items-center rounded-md bg-accent px-3 text-xs font-medium text-on-accent hover:bg-accent-hover focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none'
+
 /**
  * The update check: its answer under the description on the left (where there is room), and on
- * the right the Download button, when a newer version exists, next to Check for updates.
+ * the right the Install (or Download, for the portable version) button when a newer version
+ * exists, next to Check for updates.
  */
 function UpdatesRow() {
-  const { state, check } = useUpdate()
+  const { state, check, download, install } = useUpdate()
   const checking = state.status === 'checking'
   const checkedAt = state.checkedAt ? new Date(state.checkedAt).toLocaleTimeString() : null
   let text = 'Not checked yet.'
@@ -634,6 +638,12 @@ function UpdatesRow() {
   } else if (state.status === 'ready' && state.available && state.latest) {
     text = `Version ${state.latest.version} is available.`
     tone = 'text-ok'
+    if (state.install.status === 'downloading') text += ` Downloading… ${state.install.percent}%`
+    else if (state.install.status === 'ready') text += ' Downloaded: restart to install it.'
+    else if (state.install.status === 'failed') {
+      text = state.install.error ?? 'The update could not be downloaded.'
+      tone = 'text-danger'
+    }
   } else if (state.status === 'ready') {
     text = 'Up to date.'
   }
@@ -642,7 +652,7 @@ function UpdatesRow() {
   return (
     <SettingRow
       title="Updates"
-      description="Looks for a newer version on GitHub. It only tells you and links to the download; nothing is installed for you."
+      description="Looks for a newer version on GitHub. Nothing is downloaded until you click, and it installs when you restart. The portable version links to the download instead."
       note={
         <p role="status" className="mt-2 text-xs">
           <span className={tone}>{text}</span>
@@ -653,7 +663,22 @@ function UpdatesRow() {
       }
     >
       <div className="flex flex-wrap items-center gap-2 sm:justify-end">
-        {state.available && state.latest && (
+        {state.available && state.canInstall && state.install.status === 'ready' && (
+          <button type="button" onClick={install} className={UPDATE_BUTTON}>
+            Restart to update
+          </button>
+        )}
+        {state.available && state.canInstall && state.install.status !== 'ready' && (
+          <button
+            type="button"
+            onClick={download}
+            disabled={state.install.status === 'downloading'}
+            className={`${UPDATE_BUTTON} disabled:cursor-not-allowed disabled:opacity-40`}
+          >
+            Install {state.latest?.version}
+          </button>
+        )}
+        {state.available && state.latest && !state.canInstall && (
           <a
             href={state.latest.url}
             target="_blank"

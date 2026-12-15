@@ -600,6 +600,8 @@ export function useRewards() {
  * @property {boolean} none  The repository has no release to read.
  * @property {number | null} checkedAt
  * @property {string | null} error
+ * @property {boolean} canInstall  This copy can download and install the update itself.
+ * @property {{ status: 'idle' | 'downloading' | 'ready' | 'failed', percent: number, error: string | null }} install
  */
 
 /**
@@ -615,6 +617,8 @@ export function useUpdate() {
       none: false,
       checkedAt: null,
       error: null,
+      canInstall: false,
+      install: { status: 'idle', percent: 0, error: null },
     }),
   )
   useEffect(() => {
@@ -633,7 +637,9 @@ export function useUpdate() {
     }
   }, [])
   const check = useCallback(() => window.api.checkForUpdates(), [])
-  return { state, check }
+  const download = useCallback(() => window.api.downloadUpdate(), [])
+  const install = useCallback(() => window.api.installUpdate(), [])
+  return { state, check, download, install }
 }
 
 /**

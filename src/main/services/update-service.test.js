@@ -102,3 +102,59 @@ describe('the update check', () => {
     expect(off.client.latest).not.toHaveBeenCalled()
   })
 })
+
+describe('installing the update', () => {
+  function withInstaller(installer) {
+    const client = { latest: vi.fn(async () => release('0.27.0')), forget: vi.fn() }
+    const service = createUpdateService({
+      client,
+      installer,
+      currentVersion: '0.26.1',
+      settings: { get: () => ({ checkUpdatesOnStart: false }) },
+      schedule: () => {},
+      log: () => {},
+    })
+    return service
+  }
+
+  it('downloads only when asked, shows progress, then installs on request', async () => {
+    const installer = {
+      supported: true,
+      download: vi.fn(async (onProgress) => onProgress(42.4)),
+      install: vi.fn(),
+    }
+    const service = withInstaller(installer)
+    const seen = []
+    service.onChange((s) => seen.push(s.install.status + ':' + s.install.percent))
+    await service.check()
+    expect(installer.download).not.toHaveBeenCalled()
+    service.install() // nothing downloaded yet: ignored
+    expect(installer.install).not.toHaveBeenCalled()
+
+    await service.download()
+    expect(seen).toContain('downloading:42')
+    expect(service.get().install.status).toBe('ready')
+    service.install()
+    expect(installer.install).toHaveBeenCalledTimes(1)
+  })
+
+  it('reports a failed download and does nothing for a copy that cannot update itself', async () => {
+    const failing = withInstaller({
+      supported: true,
+      download: async () => {
+        throw new Error('network')
+      },
+      install: vi.fn(),
+    })
+    await failing.check()
+    await failing.download()
+    expect(failing.get().install.status).toBe('failed')
+
+    const download = vi.fn()
+    const portable = withInstaller({ supported: false, download, install: vi.fn() })
+    await portable.check()
+    await portable.download()
+    expect(download).not.toHaveBeenCalled()
+    expect(portable.get().canInstall).toBe(false)
+  })
+})

@@ -59,6 +59,12 @@ const api = {
   /** Asks GitHub for the latest release now. @returns {Promise<any>} the new state */
   checkForUpdates: () => ipcRenderer.invoke(IPC.UPDATE_CHECK),
 
+  /** Downloads the newer version (installed copies only). @returns {Promise<any>} the state */
+  downloadUpdate: () => ipcRenderer.invoke(IPC.UPDATE_DOWNLOAD),
+
+  /** Closes the app and installs the downloaded version. */
+  installUpdate: () => ipcRenderer.invoke(IPC.UPDATE_INSTALL),
+
   /** @returns {Promise<{ status: string, summoner: object | null, phase: string | null }>} */
   getClientState: () => ipcRenderer.invoke(IPC.CLIENT_STATE),
 

@@ -73,6 +73,8 @@ export function registerIpc(services) {
 
   handle(IPC.UPDATE_STATE, () => services.update.get())
   handle(IPC.UPDATE_CHECK, () => services.update.check())
+  handle(IPC.UPDATE_DOWNLOAD, () => services.update.download())
+  handle(IPC.UPDATE_INSTALL, () => services.update.install())
   services.update.onChange((state) => {
     for (const win of BrowserWindow.getAllWindows()) {
       win.webContents.send(IPC.UPDATE_CHANGED, state)

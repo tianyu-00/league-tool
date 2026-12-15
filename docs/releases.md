@@ -1,10 +1,17 @@
 # Releases and the update check
 
 The app looks for a newer version by reading the **latest GitHub release** of its repository
-(`REPO` in `src/shared/app-info.js`, next to the app name). It only reads; it never downloads or
-installs anything. When the release is newer than the running version, Settings > About shows
-"Version X is available" with a link to the release page, and the Settings item in the sidebar gets a
-dot.
+(`REPO` in `src/shared/app-info.js`, next to the app name). The check only reads. When the release
+is newer than the running version, Settings > Updates shows "Version X is available" and the
+Settings item in the sidebar gets a dot.
+
+**Installing:** a copy set up with the installer (it has an uninstaller next to the program) shows
+an Install button. It uses `electron-updater`, which reads `latest.yml` from the same release,
+downloads `League-Tool-Setup-<version>.exe` (checked against the SHA-512 in `latest.yml`) and, on
+"Restart to update", installs it silently and starts the new version. Nothing is downloaded before
+the click. The portable zip and a development run show a Download link to the release page instead.
+The release workflow must therefore upload `latest.yml` and the installer's `.blockmap` with the
+installer. The first release with this feature cannot update older versions: install it by hand once.
 
 ## What the app asks
 

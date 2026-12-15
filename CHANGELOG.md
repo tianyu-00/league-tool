@@ -6,6 +6,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.36.0] - 2026-12-15
+
+### Added
+
+- In-app update: when a newer version exists, Settings > Updates has an "Install" button that
+  downloads it and then "Restart to update" installs it and starts the new version. Nothing is
+  downloaded until you click. The portable version still links to the download page.
+
 ## [0.35.0] - 2026-12-09
 
 ### Fixed

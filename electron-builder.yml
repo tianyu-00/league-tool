@@ -12,6 +12,11 @@ files:
 asarUnpack:
   - node_modules/tesseract.js/**
   - node_modules/tesseract.js-core/**
+# Written into the app as app-update.yml: where the in-app update looks for latest.yml.
+publish:
+  provider: github
+  owner: tianyu-00
+  repo: league-tool
 win:
   target: nsis
   # Made from resources/icon.svg by scripts/make-icons.cjs.

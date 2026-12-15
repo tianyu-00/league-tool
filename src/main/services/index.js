@@ -23,6 +23,7 @@ import { createGameDataService } from './game-data-service.js'
 import { createHttp } from '../stats/http.js'
 import { createStatsClient } from '../stats/index.js'
 import { createUpdateClient } from '../update/client.js'
+import { createInstaller } from '../update/installer.js'
 import { createMatchHistoryService } from './match-history-service.js'
 import { createItemSetService } from './item-set-service.js'
 import { createBenchService } from './bench-service.js'
@@ -47,6 +48,7 @@ import { createUpdateService } from './update-service.js'
  *   openPath: (path: string) => Promise<string>,
  *   capture: () => Promise<import('../vision/capture.js').Frame | null>,
  *   appVersion: string,
+ *   isPackaged: boolean,
  *   windowMoving?: () => boolean,
  * }} options
  *   userDataDir: Electron's `app.getPath('userData')`; openPath: Electron's `shell.openPath`;
@@ -58,6 +60,7 @@ export async function createServices({
   openPath,
   capture,
   appVersion,
+  isPackaged = false,
   windowMoving = () => false,
 }) {
   const store = createSettingsStore({ filePath: join(userDataDir, 'settings.json') })
@@ -91,6 +94,7 @@ export async function createServices({
   // Its own cache and rate limiter, so "check for updates" never clears the stats cache.
   const update = createUpdateService({
     client: createUpdateClient({ http: createHttp({ fetchImpl: tracedFetch }) }),
+    installer: createInstaller({ isPackaged, execPath: process.execPath, debug }),
     currentVersion: appVersion,
     settings,
     debug,

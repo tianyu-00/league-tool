@@ -18,6 +18,9 @@ import { isNewer } from '../update/version.js'
  * @property {boolean} none  The repository has no release to read (it may be private).
  * @property {number | null} checkedAt  When the answer was read (ms).
  * @property {string | null} error
+ * @property {boolean} canInstall  This copy can download and install the update itself.
+ * @property {{ status: 'idle' | 'downloading' | 'ready' | 'failed', percent: number, error: string | null }} install
+ *   The download of the new version: `ready` once it can be installed with a restart.
  */
 
 /** @param {unknown} error */
@@ -33,11 +36,13 @@ function describe(error) {
 
 /**
  * Looks for a newer version of the app: on request, and once shortly after the app starts when the
- * player has not turned that off. It only reads; it never downloads or installs anything, and the
- * answer is a link to the release page.
+ * player has not turned that off. The check only reads. Nothing is downloaded until the player asks
+ * (`download()`), and nothing is installed until they restart (`install()`); a copy that cannot
+ * update itself (portable, development) gets a link to the release page instead.
  *
  * @param {{
  *   client: Pick<UpdateClient, 'latest' | 'forget'>,
+ *   installer?: import('../update/installer.js').Installer,
  *   currentVersion: string,
  *   settings: Pick<SettingsService, 'get'>,
  *   now?: () => number,
@@ -49,6 +54,11 @@ function describe(error) {
  */
 export function createUpdateService({
   client,
+  installer = {
+    supported: false,
+    download: async () => {},
+    install: () => {},
+  },
   currentVersion,
   settings,
   now = Date.now,
@@ -67,9 +77,12 @@ export function createUpdateService({
     none: false,
     checkedAt: null,
     error: null,
+    canInstall: installer.supported,
+    install: { status: 'idle', percent: 0, error: null },
   }
   /** @type {Promise<UpdateState> | null} */
   let running = null
+  let downloading = false
 
   /** @param {Partial<UpdateState>} patch */
   function set(patch) {
@@ -131,6 +144,37 @@ export function createUpdateService({
         running = null
       })
       return running
+    },
+
+    /** Downloads the newer version in the background; `install.status` follows it. */
+    async download() {
+      if (!installer.supported || !state.available || downloading) return state
+      if (state.install.status === 'ready') return state
+      downloading = true
+      set({ install: { status: 'downloading', percent: 0, error: null } })
+      try {
+        await installer.download((percent) => {
+          set({ install: { status: 'downloading', percent: Math.round(percent), error: null } })
+        })
+        set({ install: { status: 'ready', percent: 100, error: null } })
+      } catch (error) {
+        log(`Update download failed: ${/** @type {Error} */ (error)?.message ?? error}`)
+        set({
+          install: {
+            status: 'failed',
+            percent: 0,
+            error: 'The update could not be downloaded. Try again, or download it from GitHub.',
+          },
+        })
+      } finally {
+        downloading = false
+      }
+      return state
+    },
+
+    /** Closes the app and installs the downloaded version; it starts again by itself. */
+    install() {
+      if (state.install.status === 'ready') installer.install()
     },
 
     /** Checks shortly after the app starts, unless the player turned that off. */

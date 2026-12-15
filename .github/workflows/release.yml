@@ -82,6 +82,8 @@ jobs:
           gh release create "v$VERSION" \
             "dist/League-Tool-Setup-$VERSION.exe" \
             "dist/League-Tool-$VERSION-portable.zip" \
+            dist/latest.yml \
+            "dist/League-Tool-Setup-$VERSION.exe.blockmap" \
             --target "$GITHUB_SHA" \
             --title "Version $VERSION" \
             --notes-file release-notes.md \

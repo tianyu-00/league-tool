@@ -31,6 +31,10 @@ export const IPC = Object.freeze({
   UPDATE_CHANGED: 'update:changed',
   /** invoke -> UpdateState after asking GitHub again */
   UPDATE_CHECK: 'update:check',
+  /** invoke -> UpdateState: downloads the newer version (progress arrives as UPDATE_CHANGED) */
+  UPDATE_DOWNLOAD: 'update:download',
+  /** invoke: closes the app and installs the downloaded version */
+  UPDATE_INSTALL: 'update:install',
   /** invoke -> { state, region, error } (SgpStatus) */
   SGP_STATUS: 'sgp:status',
   /** main -> renderer push, same payload as SGP_STATUS */

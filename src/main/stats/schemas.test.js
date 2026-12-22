@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
+  arenaChampionSchema,
+  arenaTiersSchema,
   augmentsResponseSchema,
   buildResponseSchema,
   combosResponseSchema,
@@ -243,5 +245,100 @@ describe('arammayhem.com combos', () => {
       rows: [row(), row({ comboId: 2, augmentIds: [] })],
     })
     expect(parsed.map((c) => c.id)).toEqual([652])
+  })
+})
+
+describe('OP.GG Arena', () => {
+  // Aatrox on patch 16.24, trimmed (counts as the live API serves them).
+  const place = (play, win, totalPlace, firstPlace) => ({
+    play,
+    win,
+    total_place: totalPlace,
+    first_place: firstPlace,
+  })
+  const RAW = {
+    data: {
+      summary: {
+        id: 266,
+        average_stats: {
+          ...place(33855, 15493, 124274, 4480),
+          pick_rate: 0.073,
+          ban_rate: 0.0935,
+          tier_data: { tier: 4, rank: 125, rank_prev: 125 },
+        },
+      },
+      core_items: [{ ids: [226333, 222517], ...place(528, 229, 1925, 46), pick_rate: 0.0273 }],
+      boots: [{ ids: [223008], ...place(8288, 3168, 32702, 727), pick_rate: 0.4459 }],
+      prism_items: [
+        { ids: [447103], ...place(9514, 4807, 33367, 1304), pick_rate: 0.2675 },
+        { ids: [999], ...place(0, 0, 0, 0), pick_rate: 0 }, // never played: left out
+      ],
+      skills: [{ order: SKILL, ...place(16418, 9594, 51172, 2761), pick_rate: 0.71 }],
+      skill_masteries: [
+        { ids: ['Q', 'E', 'W'], ...place(21924, 12800, 68387, 3726), pick_rate: 0.95 },
+      ],
+      augment_group: [
+        {
+          rarity: 1,
+          augments: [
+            { id: 82, ...place(1781, 922, 6168, 245), pick_rate: 0.0934 },
+            { id: 138, ...place(2129, 1061, 7560, 260), pick_rate: 0.1117 },
+          ],
+        },
+        { rarity: 8, augments: [{ id: 5, ...place(10, 5, 30, 1), pick_rate: 0.5 }] },
+        { rarity: 99, augments: [{ id: 6, ...place(10, 5, 30, 1), pick_rate: 0.5 }] }, // unknown rarity
+      ],
+      synergies: [{ champion_id: 875, ...place(930, 433, 3367, 147), pick_rate: 0.0139 }],
+    },
+  }
+
+  it('turns a champion’s page into placements, a build, augments by pick rate and teammates', () => {
+    const arena = arenaChampionSchema.parse(RAW)
+    expect(arena).toMatchObject({
+      championId: 266,
+      games: 33855,
+      tier: { tier: 4, rank: 125 },
+      pickRate: 0.073,
+      banRate: 0.0935,
+    })
+    expect(arena.avgPlace).toBeCloseTo(3.67, 2)
+    expect(arena.firstRate).toBeCloseTo(0.1323, 3)
+    expect(arena.winRate).toBeCloseTo(0.4576, 3)
+    // Prismatic items are the build's "last items"; each option knows its own placement.
+    expect(arena.build.lastItems).toHaveLength(1)
+    expect(arena.build.lastItems[0]).toMatchObject({ ids: [447103], pickRate: 0.2675 })
+    expect(arena.build.lastItems[0].avgPlace).toBeCloseTo(3.507, 2)
+    expect(arena.build.summonerSpells).toEqual([])
+    expect(arena.build.runePages).toEqual([])
+    expect(arena.build.skillPriorities[0].order).toEqual(['Q', 'E', 'W'])
+    // Best pick rate first within a rarity; a rarity the app does not know is left out.
+    expect(arena.augments.map((a) => [a.id, a.rarity])).toEqual([
+      [138, 'silver'],
+      [82, 'silver'],
+      [5, 'prismatic'],
+    ])
+    expect(arena.synergies[0]).toMatchObject({ championId: 875, games: 930 })
+  })
+
+  it('has no tier or placement for a champion without games', () => {
+    const arena = arenaChampionSchema.parse({
+      data: { summary: { id: 1, average_stats: null } },
+    })
+    expect(arena).toMatchObject({ tier: null, avgPlace: null, games: 0 })
+    expect(arena.augments).toEqual([])
+  })
+
+  it('lists the tier list best first and leaves out champions without data', () => {
+    const tiers = arenaTiersSchema.parse({
+      data: [
+        { id: 3, average_stats: { tier_data: { tier: 2, rank: 30 } } },
+        { id: 60086, average_stats: null }, // a removed variant
+        { id: 14, average_stats: { tier_data: { tier: 1, rank: 1 } } },
+      ],
+    })
+    expect(tiers).toEqual([
+      { championId: 14, tier: 1, rank: 1 },
+      { championId: 3, tier: 2, rank: 30 },
+    ])
   })
 })

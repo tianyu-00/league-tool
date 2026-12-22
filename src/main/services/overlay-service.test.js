@@ -105,8 +105,8 @@ describe('buildOverlay', () => {
 
 describe('the overlay service', () => {
   function setup({ championId = 26, status = 'watching', findOwnChampion = undefined } = {}) {
-    let aug = { status, offer: null }
-    let cs = { active: true, mayhem: true, championId }
+    let aug = { status, game: 'mayhem', offer: null }
+    let cs = { active: true, mayhem: true, arena: false, championId }
     const augListeners = []
     const csListeners = []
     const mayhem = {
@@ -129,8 +129,11 @@ describe('the overlay service', () => {
     return {
       service,
       mayhem,
+      setGame(game) {
+        aug = { ...aug, game }
+      },
       offer(next, nextStatus = aug.status) {
-        aug = { status: nextStatus, offer: next }
+        aug = { ...aug, status: nextStatus, offer: next }
         for (const fn of augListeners) fn(aug)
       },
       champion(next) {
@@ -140,6 +143,25 @@ describe('the overlay service', () => {
       shown: () => vi.waitFor(() => expect(service.get().visible).toBe(true)),
     }
   }
+
+  it('in Arena, shows each augment’s pick rate from the Arena data and no combos', async () => {
+    const t = setup()
+    t.mayhem.getArenaChampion = vi.fn(async () => ({
+      ok: true,
+      augments: [{ id: 1, pickRate: 0.11, rarity: 'silver', games: 5 }],
+    }))
+    t.mayhem.getMayhemChampion.mockClear() // the warm-up before the game was known
+    t.setGame('arena')
+    t.offer([card(1), card(2)])
+    await t.shown()
+    expect(t.mayhem.getArenaChampion).toHaveBeenCalledWith(26)
+    expect(t.mayhem.getMayhemChampion).not.toHaveBeenCalled()
+    const state = t.service.get()
+    expect(state).toMatchObject({ game: 'arena', source: 'opgg', combos: [] })
+    expect(state.cards[0]).toMatchObject({ pickRate: 0.11, tier: null, score: null })
+    // Not among the champion's most picked: no stats, not a made-up number.
+    expect(state.cards[1]).toMatchObject({ pickRate: null })
+  })
 
   it('loads the champion’s data as soon as the champion is known, before any offer', async () => {
     const t = setup({ championId: null })

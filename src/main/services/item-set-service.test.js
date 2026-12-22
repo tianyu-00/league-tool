@@ -227,6 +227,18 @@ describe('importItemSet', () => {
     expect(lcu.put.mock.calls[1][1].itemSets.at(-1).associatedMaps).toEqual([12])
   })
 
+  it('imports Arena’s build on Arena’s map, with the prismatic items as their own block', async () => {
+    const { service, lcu, stats } = setup()
+    stats.opgg.getArenaChampion = vi.fn(async () => ({ build: BUILD }))
+    expect(await service.importItemSetFor(26, { mode: 'arena' })).toMatchObject({ ok: true })
+    expect(stats.opgg.getArenaChampion).toHaveBeenCalledWith(26)
+    expect(stats.opgg.getBuild).not.toHaveBeenCalled()
+    const set = lcu.put.mock.calls[0][1].itemSets.at(-1)
+    expect(set.associatedMaps).toEqual([30])
+    expect(set.blocks.map((b) => b.type)).toContain('Prismatic items')
+    expect(set.blocks.map((b) => b.type)).not.toContain('Last items')
+  })
+
   it.each([
     ['Summoner’s Rift without a role', { mode: 'rift' }],
     ['a mode without data of its own', { mode: 'mayhem' }],

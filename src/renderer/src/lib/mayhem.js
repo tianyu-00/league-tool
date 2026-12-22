@@ -1,7 +1,7 @@
 /**
  * Pure helpers for the ARAM: Mayhem page: grouping augments by rarity, labels and colours.
  *
- * @typedef {{ id: number, tier: number, score: number, pickRate: number,
+ * @typedef {{ id: number, tier: number | null, score: number, pickRate: number, label?: string,
  *   rarity: 'silver' | 'gold' | 'prismatic' | null }} MayhemAugment
  */
 

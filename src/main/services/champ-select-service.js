@@ -12,6 +12,7 @@ import { LcuError } from '../lcu/client.js'
  * @property {boolean} active  In a champion select (not spectating one: see `championId`).
  * @property {number | null} queueId
  * @property {boolean} mayhem  An ARAM: Mayhem champion select (`MAYHEM_QUEUE_IDS`).
+ * @property {boolean} arena  An Arena champion select (`ARENA_QUEUE_IDS`).
  * @property {number | null} championId  The player's champion right now (assigned, and changed
  *   by bench swaps and trades); null before one is assigned or for a spectator.
  * @property {string | null} phase  `timer.phase`, e.g. `BAN_PICK`, `FINALIZATION`.
@@ -50,11 +51,15 @@ const SUBSET_URI = '/lol-lobby-team-builder/champ-select/v1/subset-champion-list
  */
 export const MAYHEM_QUEUE_IDS = new Set([2400, 3270, 2410])
 
+/** Queues that play Arena (`gameMode: "CHERRY"`). */
+export const ARENA_QUEUE_IDS = new Set([1700, 1710])
+
 /** @type {ChampSelectState} */
 export const INACTIVE = Object.freeze({
   active: false,
   queueId: null,
   mayhem: false,
+  arena: false,
   championId: null,
   phase: null,
   benchEnabled: false,
@@ -148,6 +153,7 @@ export function parseChampSelect(raw) {
     active: true,
     queueId: queueId > 0 ? queueId : null,
     mayhem: MAYHEM_QUEUE_IDS.has(queueId),
+    arena: ARENA_QUEUE_IDS.has(queueId),
     championId: me && me.championId > 0 ? me.championId : null,
     phase: timer.phase || null,
     benchEnabled,

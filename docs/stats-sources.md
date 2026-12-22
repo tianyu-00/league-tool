@@ -83,6 +83,24 @@ two trees), `primary_rune_ids` (4: keystone and three more), `secondary_rune_ids
 `GET /api/contents/tiers?type=aram_mayhem` → 173 champions:
 `{ "data": [{ "champion_id": 4, "id": 4, "tier": 1, "rank": 1 }] }`.
 
+### Arena (checked 2026-12-22)
+
+Same backend, no key. Rates are 0–1; placements are `total_place / play` (1 = first, 8 = last).
+
+- `GET /api/global/champions/arena/{championId}`: `data.summary.average_stats` (`play`, `win`,
+  `total_place`, `first_place`, `pick_rate`, `ban_rate`, `tier_data.{tier,rank}`), then
+  `core_items`, `boots`, `prism_items` (rows of `ids` with the same counts), `skills`,
+  `skill_masteries`, `augment_group` (`rarity` 1 silver / 4 gold / 8 prismatic, each with the top 15
+  augments: `id`, `play`, `pick_rate` ...) and `synergies` (`champion_id` and counts). `starter_items`
+  and `skill_evolves` are empty. Augment ids are the client's (`cherry-augments.json`); Arena's
+  include ids above 1000, Mayhem's own have the internal name prefix `ARAM_`.
+- `GET /api/global/champions/arena`: every champion with `average_stats.tier_data`; the ones
+  without stats (`is_rip`, `average_stats: null`) are skipped.
+- The page-level tier filter (`?tier=`) of the ARAM routes is not used here; `/api/contents/...`
+  has no Arena augment list.
+- Augments are shown by pick rate only (no augment win rates, see the rules above); the augment
+  win and placement numbers in the response are not read.
+
 ### Not used
 
 - `/api/{region}/champions/aram_mayhem/{id}/augments`: Arena augment ids mixed in (Deft as 22,

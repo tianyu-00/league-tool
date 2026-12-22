@@ -5,7 +5,7 @@ import { useGameNames } from '@/lib/hooks.js'
 import { percent } from '@/lib/mayhem.js'
 
 /**
- * @typedef {{ ids: number[], games: number, pickRate: number, winRate: number | null }} Option
+ * @typedef {{ ids: number[], games: number, pickRate: number, winRate: number | null, avgPlace?: number | null, firstRate?: number | null }} Option
  * @typedef {{ order: string[], games: number, pickRate: number, winRate: number | null }} Skills
  * @typedef {{
  *   games: number,
@@ -29,7 +29,8 @@ import { percent } from '@/lib/mayhem.js'
  *   build: Build,
  *   canApplySpells: boolean,
  *   note?: string,
- *   importRequest?: { mode: 'aram' | 'rift' | 'urf', position: string | null },
+ *   importRequest?: { mode: 'aram' | 'rift' | 'urf' | 'arena', position: string | null },
+ *   lastItemsTitle?: string,
  *   canImport?: boolean,
  * }} props
  *   canApplySpells: in a champion select of this mode, so each spell pair gets a button that sets
@@ -43,6 +44,7 @@ export default function BuildPanel({
   note,
   importRequest,
   canImport = true,
+  lastItemsTitle = 'Most picked last items',
 }) {
   const spells = useGameNames('summoner-spell')
   const items = useGameNames('item')
@@ -103,7 +105,7 @@ export default function BuildPanel({
           {(count) => <Options kind="item" options={build.boots.slice(0, count)} names={items} />}
         </Group>
 
-        <Group title="Most picked last items" total={build.lastItems.length} initial={5}>
+        <Group title={lastItemsTitle} total={build.lastItems.length} initial={5}>
           {(count) =>
             build.lastItems.length === 0 ? (
               <p className="text-sm text-fg-subtle">No data.</p>
@@ -256,8 +258,10 @@ function SkillOrders({ priorities, orders }) {
   )
 }
 
-/** @param {{ pickRate: number, winRate: number | null }} row */
-const stats = (row) => `${percent(row.pickRate)} picked · ${percent(row.winRate)} win`
+/** @param {{ pickRate: number, winRate: number | null, avgPlace?: number | null }} row */
+const stats = (row) =>
+  `${percent(row.pickRate)} picked · ${percent(row.winRate)} win` +
+  (row.avgPlace ? ` · ${row.avgPlace.toFixed(2)} avg place` : '')
 
 /**
  * @param {{

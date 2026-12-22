@@ -10,6 +10,15 @@ describe('buildModeFor', () => {
       runes: false,
     })
     expect(buildModeFor(3270)?.key).toBe('mayhem') // a custom Mayhem game too
+    // Arena has a build but no spells or runes.
+    expect(buildModeFor(1700)).toMatchObject({
+      key: 'arena',
+      opgg: 'arena',
+      gameMode: 'CHERRY',
+      mapId: 30,
+      runes: false,
+      spells: false,
+    })
     expect(buildModeFor(450)).toMatchObject({
       key: 'aram',
       gameMode: 'ARAM',
@@ -33,7 +42,6 @@ describe('buildModeFor', () => {
   })
 
   it('gives nothing for a queue it does not know, or no queue', () => {
-    expect(buildModeFor(1700)).toBeNull() // Arena
     expect(buildModeFor(1090)).toBeNull() // TFT
     expect(buildModeFor(0)).toBeNull()
     expect(buildModeFor(null)).toBeNull()

@@ -13,7 +13,8 @@ import { bestTag, sortCombos } from '@shared/combos.js'
  * @typedef {Object} OverlayCard  A box above one offered card.
  * @property {number | null} augmentId  Null for a card that could not be read.
  * @property {string | null} name
- * @property {number | null} tier  The tier for this champion, 0 (best) to 5; null without data.
+ * @property {number | null} tier  The tier for this champion, 0 (best) to 5; null without data (and
+ *   in Arena, whose augments have a pick rate only).
  * @property {string | null} tierLabel  The source's own tier text (arammayhem.com's `A+`), shown
  *   instead of the number; null for OP.GG's.
  * @property {number | null} pickRate  0–1.
@@ -31,6 +32,7 @@ import { bestTag, sortCombos } from '@shared/combos.js'
  *   visible: true,
  *   championName: string,
  *   source?: 'opgg' | 'arammayhem',
+ *   game?: 'mayhem' | 'arena',
  *   cards: OverlayCard[],
  *   combos: OverlayCombo[],
  *   hiddenCombos: number,
@@ -50,14 +52,15 @@ const WARNING_TAGS = new Set(['trap', 'bug'])
  *   offer: OfferedAugment[],
  *   championName: string,
  *   source?: 'opgg' | 'arammayhem',
- *   stats: { id: number, tier: number, score: number, pickRate: number, label?: string }[] | null,
+ *   game?: 'mayhem' | 'arena',
+ *   stats: { id: number, tier: number | null, score: number | null, pickRate: number, label?: string }[] | null,
  *   overall?: { id: number, pickRate: number, tier?: number, label?: string }[] | null,
  *   combos: { augmentIds: number[], tags: string[], source?: string }[] | null,
  *   names: Record<number, string>,
  * }} input
  * @returns {OverlayState}
  */
-export function buildOverlay({ offer, championName, source, stats, overall, combos, names }) {
+export function buildOverlay({ offer, championName, source, game, stats, overall, combos, names }) {
   const offered = new Set(
     offer.flatMap((card) => (card.augmentId === null ? [] : [card.augmentId])),
   )
@@ -75,6 +78,7 @@ export function buildOverlay({ offer, championName, source, stats, overall, comb
     visible: true,
     championName,
     source,
+    game,
     cards: offer.map((card) => {
       const stat = card.augmentId === null ? undefined : statOf.get(card.augmentId)
       const fallback = card.augmentId === null || stat ? undefined : overallOf.get(card.augmentId)
@@ -96,7 +100,7 @@ export function buildOverlay({ offer, championName, source, stats, overall, comb
         tier: stat?.tier ?? null,
         tierLabel: stat?.label ?? null,
         pickRate: stat?.pickRate ?? null,
-        score: stat && !stat.label ? stat.score : null,
+        score: stat && !stat.label ? (stat.score ?? null) : null,
         inCombo:
           card.augmentId !== null && relevant.some((c) => c.augmentIds.includes(card.augmentId)),
       }
@@ -124,7 +128,7 @@ export function buildOverlay({ offer, championName, source, stats, overall, comb
  * @param {{
  *   augments: Pick<AugmentService, 'get' | 'onChange'>,
  *   champSelect: Pick<ChampSelectService, 'get' | 'onChange'>,
- *   mayhem: Pick<MayhemService, 'getMayhemChampion'>,
+ *   mayhem: Pick<MayhemService, 'getMayhemChampion' | 'getArenaChampion'>,
  *   gameData: Pick<GameDataService, 'names'>,
  *   findOwnChampion?: () => Promise<number | null>,
  *   debug?: (message: string, data?: unknown) => void,
@@ -152,12 +156,13 @@ export function createOverlayService({
 
   // The player's champion: kept after the champion select ends, because the game follows it.
   /** @type {number | null} */
-  let championId = champSelect.get().mayhem ? champSelect.get().championId : null
+  const watched = (/** @type {{ mayhem: boolean, arena: boolean }} */ s) => s.mayhem || s.arena
+  let championId = watched(champSelect.get()) ? champSelect.get().championId : null
   let version = 0
 
   async function update() {
     const mine = ++version
-    const { status, offer } = augments.get()
+    const { status, offer, game } = augments.get()
     if (status !== 'watching' || !offer) return set({ visible: false })
     if (championId === null) {
       championId = await findOwnChampion()
@@ -167,6 +172,33 @@ export function createOverlayService({
     if (championId === null) return set({ visible: false })
     const id = championId
     try {
+      if (game === 'arena') {
+        const [data, augmentNames, championNames] = await Promise.all([
+          mayhem.getArenaChampion(id),
+          gameData.names('augment'),
+          gameData.names('champion'),
+        ])
+        if (mine !== version) return
+        return set(
+          buildOverlay({
+            offer,
+            championName: championNames[id] ?? '',
+            source: 'opgg',
+            game: 'arena',
+            // OP.GG gives Arena augments a pick rate only: no tier, no score.
+            stats: data.ok
+              ? data.augments.map((a) => ({
+                  id: a.id,
+                  tier: null,
+                  score: null,
+                  pickRate: a.pickRate,
+                }))
+              : null,
+            combos: null,
+            names: augmentNames,
+          }),
+        )
+      }
       const [data, augmentNames, championNames] = await Promise.all([
         mayhem.getMayhemChampion(id),
         gameData.names('augment'),
@@ -178,6 +210,7 @@ export function createOverlayService({
           offer,
           championName: championNames[id] ?? '',
           source: data.ok ? data.source : undefined,
+          game: 'mayhem',
           stats: data.ok ? data.augments : null,
           overall: data.ok ? data.overall : null,
           combos: data.ok ? data.combos : null,
@@ -191,13 +224,16 @@ export function createOverlayService({
 
   /** Loads a champion's data ahead of the first offer (it is cached, so the offer is instant). */
   function warm(/** @type {number} */ id) {
-    mayhem.getMayhemChampion(id).catch(() => {})
+    // The champion select's mode tells which data the game will want; it is cached.
+    const kind = champSelect.get().arena ? 'arena' : 'mayhem'
+    if (kind === 'arena') mayhem.getArenaChampion(id).catch(() => {})
+    else mayhem.getMayhemChampion(id).catch(() => {})
     gameData.names('augment').catch(() => {})
   }
   if (championId !== null) warm(championId)
 
   champSelect.onChange((next) => {
-    if (!next.active || !next.mayhem || next.championId === null) return
+    if (!next.active || !watched(next) || next.championId === null) return
     if (next.championId !== championId) warm(next.championId)
     championId = next.championId
   })

@@ -2,12 +2,13 @@ import { buildModeFor, opggPosition } from '@shared/modes.js'
 
 /**
  * The modes the Champion info page can show a build for. `mayhem` is the page's own data
- * (augments, combos, ARAM's build); the others are a plain build with runes, and `rift` has roles.
+ * (augments, combos, ARAM's build) and `arena` has its own too (placements, augments, build); the others are a plain build with runes, and `rift` has roles.
  *
- * @type {{ id: 'mayhem' | 'aram' | 'rift' | 'urf', label: string }[]}
+ * @type {{ id: 'mayhem' | 'arena' | 'aram' | 'rift' | 'urf', label: string }[]}
  */
 export const INFO_MODES = [
   { id: 'mayhem', label: 'ARAM: Mayhem' },
+  { id: 'arena', label: 'Arena' },
   { id: 'aram', label: 'ARAM' },
   { id: 'rift', label: 'Summoner’s Rift' },
   { id: 'urf', label: 'URF' },
@@ -26,7 +27,7 @@ export const ROLES = [
  * The mode of a champion select, when it has builds.
  *
  * @param {{ active: boolean, queueId: number | null }} champSelect
- * @returns {'mayhem' | 'aram' | 'rift' | 'urf' | null}
+ * @returns {'mayhem' | 'arena' | 'aram' | 'rift' | 'urf' | null}
  */
 export const modeOfChampSelect = (champSelect) =>
   champSelect.active ? (buildModeFor(champSelect.queueId)?.key ?? null) : null

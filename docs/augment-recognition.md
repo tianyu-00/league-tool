@@ -1,6 +1,10 @@
 # Augment recognition
 
-How the app tells which augments an ARAM: Mayhem game offers. The Live Client Data API has no augment
+How the app tells which augments an ARAM: Mayhem (and Arena) game offers. Arena uses the same
+augment choice screen, so the same reading runs there; only the vocabulary differs (Arena's
+augments, not Mayhem's `ARAM_` ones). Not yet checked against a real Arena game.
+
+For Mayhem: The Live Client Data API has no augment
 data and the app never reads the game's memory, so it looks at the screen instead.
 
 ## What the screen looks like (measured on 2560x1440, client language zh_CN)

@@ -16,6 +16,8 @@
  * @property {number} games
  * @property {number} pickRate  0–1, share of the games within this group.
  * @property {number | null} winRate  0–1; null without games.
+ * @property {number | null} [avgPlace]  Arena: the average placement (1–8, lower is better).
+ * @property {number | null} [firstRate]  Arena: how often it won the game outright (0–1).
  */
 
 /**
@@ -81,6 +83,27 @@
  * @property {number} pickRate  0–1.
  * @property {string} [label]  The source's own tier text (arammayhem.com's `A+`), shown instead of
  *   the number; `score` is 0 without one.
+ */
+
+/**
+ * A champion in Arena (OP.GG): how it places, its build (boots, core builds, prismatic items; no
+ * spells or runes), skill order, the augments it takes and the champions it plays well with. Rates
+ * are 0–1; placements run from 1 (best) to 8. Augments carry a pick rate only (no win rates).
+ *
+ * @typedef {Object} ArenaChampion
+ * @property {number} championId
+ * @property {number} games
+ * @property {{ tier: number, rank: number } | null} tier  Place in the Arena tier list.
+ * @property {number | null} avgPlace
+ * @property {number | null} firstRate
+ * @property {number | null} winRate
+ * @property {number} pickRate
+ * @property {number} banRate
+ * @property {ChampionBuild} build  `lastItems` are the prismatic items, `boots` the boots.
+ * @property {{ id: number, rarity: 'silver' | 'gold' | 'prismatic', pickRate: number, games: number }[]} augments
+ *   Client augment ids, by rarity then pick rate (OP.GG lists the top 15 of each rarity).
+ * @property {{ championId: number, games: number, pickRate: number, avgPlace: number | null, firstRate: number | null }[]} synergies
+ *   Champions that do well on the same team, best first.
  */
 
 /**

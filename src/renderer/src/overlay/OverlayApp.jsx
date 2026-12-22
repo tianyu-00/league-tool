@@ -78,6 +78,7 @@ export default function OverlayApp() {
           card={card}
           championName={state.championName}
           source={state.source}
+          game={state.game}
           left={centres[i] - 212}
         />
       ))}
@@ -86,8 +87,8 @@ export default function OverlayApp() {
   )
 }
 
-/** @param {{ card: OverlayCard, championName: string, source?: string, left: number }} props */
-function CardBox({ card, championName, source, left }) {
+/** @param {{ card: OverlayCard, championName: string, source?: string, game?: string, left: number }} props */
+function CardBox({ card, championName, source, game, left }) {
   return (
     <div className={`card-box${card.inCombo ? ' in-combo' : ''}`} style={{ left }}>
       {card.augmentId === null ? (
@@ -105,8 +106,11 @@ function CardBox({ card, championName, source, left }) {
           </div>
           <p className="card-stats">
             {card.pickRate === null ? (
-              // arammayhem.com's page ranks only the top six augments of each rarity.
-              source === 'arammayhem' ? (
+              // arammayhem.com's page ranks only the top six augments of each rarity, OP.GG's
+              // Arena page the top fifteen.
+              game === 'arena' ? (
+                'Not in the top 15 for this champion'
+              ) : source === 'arammayhem' ? (
                 'Not in the site’s top 6 for this champion'
               ) : (
                 'No stats for this champion'

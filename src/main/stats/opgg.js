@@ -1,5 +1,11 @@
 import { StatsError } from './errors.js'
-import { augmentsResponseSchema, buildResponseSchema, tiersResponseSchema } from './schemas.js'
+import {
+  arenaChampionSchema,
+  arenaTiersSchema,
+  augmentsResponseSchema,
+  buildResponseSchema,
+  tiersResponseSchema,
+} from './schemas.js'
 
 const BASE = 'https://lol-api-champion.op.gg'
 // OP.GG refreshes daily at most; an app session rarely needs a newer answer.
@@ -77,6 +83,26 @@ export function createOpggClient({ http }) {
         augmentsResponseSchema,
         TTL_MS,
       )
+    },
+
+    /**
+     * A champion in Arena: placements, build, augments by pick rate and teammates that fit.
+     *
+     * @param {number} championId
+     * @returns {Promise<import('./types.js').ArenaChampion>}
+     */
+    getArenaChampion(championId) {
+      const id = checkChampion(championId)
+      return http.getJson(`${BASE}/api/global/champions/arena/${id}`, arenaChampionSchema, TTL_MS)
+    },
+
+    /**
+     * The Arena champion tier list, best first.
+     *
+     * @returns {Promise<import('./types.js').ChampionTier[]>}
+     */
+    getArenaTiers() {
+      return http.getJson(`${BASE}/api/global/champions/arena`, arenaTiersSchema, TTL_MS)
     },
 
     /**

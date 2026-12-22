@@ -7,8 +7,11 @@ const AUGMENTS = [
   { id: 1002, name: '弹球' },
   { id: 1003, name: '高压锅' },
   { id: 1004, name: '坚韧' },
-  { id: 5, name: '竞技场的旧强化' }, // below 1000: Arena's, not Mayhem's
+  { id: 5, nameId: 'OldArena', name: '竞技场的旧强化' }, // below 1000: Arena's, not Mayhem's
+  { id: 1300, nameId: 'ThingOnlyArenaHas', name: '竞技场新强化' }, // from 1000, but Arena's
 ]
+// The Mayhem ones carry the client's `ARAM_` prefix in their internal name.
+for (const a of AUGMENTS) a.nameId ??= `ARAM_${a.id}`
 const frame = (options) => ({ bitmap: makeScreen(options), cropPng: () => Buffer.alloc(0) })
 
 function setup({
@@ -105,7 +108,23 @@ describe('when it watches', () => {
   it('watches a Mayhem game, with the text recogniser set up for the client language', async () => {
     const t = setup()
     await t.status('watching')
-    expect(t.reader.prepare).toHaveBeenCalledWith('chi_sim', ['拯救', '弹球', '高压锅', '坚韧'])
+    expect(t.reader.prepare).toHaveBeenCalledWith('chi_sim', [
+      '拯救',
+      '弹球',
+      '高压锅',
+      '坚韧',
+      '竞技场新强化',
+    ])
+  })
+
+  it('watches an Arena game too, reading the augments that are not Mayhem’s own', async () => {
+    const t = setup({ queueId: 1700 })
+    await t.status('watching')
+    expect(t.service.get().game).toBe('arena')
+    expect(t.reader.prepare).toHaveBeenCalledWith('chi_sim', ['竞技场的旧强化', '竞技场新强化'])
+    const mayhem = setup()
+    await mayhem.status('watching')
+    expect(mayhem.service.get().game).toBe('mayhem')
   })
 
   it('says so when the client language is not supported, and takes no pictures', async () => {

@@ -266,6 +266,7 @@ export function useAugmentRarities() {
  * @property {boolean} active  In a champion select.
  * @property {number | null} queueId
  * @property {boolean} mayhem  An ARAM: Mayhem champion select.
+ * @property {boolean} arena  An Arena champion select.
  * @property {boolean} benchEnabled  The mode has a bench (ARAM, ARAM: Mayhem).
  * @property {number[]} bench  The champions on the bench now.
  * @property {boolean} pickPending  A champion is to be chosen from the few on offer.
@@ -283,6 +284,7 @@ export function useChampSelect() {
       active: false,
       queueId: null,
       mayhem: false,
+      arena: false,
       championId: null,
       phase: null,
       benchEnabled: false,
@@ -468,6 +470,57 @@ export function useMayhemChampion(championId, source) {
     data: championId && !loading ? (result?.value ?? null) : null,
     reload: useCallback(() => setAttempt((n) => n + 1), []),
   }
+}
+
+/**
+ * One champion in Arena (main caches it for hours): `data` is the IPC result (`{ ok: true,
+ * ...ArenaChampion }` or `{ ok: false, error }`), null while loading or without a champion.
+ *
+ * @param {number | null} championId  Null: nothing is loaded.
+ */
+export function useArenaChampion(championId) {
+  const [attempt, setAttempt] = useState(0)
+  const [result, setResult] = useState(/** @type {{ key: string, value: any } | null} */ (null))
+  const key = championId ? `${attempt}|${championId}` : ''
+  useEffect(() => {
+    if (!key || !championId) return
+    let active = true
+    window.api.getArenaChampion(championId).then((value) => {
+      if (active) setResult({ key, value })
+    })
+    return () => {
+      active = false
+    }
+  }, [key, championId])
+  const loading = key !== '' && result?.key !== key
+  return {
+    loading,
+    data: key !== '' && !loading ? (result?.value ?? null) : null,
+    reload: useCallback(() => setAttempt((n) => n + 1), []),
+  }
+}
+
+/**
+ * The Arena tier list (best first); null until loaded (or while not `enabled`), empty when it could
+ * not be loaded.
+ *
+ * @param {boolean} enabled  Loaded the first time this is true.
+ */
+export function useArenaTiers(enabled) {
+  const [tiers, setTiers] = useState(
+    /** @type {{ championId: number, tier: number, rank: number }[] | null} */ (null),
+  )
+  useEffect(() => {
+    if (!enabled) return
+    let active = true
+    window.api.getArenaTiers().then((result) => {
+      if (active) setTiers(result.ok ? result.tiers : [])
+    })
+    return () => {
+      active = false
+    }
+  }, [enabled])
+  return tiers
 }
 
 /**

@@ -97,6 +97,7 @@ const MAYHEM = {
   active: true,
   queueId: 2400,
   mayhem: true,
+  arena: false,
   championId: 26,
   phase: 'BAN_PICK',
   benchEnabled: true,
@@ -216,6 +217,10 @@ describe('parseChampSelect', () => {
       mayhem: false,
     })
     expect(parseChampSelect(session({ queueId: 2450 }))?.mayhem).toBe(false)
+    expect(parseChampSelect(session({ queueId: 1700 }))).toMatchObject({
+      mayhem: false,
+      arena: true,
+    })
   })
 
   it('has no champion before one is assigned, or for a spectator, and rejects non-sessions', () => {

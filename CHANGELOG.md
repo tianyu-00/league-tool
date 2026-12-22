@@ -6,6 +6,19 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.37.0] - 2026-12-22
+
+### Added
+
+- Arena: a new Arena mode on Champion info (OP.GG data) with the champion's placements (average
+  place, 1st place, win, pick and ban rate), its augments by rarity and pick rate, the teammates
+  that play well with it, and its build (boots, core builds, prismatic items, skill order).
+- Arena item set: "Import as item set" and the automatic import work in Arena champion selects,
+  with the prismatic items as their own block on Arena's map. No summoner spells or runes are set in
+  Arena (it has none).
+- Augment overlay in Arena: the same box over each offered augment, with its pick rate for your
+  champion (OP.GG has no augment tiers for Arena). Not yet seen in a real Arena game.
+
 ## [0.36.0] - 2026-12-15
 
 ### Added

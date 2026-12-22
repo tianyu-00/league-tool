@@ -99,6 +99,13 @@ export const IPC = Object.freeze({
   /** invoke() -> { ok: true, tiers: [{ championId, tier, rank }] } | { ok: false, error } */
   MAYHEM_TIERS: 'mayhem:tiers',
   /**
+   * invoke(championId) -> { ok: true, ...ArenaChampion } | { ok: false, error }. A champion in Arena:
+   * placements, build, augments (pick rates) and teammates that fit (see stats/types.js).
+   */
+  ARENA_CHAMPION: 'arena:champion',
+  /** invoke() -> { ok: true, tiers: [{ championId, tier, rank }] } | { ok: false, error } */
+  ARENA_TIERS: 'arena:tiers',
+  /**
    * invoke({ spell1Id, spell2Id }) -> { ok: true, changed } | { ok: false, error }. Sets the
    * player's summoner spells during an ARAM: Mayhem champion select.
    */

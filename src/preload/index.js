@@ -80,15 +80,15 @@ const api = {
   },
 
   /**
-   * The champion select the player is in: `mayhem` is true in ARAM: Mayhem, `championId` is the
+   * The champion select the player is in: `mayhem` is true in ARAM: Mayhem, `arena` in Arena, `championId` is the
    * player's champion right now (null before one is assigned).
    *
-   * @returns {Promise<{ active: boolean, queueId: number | null, mayhem: boolean, championId: number | null, phase: string | null, benchEnabled: boolean, bench: number[], pickPending: boolean, choices: number[] }>}
+   * @returns {Promise<{ active: boolean, queueId: number | null, mayhem: boolean, arena: boolean, championId: number | null, phase: string | null, benchEnabled: boolean, bench: number[], pickPending: boolean, choices: number[] }>}
    */
   getChampSelectState: () => ipcRenderer.invoke(IPC.CHAMP_SELECT_STATE),
 
   /**
-   * @param {(state: { active: boolean, queueId: number | null, mayhem: boolean, championId: number | null, phase: string | null, benchEnabled: boolean, bench: number[], pickPending: boolean, choices: number[] }) => void} callback
+   * @param {(state: { active: boolean, queueId: number | null, mayhem: boolean, arena: boolean, championId: number | null, phase: string | null, benchEnabled: boolean, bench: number[], pickPending: boolean, choices: number[] }) => void} callback
    * @returns {() => void} unsubscribe
    */
   onChampSelectChange(callback) {
@@ -232,6 +232,17 @@ const api = {
    * @returns {Promise<{ ok: true, tiers: { championId: number, tier: number, rank: number }[] } | { ok: false, error: { code: string, message: string } }>}
    */
   getMayhemTiers: (source) => ipcRenderer.invoke(IPC.MAYHEM_TIERS, source),
+
+  /**
+   * A champion in Arena (OP.GG): placements, build, augments with pick rates, teammates that fit.
+   *
+   * @param {number} championId
+   * @returns {Promise<any>}  `{ ok: true, ...ArenaChampion }` or `{ ok: false, error }`.
+   */
+  getArenaChampion: (championId) => ipcRenderer.invoke(IPC.ARENA_CHAMPION, championId),
+
+  /** The Arena champion tier list, best first. @returns {Promise<any>} */
+  getArenaTiers: () => ipcRenderer.invoke(IPC.ARENA_TIERS),
 
   /**
    * A champion's build in a mode (`aram`, `rift` for Summoner's Rift, `urf`): items, spells the

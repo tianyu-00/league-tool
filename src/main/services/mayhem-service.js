@@ -358,6 +358,40 @@ export function createMayhemService({ stats, gameData, settings }) {
     },
 
     /**
+     * A champion in Arena from OP.GG: placements, build, augments (pick rates only) and the
+     * teammates that fit.
+     *
+     * @param {unknown} championId
+     * @returns {Promise<Result<import('../stats/types.js').ArenaChampion>>}
+     */
+    async getArenaChampion(championId) {
+      if (!isChampionId(championId)) {
+        return { ok: false, error: { code: 'INVALID_INPUT', message: 'Invalid champion.' } }
+      }
+      try {
+        return {
+          ok: true,
+          ...(await stats.opgg.getArenaChampion(/** @type {number} */ (championId))),
+        }
+      } catch (error) {
+        return toErrorResult(error)
+      }
+    },
+
+    /**
+     * The Arena champion tier list, best first.
+     *
+     * @returns {Promise<Result<{ tiers: ChampionTier[] }>>}
+     */
+    async getArenaTiers() {
+      try {
+        return { ok: true, tiers: await stats.opgg.getArenaTiers() }
+      } catch (error) {
+        return toErrorResult(error)
+      }
+    },
+
+    /**
      * A champion's build in a mode that has its own data: normal ARAM, Summoner's Rift (for a
      * role: the champion's most played one when none is given) or URF. Items, summoner spells
      * the mode allows, skill order and runes.

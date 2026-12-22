@@ -37,8 +37,10 @@ const IN_MAYHEM = {
 }
 // A ranked solo champion select on Summoner's Rift: the player is the support.
 const IN_RIFT = { ...IN_MAYHEM, queueId: 420, mayhem: false, players: [me('utility')] }
-// A queue the automations do not know (Arena).
-const IN_ARENA = { ...IN_MAYHEM, queueId: 1700, mayhem: false }
+// Arena has a build but no spells or runes.
+const IN_ARENA = { ...IN_MAYHEM, queueId: 1700, mayhem: false, arena: true }
+// A queue the automations do not know (TFT).
+const IN_TFT = { ...IN_MAYHEM, queueId: 1090, mayhem: false }
 const OUTSIDE = {
   active: false,
   queueId: null,
@@ -193,7 +195,8 @@ describe('setting the spells with the button', () => {
 
   it.each([
     ['outside a champion select', OUTSIDE, FLASH, GHOST, 'NOT_IN_CHAMP_SELECT'],
-    ['in a queue without builds', IN_ARENA, FLASH, GHOST, 'NOT_IN_CHAMP_SELECT'],
+    ['in a queue without builds', IN_TFT, FLASH, GHOST, 'NOT_IN_CHAMP_SELECT'],
+    ['in Arena, which has no summoner spells', IN_ARENA, FLASH, GHOST, 'NOT_IN_CHAMP_SELECT'],
     [
       'after the champion select ends',
       { ...IN_MAYHEM, phase: 'GAME_STARTING' },
@@ -262,7 +265,7 @@ describe('setting the spells by itself', () => {
 
   it('stays out of other modes, before a champion is assigned and once the game is starting', async () => {
     const { champSelect, lcu, stats } = setup({ auto: true })
-    champSelect(IN_ARENA)
+    champSelect(IN_TFT)
     champSelect({ ...IN_MAYHEM, championId: null })
     champSelect({ ...IN_MAYHEM, phase: 'GAME_STARTING' })
     await flush()
@@ -322,7 +325,7 @@ describe('importing the item set by itself', () => {
     await flush()
     expect(itemSets.importItemSet.mock.calls.map(([id]) => id)).toEqual([26, 89])
     expect(lcu.patch).not.toHaveBeenCalled() // spells are a separate setting
-    champSelect(IN_ARENA)
+    champSelect(IN_TFT)
     champSelect({ phase: 'GAME_STARTING' })
     await flush()
     expect(itemSets.importItemSet).toHaveBeenCalledTimes(2)
@@ -361,6 +364,18 @@ describe('the builds in every mode', () => {
       { opgg: 'aram', position: null, mapId: 12, mayhem: false },
       { announce: false },
     )
+    // Arena: its own build and map, and no spells or runes set.
+    const arena = setup({ auto: true, autoItems: true, autoRunes: true })
+    arena.champSelect(IN_ARENA)
+    await flush()
+    expect(arena.itemSets.importItemSet).toHaveBeenCalledWith(
+      26,
+      { opgg: 'arena', position: null, mapId: 30, mayhem: false },
+      { announce: false },
+    )
+    expect(arena.lcu.patch).not.toHaveBeenCalled()
+    expect(arena.stats.opgg.getBuild).not.toHaveBeenCalled()
+    expect(arena.runes.importRunes).not.toHaveBeenCalled()
     const mayhem = setup({ autoItems: true })
     mayhem.champSelect(IN_MAYHEM)
     await flush()
@@ -432,7 +447,7 @@ describe('the builds in every mode', () => {
 
   it('does nothing in a queue without builds', async () => {
     const t = setup({ auto: true, autoItems: true, autoRunes: true })
-    t.champSelect(IN_ARENA)
+    t.champSelect(IN_TFT)
     await flush()
     expect(t.stats.opgg.getBuild).not.toHaveBeenCalled()
     expect(t.itemSets.importItemSet).not.toHaveBeenCalled()

@@ -475,7 +475,7 @@ export default function SettingsPage({ settings, onSave, savedAt }) {
           <SettingRow
             id="mayhem-auto-spells"
             title="Set summoner spells"
-            description="In champion select, picks your champion’s most played summoner spells (Summoner’s Rift, ARAM, URF and ARAM: Mayhem) and updates them if you swap champion or role. You can also set them yourself with the Use buttons on Champion info."
+            description="In champion select, picks your champion’s most played summoner spells (Summoner’s Rift, ARAM, URF and ARAM: Mayhem; Arena has none) and updates them if you swap champion or role. You can also set them yourself with the Use buttons on Champion info."
           >
             <label className="flex items-center gap-3 text-sm text-fg-muted sm:justify-end">
               <input
@@ -511,7 +511,7 @@ export default function SettingsPage({ settings, onSave, savedAt }) {
           <SettingRow
             id="mayhem-auto-items"
             title="Import the item set"
-            description="In champion select, adds your champion’s most played build to the League client as an item set and updates it if you swap champion or role. It only replaces the set the app made before; your own sets are never touched."
+            description="In champion select (Arena included), adds your champion’s most played build to the League client as an item set and updates it if you swap champion or role. It only replaces the set the app made before; your own sets are never touched."
           >
             <label className="flex items-center gap-3 text-sm text-fg-muted sm:justify-end">
               <input
@@ -547,7 +547,7 @@ export default function SettingsPage({ settings, onSave, savedAt }) {
           <SettingRow
             id="auto-runes"
             title="Set the runes"
-            description="In champion select, sets your champion’s most played rune page (Summoner’s Rift, ARAM and URF) and makes it your current page; ARAM: Mayhem has no runes. It uses a page named after the app. If every page slot is taken, the first time it replaces your last page and keeps using that one."
+            description="In champion select, sets your champion’s most played rune page (Summoner’s Rift, ARAM and URF) and makes it your current page; ARAM: Mayhem and Arena have no runes. It uses a page named after the app. If every page slot is taken, the first time it replaces your last page and keeps using that one."
           >
             <label className="flex items-center gap-3 text-sm text-fg-muted sm:justify-end">
               <input
@@ -581,7 +581,7 @@ export default function SettingsPage({ settings, onSave, savedAt }) {
           <SettingRow
             id="augment-recognition"
             title="Augment overlay"
-            description="In ARAM: Mayhem, reads your augment choices from the screen and shows each augment’s tier and pick rate over the cards, with the combos it is part of. Only the card area is read, and nothing is saved or sent. The first time, it downloads about 20 MB of text-recognition data. Needs the game in borderless or windowed mode on your main screen."
+            description="In ARAM: Mayhem and Arena, reads your augment choices from the screen and shows each augment’s tier (Mayhem) and pick rate over the cards, with the combos it is part of (Mayhem). Only the card area is read, and nothing is saved or sent. The first time, it downloads about 20 MB of text-recognition data. Needs the game in borderless or windowed mode on your main screen."
           >
             <label className="flex items-center gap-3 text-sm text-fg-muted sm:justify-end">
               <input

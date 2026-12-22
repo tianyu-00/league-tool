@@ -30,6 +30,12 @@ export const DEFAULT_TARGET = Object.freeze({
   mapId: HOWLING_ABYSS,
   mayhem: true,
 })
+/** Arena's build, on Arena's map. */
+const ARENA_TARGET = Object.freeze({
+  opgg: /** @type {const} */ ('arena'),
+  position: null,
+  mapId: 30,
+})
 /** The sets this app wrote start with this; every other set belongs to the player. */
 export const SET_PREFIX = `${APP_NAME} - `
 
@@ -65,12 +71,12 @@ export function distinctOptions(options, diversify) {
  * labelled with their pick rate), then every boot and every last item by pick rate.
  *
  * @param {ChampionBuild} build
- * @param {{ championId: number, championName: string, diversify?: boolean, mapId?: number }} champion
+ * @param {{ championId: number, championName: string, diversify?: boolean, mapId?: number, lastLabel?: string }} champion
  * @returns {ItemSet}
  */
 export function buildItemSet(
   build,
-  { championId, championName, diversify = false, mapId = HOWLING_ABYSS },
+  { championId, championName, diversify = false, mapId = HOWLING_ABYSS, lastLabel = 'Last items' },
 ) {
   const items = (/** @type {number[]} */ ids) => ids.map((id) => ({ id: String(id), count: 1 }))
   const percent = (/** @type {number} */ rate) => `${Math.round(rate * 100)}%`
@@ -97,7 +103,7 @@ export function buildItemSet(
     ...perOption('Starting items', build.starterItems),
     ...perOption('Core items', build.coreItems),
     singles('Boots', build.boots),
-    singles('Last items', build.lastItems),
+    singles(lastLabel, build.lastItems),
   ].filter((b) => b.items.length > 0)
   return {
     uid: randomUUID(),
@@ -137,10 +143,11 @@ export function replaceOwnSet(existing, set) {
  *   gameData: Pick<GameDataService, 'names'>,
  *   stats: Pick<StatsClient, 'opgg'>,
  *   mayhemBuild?: (championId: number) => Promise<ChampionBuild>,
+ *   arenaBuild?: (championId: number) => Promise<ChampionBuild>,
  *   settings: Pick<import('./settings-service.js').SettingsService, 'get'>,
  * }} deps
  */
-export function createItemSetService({ lcu, gameData, stats, settings, mayhemBuild }) {
+export function createItemSetService({ lcu, gameData, stats, settings, mayhemBuild, arenaBuild }) {
   const note = createChatNote({ lcu, settings })
 
   // The client replaces the whole list, so two imports must not read and write at the same time.
@@ -158,12 +165,16 @@ export function createItemSetService({ lcu, gameData, stats, settings, mayhemBui
     try {
       // In ARAM: Mayhem the player may have chosen arammayhem.com as the data source.
       build =
-        target.mayhem && mayhemBuild && settings.get().championInfoSource === 'arammayhem'
-          ? await mayhemBuild(championId)
-          : await stats.opgg.getBuild(championId, {
-              mode: target.opgg,
-              position: target.position,
-            })
+        target.opgg === 'arena'
+          ? await (
+              arenaBuild ?? (async () => (await stats.opgg.getArenaChampion(championId)).build)
+            )(championId)
+          : target.mayhem && mayhemBuild && settings.get().championInfoSource === 'arammayhem'
+            ? await mayhemBuild(championId)
+            : await stats.opgg.getBuild(championId, {
+                mode: target.opgg,
+                position: target.position,
+              })
     } catch {
       return fail('UNAVAILABLE', 'Could not load the build from the stats site.')
     }
@@ -185,6 +196,8 @@ export function createItemSetService({ lcu, gameData, stats, settings, mayhemBui
         championName: names[championId] ?? String(championId),
         diversify: settings.get().itemSetDiversify,
         mapId: target.mapId,
+        // Arena's top items are the prismatic ones.
+        lastLabel: target.opgg === 'arena' ? 'Prismatic items' : undefined,
       })
       if (set.blocks.length === 0) return fail('UNAVAILABLE', 'The build has no items.')
       await lcu.put(uri, { ...current, itemSets: replaceOwnSet(current.itemSets, set) })
@@ -224,6 +237,7 @@ export function createItemSetService({ lcu, gameData, stats, settings, mayhemBui
      */
     importItemSetFor(championId, request) {
       const { mode, position } = /** @type {any} */ (request ?? {})
+      if (mode === 'arena') return importItemSet(championId, ARENA_TARGET)
       const asked = parseBuildRequest(mode, position)
       // Summoner's Rift needs a role: the page always knows which one it is showing.
       if (!asked || (asked.mode.positional && !asked.position)) {
@@ -241,7 +255,7 @@ export function createItemSetService({ lcu, gameData, stats, settings, mayhemBui
 /**
  * Where a build comes from and where its item set shows.
  *
- * @typedef {{ opgg: 'aram' | 'ranked' | 'urf', position: string | null, mapId: number, mayhem?: boolean }} ImportTarget
+ * @typedef {{ opgg: 'aram' | 'ranked' | 'urf' | 'arena', position: string | null, mapId: number, mayhem?: boolean }} ImportTarget
  */
 
 /** @typedef {ReturnType<typeof createItemSetService>} ItemSetService */

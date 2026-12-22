@@ -158,6 +158,146 @@ export const buildResponseSchema = z
   )
 
 // ---------------------------------------------------------------------------------------------
+// OP.GG: Arena (a champion's page and the tier list)
+
+const placeRow = z.object({ play: num, win: num, total_place: num, first_place: num })
+const arenaOption = placeRow.extend({
+  ids: z.array(positiveInt).min(1).max(6),
+  pick_rate: num,
+})
+const arenaSkill = placeRow.extend({ order: z.array(ABILITY).length(15), pick_rate: num })
+const arenaPriority = placeRow.extend({ ids: z.array(ABILITY).min(1).max(4), pick_rate: num })
+const arenaAugment = placeRow.extend({ id: positiveInt, pick_rate: num })
+const arenaSynergy = placeRow.extend({ champion_id: positiveInt, pick_rate: num })
+const arenaStats = placeRow.extend({
+  pick_rate: num,
+  ban_rate: num,
+  tier_data: z.object({ tier: num, rank: num }).nullable().catch(null),
+})
+
+/** @param {{ play: number, total_place: number }} row */
+const averagePlace = (row) => (row.play > 0 ? row.total_place / row.play : null)
+/** @param {{ play: number, first_place: number }} row */
+const firstRate = (row) => (row.play > 0 ? Math.min(1, row.first_place / row.play) : null)
+
+/** @param {z.infer<typeof arenaOption>[]} list @returns {BuildOption[]} */
+const arenaOptions = (list) =>
+  best(list).map((row) => ({
+    ids: row.ids,
+    games: row.play,
+    pickRate: row.pick_rate,
+    winRate: winRate(row),
+    avgPlace: averagePlace(row),
+    firstRate: firstRate(row),
+  }))
+
+// The client's augment rarities in OP.GG's groups.
+const ARENA_RARITIES = /** @type {const} */ ({ 1: 'silver', 4: 'gold', 8: 'prismatic' })
+
+export const arenaChampionSchema = z
+  .object({
+    data: z.object({
+      summary: z.object({
+        id: positiveInt,
+        average_stats: arenaStats.nullable().catch(null),
+      }),
+      core_items: rows(arenaOption).catch([]),
+      boots: rows(arenaOption).catch([]),
+      prism_items: rows(arenaOption).catch([]),
+      skills: rows(arenaSkill).catch([]),
+      skill_masteries: rows(arenaPriority).catch([]),
+      augment_group: z
+        .array(z.object({ rarity: z.number(), augments: rows(arenaAugment).catch([]) }))
+        .catch([]),
+      synergies: rows(arenaSynergy).catch([]),
+    }),
+  })
+  .transform(({ data }) => {
+    const stats = data.summary.average_stats
+    return /** @type {import('./types.js').ArenaChampion} */ ({
+      championId: data.summary.id,
+      games: stats?.play ?? 0,
+      tier: stats?.tier_data && stats.tier_data.rank > 0 ? stats.tier_data : null,
+      avgPlace: stats ? averagePlace(stats) : null,
+      firstRate: stats ? firstRate(stats) : null,
+      winRate: stats ? winRate(stats) : null,
+      pickRate: stats?.pick_rate ?? 0,
+      banRate: stats?.ban_rate ?? 0,
+      build: {
+        championId: data.summary.id,
+        games: stats?.play ?? 0,
+        summonerSpells: [],
+        starterItems: [],
+        coreItems: arenaOptions(data.core_items),
+        boots: arenaOptions(data.boots),
+        lastItems: arenaOptions(data.prism_items),
+        runePages: [],
+        positions: [],
+        skillOrders: best(data.skills).map((row) => ({
+          order: row.order,
+          games: row.play,
+          pickRate: row.pick_rate,
+          winRate: winRate(row),
+        })),
+        skillPriorities: best(data.skill_masteries).map((row) => ({
+          order: row.ids,
+          games: row.play,
+          pickRate: row.pick_rate,
+          winRate: winRate(row),
+        })),
+      },
+      augments: data.augment_group.flatMap((group) => {
+        const rarity = ARENA_RARITIES[/** @type {1 | 4 | 8} */ (group.rarity)]
+        return rarity
+          ? group.augments
+              .filter((a) => a.play > 0)
+              .sort((a, b) => b.pick_rate - a.pick_rate)
+              .map((a) => ({ id: a.id, rarity, pickRate: a.pick_rate, games: a.play }))
+          : []
+      }),
+      synergies: data.synergies
+        .filter((row) => row.play > 0)
+        .sort((a, b) => b.play - a.play)
+        .slice(0, 40)
+        .map((row) => ({
+          championId: row.champion_id,
+          games: row.play,
+          pickRate: row.pick_rate,
+          avgPlace: averagePlace(row),
+          firstRate: firstRate(row),
+        })),
+    })
+  })
+
+const arenaTierRow = z.object({
+  id: positiveInt,
+  average_stats: z
+    .object({ tier_data: z.object({ tier: num, rank: num }) })
+    .nullable()
+    .catch(null),
+})
+
+/** The Arena tier list, best first; champions without data are left out. */
+export const arenaTiersSchema = z.object({ data: rows(arenaTierRow) }).transform(
+  ({ data }) =>
+    /** @type {ChampionTier[]} */ (
+      data
+        .flatMap((row) =>
+          row.average_stats && row.average_stats.tier_data.rank > 0
+            ? [
+                {
+                  championId: row.id,
+                  tier: row.average_stats.tier_data.tier,
+                  rank: row.average_stats.tier_data.rank,
+                },
+              ]
+            : [],
+        )
+        .sort((a, b) => a.rank - b.rank)
+    ),
+)
+
+// ---------------------------------------------------------------------------------------------
 // OP.GG: Mayhem augments per champion and Mayhem champion tiers
 
 const augmentRow = z.object({ id: positiveInt, tier: z.number(), performance: num, popular: num })

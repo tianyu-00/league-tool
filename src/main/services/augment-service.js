@@ -9,7 +9,7 @@ import {
 } from '@shared/vision/geometry.js'
 import { fitsWidth, matchAugment } from '../vision/match.js'
 import { ocrLanguage } from '../vision/ocr.js'
-import { MAYHEM_QUEUE_IDS } from './champ-select-service.js'
+import { ARENA_QUEUE_IDS, MAYHEM_QUEUE_IDS } from './champ-select-service.js'
 
 /** @typedef {import('./client-state-service.js').ClientStateService} ClientStateService */
 /** @typedef {import('./game-data-service.js').GameDataService} GameDataService */
@@ -30,16 +30,17 @@ import { MAYHEM_QUEUE_IDS } from './champ-select-service.js'
  *
  * @typedef {Object} AugmentState
  * @property {'off' | 'waiting' | 'preparing' | 'watching' | 'unavailable'} status
- *   off: the setting is off. waiting: on, but not in an ARAM: Mayhem game. preparing: loading the
- *   text recogniser (the first time it downloads its language data). watching: in a Mayhem game.
- *   unavailable: on and in a Mayhem game, but it cannot work (see `reason`).
+ *   off: the setting is off. waiting: on, but not in an ARAM: Mayhem or Arena game. preparing:
+ *   loading the text recogniser (the first time it downloads its language data). watching: in one
+ *   of those games. unavailable: on and in one, but it cannot work (see `reason`).
+ * @property {'mayhem' | 'arena' | null} game  Which game is being watched (null while not).
  * @property {string | null} reason  A message for the player when `unavailable`.
  * @property {OfferedAugment[] | null} offer  The cards on screen now; null when no choice is showing.
  * @property {number} seq  Counts every new choice (and every reroll), so a consumer can tell a
  *   new offer from the same one.
  */
 
-// The mayhem game modes (queues) are those of champion select.
+// The games it watches are ARAM: Mayhem and Arena (both use the same augment choice).
 const IN_GAME_PHASES = new Set(['InProgress', 'Reconnect'])
 const MIN_AUGMENT_ID = 1000
 // The offers seen are of three or four cards. One or two found means the others are still moving
@@ -100,12 +101,13 @@ export function createAugmentService({
 }) {
   const emitter = new EventEmitter()
   /** @type {AugmentState} */
-  let state = { status: 'off', reason: null, offer: null, seq: 0 }
+  let state = { status: 'off', game: null, reason: null, offer: null, seq: 0 }
   /** @param {Partial<AugmentState>} patch */
   function set(patch) {
     const next = { ...state, ...patch }
     if (
       next.status === state.status &&
+      next.game === state.game &&
       next.reason === state.reason &&
       next.seq === state.seq &&
       next.offer === state.offer
@@ -139,19 +141,21 @@ export function createAugmentService({
   let lastFullCards = -1
   // Small pictures in a row that showed no card, and no full picture taken since.
   let quietProbes = 0
-  /** The game phase we last checked for Mayhem, and the answer. */
+  /** The game phase we last checked, and the answer. */
   let checkedGame = /** @type {boolean | null} */ (null)
   /** @type {{ id: number, name: string }[] | null} */
   let vocabulary = null
   /** @type {Record<number, 'silver' | 'gold' | 'prismatic'>} */
   let rarities = {}
 
-  async function isMayhemGame() {
+  /** @returns {Promise<'mayhem' | 'arena' | null>} Which of the games it watches this is. */
+  async function watchedGame() {
     try {
       const session = await lcu.get('/lol-gameflow/v1/session')
-      return MAYHEM_QUEUE_IDS.has(session?.gameData?.queue?.id)
+      const queue = session?.gameData?.queue?.id
+      return MAYHEM_QUEUE_IDS.has(queue) ? 'mayhem' : ARENA_QUEUE_IDS.has(queue) ? 'arena' : null
     } catch {
-      return false
+      return null
     }
   }
 
@@ -159,16 +163,21 @@ export function createAugmentService({
    * Loads what reading needs: the augment names in the client's language, their rarities and
    * the text recogniser for that language. Returns an explanation when it cannot.
    *
+   * @param {'mayhem' | 'arena'} game  Mayhem's augments are the client's ids from 1000; Arena's are
+   *   the ones that are not Mayhem's own (their internal names start with `ARAM_`).
    * @returns {Promise<string | null>}
    */
-  async function prepare() {
+  async function prepare(game) {
     try {
       const [augments, rarityMap, region] = await Promise.all([
         gameData.augments(),
         gameData.augmentRarities(),
         lcu.get('/riotclient/region-locale').catch(() => null),
       ])
-      const names = augments.filter((a) => a.id >= MIN_AUGMENT_ID && a.name)
+      const names = augments.filter(
+        (a) =>
+          a.name && (game === 'arena' ? !a.nameId.startsWith('ARAM_') : a.id >= MIN_AUGMENT_ID),
+      )
       if (names.length === 0) return "The League client's augment list is not available."
       const locale = typeof region?.locale === 'string' ? region.locale : ''
       const language = ocrLanguage(locale)
@@ -356,25 +365,25 @@ export function createAugmentService({
     if (!on) {
       checkedGame = null
       stopWatching()
-      return set({ status: 'off', reason: null, offer: null })
+      return set({ status: 'off', game: null, reason: null, offer: null })
     }
     if (!inGame) {
       checkedGame = null
       stopWatching()
-      return set({ status: 'waiting', reason: null, offer: null })
+      return set({ status: 'waiting', game: null, reason: null, offer: null })
     }
     if (timer || checkedGame !== null) return // already decided for this game
     checkedGame = false
     const mine = ++run
-    const mayhem = await isMayhemGame()
+    const game = await watchedGame()
     if (mine !== run) return
-    if (!mayhem) return set({ status: 'waiting', reason: null, offer: null })
+    if (!game) return set({ status: 'waiting', game: null, reason: null, offer: null })
     checkedGame = true
-    set({ status: 'preparing', reason: null, offer: null })
-    const problem = await prepare()
+    set({ status: 'preparing', game, reason: null, offer: null })
+    const problem = await prepare(game)
     if (mine !== run) return
-    if (problem) return set({ status: 'unavailable', reason: problem, offer: null })
-    set({ status: 'watching', reason: null })
+    if (problem) return set({ status: 'unavailable', game, reason: problem, offer: null })
+    set({ status: 'watching', game, reason: null })
     schedule()
   }
 

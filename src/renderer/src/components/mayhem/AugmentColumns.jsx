@@ -7,8 +7,8 @@ import { augmentTierClass, augmentTierLabel, groupAugments, percent } from '@/li
 const TOP = 8
 
 /**
- * A champion's augments in three columns by rarity, best first (OP.GG's tier, then its score).
- * Event augments, which have no rarity, are left out.
+ * A champion's augments in three columns by rarity, best first (OP.GG's tier, then its score; for
+ * Arena, which has no tiers, by pick rate). Event augments, which have no rarity, are left out.
  *
  * @param {{ augments: import('@/lib/mayhem.js').MayhemAugment[] }} props
  */
@@ -26,9 +26,11 @@ export default function AugmentColumns({ augments }) {
         </h2>
         <div className="flex items-center gap-3 text-xs text-fg-subtle">
           <span>
-            {augments.some((a) => a.label)
-              ? 'Tier: S+ is best, then S, A, B … Pick rate on the right.'
-              : 'Tier: OP is best, then 1 to 5. Pick rate on the right.'}
+            {augments.every((a) => a.tier === null)
+              ? 'Most picked first. Pick rate on the right.'
+              : augments.some((a) => a.label)
+                ? 'Tier: S+ is best, then S, A, B … Pick rate on the right.'
+                : 'Tier: OP is best, then 1 to 5. Pick rate on the right.'}
           </span>
           {canExpand && (
             <button
@@ -68,12 +70,14 @@ export default function AugmentColumns({ augments }) {
                       <span className="min-w-0 flex-1 truncate text-sm text-fg-soft" title={name}>
                         {name}
                       </span>
-                      <span
-                        className={`rounded px-1.5 py-0.5 text-[0.6875rem] font-semibold ${augmentTierClass(a.tier)}`}
-                        title={a.label ? undefined : `Score ${a.score.toFixed(1)}`}
-                      >
-                        {a.label ?? augmentTierLabel(a.tier)}
-                      </span>
+                      {a.tier !== null && (
+                        <span
+                          className={`rounded px-1.5 py-0.5 text-[0.6875rem] font-semibold ${augmentTierClass(a.tier)}`}
+                          title={a.label ? undefined : `Score ${a.score.toFixed(1)}`}
+                        >
+                          {a.label ?? augmentTierLabel(a.tier)}
+                        </span>
+                      )}
                       <span className="w-12 text-right text-xs text-fg-muted tabular-nums">
                         {percent(a.pickRate)}
                       </span>

@@ -135,7 +135,7 @@ export function createBuildImportService({
   async function apply(pair, announce = true) {
     const state = champSelect.get()
     const mode = buildModeFor(state.queueId)
-    if (!state.active || !mode) {
+    if (!state.active || !mode || !mode.spells) {
       return fail(
         'NOT_IN_CHAMP_SELECT',
         'Spells can only be set in a champion select (Summoner’s Rift, ARAM, URF or ARAM: Mayhem).',
@@ -241,7 +241,8 @@ export function createBuildImportService({
     // What each started import comes to, for the one line that says what was set up.
     /** @type {Promise<'spells' | 'runes' | 'items' | null>[]} */
     const started = []
-    if (mayhemAutoSpells && key !== handledSpells) {
+    // A mode without summoner spells (Arena) has none to set.
+    if (mayhemAutoSpells && target.mode.spells && key !== handledSpells) {
       handledSpells = key
       started.push(
         autoSpells(championId, target).catch((error) => {

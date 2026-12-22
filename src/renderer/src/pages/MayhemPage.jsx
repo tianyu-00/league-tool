@@ -2,12 +2,16 @@ import { useState } from 'react'
 import ChampionPicker from '@/components/ChampionPicker.jsx'
 import ExternalLink from '@/components/ExternalLink.jsx'
 import GameIcon from '@/components/GameIcon.jsx'
+import Panel from '@/components/Panel.jsx'
 import AugmentColumns from '@/components/mayhem/AugmentColumns.jsx'
 import BuildPanel from '@/components/mayhem/BuildPanel.jsx'
 import ComboList from '@/components/mayhem/ComboList.jsx'
 import RunePanel from '@/components/mayhem/RunePanel.jsx'
 import { INFO_MODES, ROLES, follow, modeOfChampSelect, roleOfPlayer } from '@/lib/champion-info.js'
+import { percent } from '@/lib/mayhem.js'
 import {
+  useArenaChampion,
+  useArenaTiers,
   useChampSelect,
   useChampionAliases,
   useChampionBuild,
@@ -21,7 +25,8 @@ import {
 /**
  * Champion info: pick a champion and a mode to see its build (summoner spells, items, skill order
  * and runes; for Summoner's Rift, a role), and for ARAM: Mayhem also its augments by rarity and its
- * curated combos. In a champion select the page follows the player's champion, the mode and (on
+ * curated combos; Arena has its own page of data (placements, augments by pick rate, build and the
+ * teammates that fit). In a champion select the page follows the player's champion, the mode and (on
  * the Rift) the role, including bench swaps; picking another by hand sticks until the champion
  * select changes it again.
  */
@@ -64,7 +69,7 @@ export default function MayhemPage() {
     setChampionFollow({ ...currentChampion, selected: id })
 
   const [modeFollow, setModeFollow] = useState(
-    /** @type {{ selected: 'mayhem' | 'aram' | 'rift' | 'urf', seen: 'mayhem' | 'aram' | 'rift' | 'urf' | null }} */ ({
+    /** @type {{ selected: 'mayhem' | 'arena' | 'aram' | 'rift' | 'urf', seen: 'mayhem' | 'arena' | 'aram' | 'rift' | 'urf' | null }} */ ({
       selected: 'mayhem',
       seen: null,
     }),
@@ -87,13 +92,17 @@ export default function MayhemPage() {
     setRoleFollow({ ...currentRole, selected: id })
 
   const mayhem = mode === 'mayhem'
+  const arena = mode === 'arena'
   const mayhemData = useMayhemChampion(mayhem ? selected : null, source)
+  const arenaData = useArenaChampion(arena ? selected : null)
+  const arenaTiers = useArenaTiers(arena)
+  const ownBuild = mayhem || arena
   const modeData = useChampionBuild(
-    mayhem ? null : selected,
-    mayhem ? null : mode,
+    ownBuild ? null : selected,
+    ownBuild ? null : /** @type {'aram' | 'rift' | 'urf'} */ (mode),
     mode === 'rift' ? currentRole.selected : null,
   )
-  const { loading, data, reload } = mayhem ? mayhemData : modeData
+  const { loading, data, reload } = mayhem ? mayhemData : arena ? arenaData : modeData
   // The role the data is for: the one asked, or the champion's most played one.
   const role = mode === 'rift' ? (data?.ok ? data.position : currentRole.selected) : null
 
@@ -105,13 +114,20 @@ export default function MayhemPage() {
   const everyChampion = Object.keys(champions)
     .map(Number)
     .filter((id) => id < 10_000)
-  const ids = !mayhem
-    ? everyChampion
-    : tiers === null
+  // Arena has no champion of the "classic" variants either; its tier list tells who is in it.
+  const ids = arena
+    ? arenaTiers === null
       ? []
-      : tiers.length > 0
-        ? tiers.map((t) => t.championId)
+      : arenaTiers.length > 0
+        ? arenaTiers.map((t) => t.championId)
         : everyChampion
+    : !mayhem
+      ? everyChampion
+      : tiers === null
+        ? []
+        : tiers.length > 0
+          ? tiers.map((t) => t.championId)
+          : everyChampion
   const options = ids
     .filter((id) => champions[id])
     .sort((a, b) => champions[a].localeCompare(champions[b]))
@@ -191,16 +207,25 @@ export default function MayhemPage() {
                 onChange={setSelected}
               />
             </div>
-            {mayhem && data?.ok && data.tier && (
+            {(mayhem || arena) && data?.ok && data.tier && (
               <p className="pb-2 text-sm text-fg-muted">
-                Mayhem tier{' '}
+                {arena ? 'Arena' : 'Mayhem'} tier{' '}
                 <span className="font-semibold text-fg">{data.tier.label ?? data.tier.tier}</span> ·
                 rank #{data.tier.rank}
               </p>
             )}
           </div>
 
-          {mayhem ? (
+          {arena ? (
+            <ArenaBody
+              selected={selected}
+              loading={loading}
+              data={data}
+              reload={reload}
+              names={champions}
+              onPick={setSelected}
+            />
+          ) : mayhem ? (
             <Body
               selected={selected}
               loading={loading}
@@ -280,6 +305,103 @@ function Body({ selected, loading, data, reload, inChampSelect, source }) {
           <ExternalLink href="https://op.gg/">OP.GG</ExternalLink>
         )}
         .
+      </p>
+    </div>
+  )
+}
+
+/**
+ * Arena: how the champion places, its augments by pick rate, the teammates that fit and its build
+ * (boots, core builds, prismatic items; no spells or runes). OP.GG data.
+ *
+ * @param {{
+ *   selected: number | null,
+ *   loading: boolean,
+ *   data: any,
+ *   reload: () => void,
+ *   names: Record<number, string>,
+ *   onPick: (id: number) => void,
+ * }} props
+ */
+function ArenaBody({ selected, loading, data, reload, names, onPick }) {
+  if (!selected) return <Empty>Pick a champion to see its Arena augments and build.</Empty>
+  if (loading) return <Skeleton />
+  if (!data?.ok) {
+    return (
+      <Empty>
+        <p className="mb-3">{data?.error?.message ?? 'Stats are not available right now.'}</p>
+        <TryAgain onClick={reload} />
+      </Empty>
+    )
+  }
+  const augments = /** @type {any[]} */ (data.augments).map((a) => ({
+    ...a,
+    tier: null,
+    score: 0,
+  }))
+  const stats = [
+    ['Avg. place', data.avgPlace ? data.avgPlace.toFixed(2) : '–'],
+    ['1st place', percent(data.firstRate)],
+    ['Win rate', percent(data.winRate)],
+    ['Pick rate', percent(data.pickRate)],
+    ['Ban rate', percent(data.banRate)],
+  ]
+  return (
+    <div className="space-y-8">
+      <dl className="flex flex-wrap gap-x-8 gap-y-3 rounded-lg border border-line bg-surface px-5 py-4">
+        {stats.map(([label, value]) => (
+          <div key={label}>
+            <dt className="text-xs text-fg-subtle">{label}</dt>
+            <dd className="text-lg font-semibold tabular-nums">{value}</dd>
+          </div>
+        ))}
+        <div>
+          <dt className="text-xs text-fg-subtle">Games</dt>
+          <dd className="text-lg font-semibold tabular-nums">{data.games.toLocaleString()}</dd>
+        </div>
+      </dl>
+      {augments.length > 0 && <AugmentColumns augments={augments} />}
+      {data.synergies.length > 0 && (
+        <Panel title="Plays well with" note="Teammates by games together">
+          <ul className="grid gap-x-6 gap-y-2 @2xl:grid-cols-2 @5xl:grid-cols-3">
+            {data.synergies.slice(0, 9).map((/** @type {any} */ s) => (
+              <li key={s.championId} className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => onPick(s.championId)}
+                  title={`Show ${names[s.championId] ?? 'this champion'}`}
+                  className="shrink-0 rounded-md focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+                >
+                  <GameIcon
+                    kind="champion"
+                    id={s.championId}
+                    title={names[s.championId]}
+                    className="size-8"
+                    rounded="rounded-md"
+                  />
+                </button>
+                <span className="min-w-0 flex-1 truncate text-sm text-fg-soft">
+                  {names[s.championId] ?? `Champion ${s.championId}`}
+                </span>
+                <span className="text-xs text-fg-muted tabular-nums">
+                  {s.avgPlace ? `${s.avgPlace.toFixed(2)} avg place` : ''} · {percent(s.firstRate)}{' '}
+                  1st
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      )}
+      <BuildPanel
+        championId={data.championId}
+        build={data.build}
+        canApplySpells={false}
+        importRequest={{ mode: 'arena', position: null }}
+        lastItemsTitle="Prismatic items"
+        note={`Arena (${data.games.toLocaleString()} games): placements are 1 (best) to 8`}
+      />
+      <p className="text-xs text-fg-subtle">
+        Data from <ExternalLink href="https://op.gg/">OP.GG</ExternalLink>.
       </p>
     </div>
   )

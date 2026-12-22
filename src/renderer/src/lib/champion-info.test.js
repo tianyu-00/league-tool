@@ -7,7 +7,8 @@ describe('the champion select’s mode and role', () => {
     expect(modeOfChampSelect({ active: true, queueId: 450 })).toBe('aram')
     expect(modeOfChampSelect({ active: true, queueId: 420 })).toBe('rift')
     expect(modeOfChampSelect({ active: true, queueId: 900 })).toBe('urf')
-    expect(modeOfChampSelect({ active: true, queueId: 1700 })).toBeNull() // Arena
+    expect(modeOfChampSelect({ active: true, queueId: 1700 })).toBe('arena')
+    expect(modeOfChampSelect({ active: true, queueId: 1090 })).toBeNull() // TFT
     expect(modeOfChampSelect({ active: false, queueId: 420 })).toBeNull()
   })
 

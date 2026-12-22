@@ -6,6 +6,21 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.38.0] - 2026-12-22
+
+### Added
+
+- Settings > "Add arammayhem.com combos" (off by default): with OP.GG as the ARAM: Mayhem data, also
+  show arammayhem.com's combos and their comments on Champion info and in the overlay. The data
+  source stays OP.GG for everything else.
+- The augment overlay shows the site's comment on each combo under its augments (arammayhem.com
+  source; two lines at most), not just the names.
+
+### Fixed
+
+- Champion info shows your champion when you open it after a champion select or game, even if you
+  never opened the page before that pick (it now starts following when the champion select starts).
+
 ## [0.37.0] - 2026-12-22
 
 ### Added

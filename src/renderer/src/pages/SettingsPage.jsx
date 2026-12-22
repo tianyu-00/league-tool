@@ -47,6 +47,7 @@ export default function SettingsPage({ settings, onSave, savedAt }) {
   const [recognise, setRecognise] = useState(settings.augmentRecognition)
   const [flashKey, setFlashKey] = useState(settings.flashKey)
   const [source, setSource] = useState(settings.championInfoSource)
+  const [opggCombos, setOpggCombos] = useState(settings.opggCombos)
   const version = useAppVersion()
   const { status: sgp, check } = useSgpStatus()
   const [saving, setSaving] = useState(false)
@@ -84,7 +85,8 @@ export default function SettingsPage({ settings, onSave, savedAt }) {
     autoRunes !== settings.autoRunes ||
     recognise !== settings.augmentRecognition ||
     flashKey !== settings.flashKey ||
-    source !== settings.championInfoSource
+    source !== settings.championInfoSource ||
+    opggCombos !== settings.opggCombos
 
   async function save() {
     setSaving(true)
@@ -114,6 +116,7 @@ export default function SettingsPage({ settings, onSave, savedAt }) {
       augmentRecognition: recognise,
       flashKey,
       championInfoSource: source,
+      opggCombos,
     })
     setSaving(false)
     if (next.ok) setInstallDir((value) => value.trim())
@@ -147,6 +150,7 @@ export default function SettingsPage({ settings, onSave, savedAt }) {
     recognise,
     flashKey,
     source,
+    opggCombos,
   ])
   useEffect(() => {
     if (!dirty) return
@@ -470,6 +474,25 @@ export default function SettingsPage({ settings, onSave, savedAt }) {
               <option value="opgg">OP.GG</option>
               <option value="arammayhem">arammayhem.com</option>
             </select>
+          </SettingRow>
+
+          <SettingRow
+            sub
+            disabled={source !== 'opgg'}
+            id="opgg-combos"
+            title="Add arammayhem.com combos"
+            description="With OP.GG data (always on with arammayhem.com, which has them), also show arammayhem.com’s augment combos and their comments on Champion info and in the overlay. OP.GG has no combos of its own."
+          >
+            <label className="flex items-center gap-3 text-sm text-fg-muted sm:justify-end">
+              <input
+                id="opgg-combos"
+                type="checkbox"
+                role="switch"
+                checked={source !== 'opgg' || opggCombos}
+                onChange={(e) => setOpggCombos(e.target.checked)}
+              />
+              {source !== 'opgg' || opggCombos ? 'On' : 'Off'}
+            </label>
           </SettingRow>
 
           <SettingRow

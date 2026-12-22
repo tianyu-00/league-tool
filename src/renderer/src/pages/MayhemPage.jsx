@@ -93,7 +93,11 @@ export default function MayhemPage() {
 
   const mayhem = mode === 'mayhem'
   const arena = mode === 'arena'
-  const mayhemData = useMayhemChampion(mayhem ? selected : null, source)
+  const mayhemData = useMayhemChampion(
+    mayhem ? selected : null,
+    source,
+    settings?.opggCombos ?? false,
+  )
   const arenaData = useArenaChampion(arena ? selected : null)
   const arenaTiers = useArenaTiers(arena)
   const ownBuild = mayhem || arena
@@ -302,7 +306,16 @@ function Body({ selected, loading, data, reload, inChampSelect, source }) {
         {source === 'arammayhem' ? (
           <ExternalLink href="https://arammayhem.com/">arammayhem.com</ExternalLink>
         ) : (
-          <ExternalLink href="https://op.gg/">OP.GG</ExternalLink>
+          <>
+            <ExternalLink href="https://op.gg/">OP.GG</ExternalLink>
+            {data.combos && (
+              <>
+                {' '}
+                and <ExternalLink href="https://arammayhem.com/">arammayhem.com</ExternalLink>{' '}
+                (combos)
+              </>
+            )}
+          </>
         )}
         .
       </p>

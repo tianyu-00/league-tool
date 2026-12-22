@@ -134,8 +134,22 @@ body,
 .chip.bad {
   background: #ff6b6b;
 }
+.combo-text {
+  min-width: 0;
+}
 .combo-parts {
   color: #9eb0b8;
+}
+/* The site's comment on the combo: smaller, two lines at most. */
+.combo-note {
+  display: -webkit-box;
+  margin-top: 2px;
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 1.3;
+  color: #c9d3d8;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
 }
 .combo-parts .on {
   color: var(--gold);

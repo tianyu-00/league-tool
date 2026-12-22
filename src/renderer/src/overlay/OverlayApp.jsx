@@ -145,13 +145,16 @@ function ComboPanel({ state }) {
           <span className={`chip ${chipClass(combo.tag)}`}>
             {combo.tag ? comboTag(combo.tag).label : 'Combo'}
           </span>
-          <span className="combo-parts">
-            {combo.parts.map((part, n) => (
-              <Fragment key={part.id}>
-                {n > 0 && <span className="plus">+</span>}
-                <span className={part.offered ? 'on' : ''}>{part.name}</span>
-              </Fragment>
-            ))}
+          <span className="combo-text">
+            <span className="combo-parts">
+              {combo.parts.map((part, n) => (
+                <Fragment key={part.id}>
+                  {n > 0 && <span className="plus">+</span>}
+                  <span className={part.offered ? 'on' : ''}>{part.name}</span>
+                </Fragment>
+              ))}
+            </span>
+            {combo.note && <span className="combo-note">{combo.note}</span>}
           </span>
         </div>
       ))}

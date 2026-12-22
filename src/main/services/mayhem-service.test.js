@@ -67,9 +67,9 @@ const TIERS = [
   { championId: 25, tier: 1, rank: 6 },
 ]
 
-function setup({ stats = {}, gameData = {}, source = 'opgg' } = {}) {
+function setup({ stats = {}, gameData = {}, source = 'opgg', opggCombos = false } = {}) {
   const deps = {
-    settings: { get: () => ({ championInfoSource: source }) },
+    settings: { get: () => ({ championInfoSource: source, opggCombos }) },
     stats: {
       opgg: {
         getBuild: vi.fn(async () => BUILD),
@@ -152,6 +152,28 @@ describe('Mayhem service', () => {
     ])
     expect(result.overall).toEqual([{ id: 1105, pickRate: 0.25, tier: 1, label: 'S-' }])
     for (const call of Object.values(stats.opgg)) expect(call).not.toHaveBeenCalled()
+  })
+
+  it('adds arammayhem.com’s combos, with their notes, to OP.GG’s data only when the player turned that on', async () => {
+    const raw = [{ ...RAW_COMBOS[0], slug: 'morgana-ocean-soul-1' }]
+    const on = setup({
+      opggCombos: true,
+      stats: { arammayhem: { getCombos: vi.fn(async () => raw) } },
+    })
+    const result = await on.service.getMayhemChampion(25)
+    expect(result).toMatchObject({ source: 'opgg', unavailable: [] })
+    expect(result.combos[0]).toMatchObject({ note: 'CC a group first.', rating: 'A' })
+    // OP.GG's own augments and build are untouched.
+    expect(result.augments[0]).toMatchObject({ id: 1105, tier: 0 })
+
+    // A failing combo source does not hide OP.GG's data.
+    const broken = setup({
+      opggCombos: true,
+      stats: { arammayhem: { getCombos: vi.fn(async () => Promise.reject(new Error('down'))) } },
+    })
+    const partial = await broken.service.getMayhemChampion(25)
+    expect(partial).toMatchObject({ ok: true, combos: null, unavailable: ['combos'] })
+    expect(partial.augments).not.toBeNull()
   })
 
   it('shows a combo’s note from the champion page', async () => {

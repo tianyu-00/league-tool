@@ -25,6 +25,7 @@ import { bestTag, sortCombos } from '@shared/combos.js'
  *
  * @typedef {Object} OverlayCombo
  * @property {string | null} tag  The combo's best tag (`god`, `strong`, `trap` …).
+ * @property {string | null} note  The site's comment on the combo, when it has one.
  * @property {{ id: number, name: string, offered: boolean }[]} parts  Its augments; the ones on
  *   offer now are marked.
  *
@@ -55,7 +56,7 @@ const WARNING_TAGS = new Set(['trap', 'bug'])
  *   game?: 'mayhem' | 'arena',
  *   stats: { id: number, tier: number | null, score: number | null, pickRate: number, label?: string }[] | null,
  *   overall?: { id: number, pickRate: number, tier?: number, label?: string }[] | null,
- *   combos: { augmentIds: number[], tags: string[], source?: string }[] | null,
+ *   combos: { augmentIds: number[], tags: string[], source?: string, note?: string | null }[] | null,
  *   names: Record<number, string>,
  * }} input
  * @returns {OverlayState}
@@ -107,6 +108,7 @@ export function buildOverlay({ offer, championName, source, game, stats, overall
     }),
     combos: shown.map((combo) => ({
       tag: bestTag(combo.tags),
+      note: combo.note?.trim() || null,
       parts: combo.augmentIds.map((id) => ({
         id,
         name: names[id] ?? String(id),

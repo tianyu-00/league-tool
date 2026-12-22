@@ -79,6 +79,7 @@ describe('settings store', () => {
       postGameAutoOpen: true,
       checkUpdatesOnStart: true,
       championInfoSource: 'opgg',
+      opggCombos: false,
       debugMode: false,
       togetherThreshold: 3,
       autoAcceptMatch: false,

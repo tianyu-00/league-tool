@@ -50,11 +50,13 @@ describe('buildOverlay', () => {
       combos: [
         { augmentIds: [1, 5], tags: ['trap'] },
         { augmentIds: [3, 4], tags: ['god'] }, // nothing on offer: not shown
-        { augmentIds: [1, 2], tags: ['entertainment'] },
+        { augmentIds: [1, 2], tags: ['entertainment'], note: '  Fun, not strong.  ' },
         { augmentIds: [6, 4, 3], tags: ['god'] },
       ],
     })
     if (!state.visible) throw new Error('expected a visible overlay')
+    // The site's comment comes along (trimmed); a combo without one has none.
+    expect(state.combos.map((c) => c.note)).toEqual([null, 'Fun, not strong.', null])
     expect(
       state.combos.map((c) => [c.tag, c.parts.map((p) => `${p.name}${p.offered ? '*' : ''}`)]),
     ).toEqual([

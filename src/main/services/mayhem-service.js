@@ -80,7 +80,7 @@ function toErrorResult(error) {
  * @param {{
  *   stats: Pick<StatsClient, 'opgg' | 'arammayhem'>,
  *   gameData: Pick<GameDataService, 'augments' | 'champions' | 'augmentRarities' | 'spellsForMode'>,
- *   settings?: { get: () => { championInfoSource?: 'opgg' | 'arammayhem' } },
+ *   settings?: { get: () => { championInfoSource?: 'opgg' | 'arammayhem', opggCombos?: boolean } },
  * }} deps
  */
 export function createMayhemService({ stats, gameData, settings }) {
@@ -283,6 +283,37 @@ export function createMayhemService({ stats, gameData, settings }) {
     }
   }
 
+  /**
+   * arammayhem.com's combos for a champion with the site's comments, for the player who turned on
+   * "combos with OP.GG". The comments are extra: the combos show without them when the champion's
+   * page cannot be read.
+   *
+   * @param {number} id
+   * @returns {Promise<MayhemCombo[]>}
+   */
+  async function combosWithNotes(id) {
+    const [combos, notes] = await Promise.all([
+      combosFor(id),
+      (async () => {
+        const champions = await gameData.champions()
+        const alias = champions.find((c) => c.id === id)?.alias
+        const slug = alias ? (await stats.arammayhem.getChampionIndex()).get(alias) : undefined
+        if (!slug) return new Map()
+        const page = await stats.arammayhem.getChampionPage(slug)
+        return new Map(page.combos.map((c) => [c.slug, c]))
+      })().catch(() => new Map()),
+    ])
+    return combos.map((c) =>
+      c.source === 'community'
+        ? c
+        : {
+            ...c,
+            note: notes.get(c.slug)?.note ?? null,
+            rating: notes.get(c.slug)?.rating ?? null,
+          },
+    )
+  }
+
   /** Turns a synchronous throw (bad input) into a rejection, so allSettled sees it. */
   const attempt = (/** @type {() => Promise<any>} */ run) => Promise.resolve().then(run)
 
@@ -304,12 +335,15 @@ export function createMayhemService({ stats, gameData, settings }) {
           return toErrorResult(error)
         }
       }
-      const [build, augments, tiers, rarities, spellIds] = await Promise.allSettled([
+      const withCombos = settings?.get().opggCombos === true
+      const [build, augments, tiers, rarities, spellIds, combos] = await Promise.allSettled([
         attempt(() => stats.opgg.getBuild(id)),
         attempt(() => stats.opgg.getAugments(id)),
         attempt(() => stats.opgg.getChampionTiers()),
         gameData.augmentRarities(),
         gameData.spellsForMode(MAYHEM_GAME_MODE),
+        // Only when the player asked for arammayhem.com's combos next to OP.GG's data.
+        withCombos ? attempt(() => combosWithNotes(id)) : Promise.resolve(null),
       ])
 
       /** @type {MayhemPart[]} */
@@ -352,8 +386,10 @@ export function createMayhemService({ stats, gameData, settings }) {
           augments.status === 'fulfilled'
             ? augments.value.map((a) => ({ ...a, rarity: rarityOf[a.id] ?? null }))
             : null,
-        combos: null,
-        unavailable,
+        // The combos are extra: OP.GG's own data still shows when they cannot be loaded.
+        combos: combos.status === 'fulfilled' ? combos.value : null,
+        unavailable:
+          withCombos && combos.status === 'rejected' ? [...unavailable, 'combos'] : unavailable,
       }
     },
 

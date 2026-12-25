@@ -151,10 +151,12 @@ describe('the overlay service', () => {
     t.mayhem.getArenaChampion = vi.fn(async () => ({
       ok: true,
       augments: [{ id: 1, pickRate: 0.11, rarity: 'silver', games: 5 }],
+      build: { lastItems: [{ ids: [447121], pickRate: 0.3, winRate: 0.5, avgPlace: 3.4 }] },
     }))
     t.mayhem.getMayhemChampion.mockClear() // the warm-up before the game was known
     t.setGame('arena')
-    t.offer([card(1), card(2)])
+    // the third card is a prismatic item: the client has a copy of it per name (6656 and 447121)
+    t.offer([card(1), card(2), { ...card(447121), name: '暮色之锋', itemIds: [447121] }])
     await t.shown()
     expect(t.mayhem.getArenaChampion).toHaveBeenCalledWith(26)
     expect(t.mayhem.getMayhemChampion).not.toHaveBeenCalled()
@@ -163,6 +165,8 @@ describe('the overlay service', () => {
     expect(state.cards[0]).toMatchObject({ pickRate: 0.11, tier: null, score: null })
     // Not among the champion's most picked: no stats, not a made-up number.
     expect(state.cards[1]).toMatchObject({ pickRate: null })
+    // a prismatic item: its pick rate among the champion's prismatic items
+    expect(state.cards[2]).toMatchObject({ pickRate: 0.3, item: true, winRate: 0.5, avgPlace: 3.4 })
   })
 
   it('loads the champion’s data as soon as the champion is known, before any offer', async () => {

@@ -26,7 +26,9 @@ import { ARENA_QUEUE_IDS, MAYHEM_QUEUE_IDS } from './champ-select-service.js'
  *   augmentId: number | null,
  *   name: string | null,
  *   rarity: 'silver' | 'gold' | 'prismatic' | null,
+ *   itemIds?: number[],
  * }} OfferedAugment
+ *   `itemIds` is set for an Arena prismatic item (`augmentId` is then the first of them).
  *
  * @typedef {Object} AugmentState
  * @property {'off' | 'waiting' | 'preparing' | 'watching' | 'unavailable'} status
@@ -43,6 +45,9 @@ import { ARENA_QUEUE_IDS, MAYHEM_QUEUE_IDS } from './champ-select-service.js'
 // The games it watches are ARAM: Mayhem and Arena (both use the same augment choice).
 const IN_GAME_PHASES = new Set(['InProgress', 'Reconnect'])
 const MIN_AUGMENT_ID = 1000
+// Arena also offers prismatic items on the same kind of card. The client lists them as copies of
+// the ordinary items with ids from 440000 (a name can have several: one per copy).
+const PRISMATIC_ITEM_IDS = [440000, 450000]
 // The offers seen are of three or four cards. One or two found means the others are still moving
 // into place (the cards flip when rerolled), so that picture says nothing either way.
 const MIN_CARDS = 3
@@ -73,7 +78,7 @@ const sameOffer = (a, b) =>
  * @param {{
  *   lcu: Pick<LcuClient, 'get'>,
  *   clientState: Pick<ClientStateService, 'get' | 'onChange'>,
- *   gameData: Pick<GameDataService, 'augments' | 'augmentRarities'>,
+ *   gameData: Pick<GameDataService, 'augments' | 'augmentRarities' | 'names'>,
  *   settings: Pick<SettingsService, 'get' | 'onChange'>,
  *   capture: (options?: { probe?: boolean }) => Promise<Frame | null>,
  *   reader: Pick<NameReader, 'prepare' | 'read' | 'close'>,
@@ -143,7 +148,7 @@ export function createAugmentService({
   let quietProbes = 0
   /** The game phase we last checked, and the answer. */
   let checkedGame = /** @type {boolean | null} */ (null)
-  /** @type {{ id: number, name: string }[] | null} */
+  /** @type {{ id: number, name: string, itemIds?: number[] }[] | null} */
   let vocabulary = null
   /** @type {Record<number, 'silver' | 'gold' | 'prismatic'>} */
   let rarities = {}
@@ -179,21 +184,30 @@ export function createAugmentService({
    * Loads what reading needs: the augment names in the client's language, their rarities and
    * the text recogniser for that language. Returns an explanation when it cannot.
    *
-   * @param {'mayhem' | 'arena'} game  Mayhem's augments are the client's ids from 1000; Arena's are
-   *   the ones that are not Mayhem's own (their internal names start with `ARAM_`).
+   * @param {'mayhem' | 'arena'} game  Mayhem's augments are the client's ids from 1000; Arena
+   *   offers its own and many of Mayhem's (seen in real games), so it reads against every name.
    * @returns {Promise<string | null>}
    */
   async function prepare(game) {
     try {
-      const [augments, rarityMap, region] = await Promise.all([
+      const [augments, rarityMap, itemNames, region] = await Promise.all([
         gameData.augments(),
         gameData.augmentRarities(),
+        game === 'arena' ? gameData.names('item') : Promise.resolve({}),
         lcu.get('/riotclient/region-locale').catch(() => null),
       ])
-      const names = augments.filter(
-        (a) =>
-          a.name && (game === 'arena' ? !a.nameId.startsWith('ARAM_') : a.id >= MIN_AUGMENT_ID),
+      const names = /** @type {{ id: number, name: string, itemIds?: number[] }[]} */ (
+        augments.filter((a) => a.name && (game === 'arena' || a.id >= MIN_AUGMENT_ID))
       )
+      const items = new Map()
+      for (const [key, name] of Object.entries(itemNames)) {
+        const id = Number(key)
+        if (!name || id < PRISMATIC_ITEM_IDS[0] || id >= PRISMATIC_ITEM_IDS[1]) continue
+        const entry = items.get(name) ?? { id, name, itemIds: [] }
+        entry.itemIds.push(id)
+        items.set(name, entry)
+      }
+      names.push(...items.values())
       if (names.length === 0) return "The League client's augment list is not available."
       const locale = typeof region?.locale === 'string' ? region.locale : ''
       const language = ocrLanguage(locale)
@@ -240,9 +254,10 @@ export function createAugmentService({
       // up characters), whatever the match says.
       const hit =
         found && fitsWidth(found.name, measureName(frame.bitmap, regions[i])) ? found : null
-      return hit
-        ? { augmentId: hit.id, name: hit.name, rarity: rarities[hit.id] ?? null }
-        : { augmentId: null, name: null, rarity: null }
+      if (!hit) return { augmentId: null, name: null, rarity: null }
+      if (hit.itemIds)
+        return { augmentId: hit.id, name: hit.name, rarity: null, itemIds: hit.itemIds }
+      return { augmentId: hit.id, name: hit.name, rarity: rarities[hit.id] ?? null }
     })
     // What the recogniser saw on the cards, to explain a card it could not tell (only the names of
     // the game's own augment cards, nothing else on the screen).

@@ -114,7 +114,11 @@ function CardBox({ card, championName, source, game, left }) {
               // arammayhem.com's page ranks only the top six augments of each rarity, OP.GG's
               // Arena page the top fifteen.
               game === 'arena' ? (
-                'Not in the top 15 for this champion'
+                card.item ? (
+                  'Not among this champion’s usual items'
+                ) : (
+                  'Not in the top 15 for this champion'
+                )
               ) : source === 'arammayhem' ? (
                 'Not in the site’s top 6 for this champion'
               ) : (
@@ -123,6 +127,16 @@ function CardBox({ card, championName, source, game, left }) {
             ) : (
               <>
                 Pick rate <b>{percent(card.pickRate)}</b>
+                {card.winRate != null && (
+                  <>
+                    {' · '}Win rate <b>{percent(card.winRate)}</b>
+                  </>
+                )}
+                {card.avgPlace != null && (
+                  <>
+                    {' · '}Place <b>{card.avgPlace.toFixed(2)}</b>
+                  </>
+                )}
                 {card.score !== null && (
                   <>
                     {' · '}Performance <b>{card.score}</b>

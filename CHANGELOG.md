@@ -6,6 +6,18 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.39.0] - 2026-12-25
+
+### Added
+
+- Arena overlay: the prismatic item choices are read too, each with its pick rate among the
+  champion's prismatic items, plus their win rate and average place (OP.GG).
+
+### Fixed
+
+- Arena: augments that Mayhem shares (e.g. 负重爆气, 残忍) were left out of the names the overlay
+  reads against, so those cards never matched. Arena now reads against every augment name.
+
 ## [0.38.1] - 2026-12-25
 
 ### Fixed

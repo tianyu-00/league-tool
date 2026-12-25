@@ -53,6 +53,8 @@ function setup({
     gameData: {
       augments: async () => AUGMENTS,
       augmentRarities: async () => ({ 1001: 'gold', 1002: 'silver', 1003: 'prismatic' }),
+      // 446656 and 6656 are the same item; only the prismatic copy (from 440000) is offered
+      names: async () => ({ 6656: '永霜', 446656: '永霜', 443083: '狂徒铠甲' }),
     },
     settings: {
       get: () => ({ augmentRecognition: enabled }),
@@ -117,11 +119,16 @@ describe('when it watches', () => {
     ])
   })
 
-  it('watches an Arena game too, reading the augments that are not Mayhem’s own', async () => {
+  it('watches an Arena game too, reading every augment name (Arena offers some of Mayhem’s)', async () => {
     const t = setup({ queueId: 1700 })
     await t.status('watching')
     expect(t.service.get().game).toBe('arena')
-    expect(t.reader.prepare).toHaveBeenCalledWith('chi_sim', ['竞技场的旧强化', '竞技场新强化'])
+    const [, withItems] = t.reader.prepare.mock.calls[0]
+    expect(withItems).toEqual(expect.arrayContaining(['永霜', '狂徒铠甲']))
+    expect(withItems.filter((n) => n === '永霜')).toHaveLength(1)
+    const [, names] = t.reader.prepare.mock.calls[0]
+    expect(names).toEqual(expect.arrayContaining(['竞技场的旧强化', '竞技场新强化']))
+    expect(names.length).toBe(AUGMENTS.filter((x) => x.name).length + 2)
     // Arena 3x6, as the live client reports it
     const sixTeams = setup({ queueId: 1750 })
     await sixTeams.status('watching')

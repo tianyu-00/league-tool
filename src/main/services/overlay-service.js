@@ -21,6 +21,9 @@ import { bestTag, sortCombos } from '@shared/combos.js'
  * @property {boolean} [overall]  The pick rate is the augment's over all champions (the source
  *   has none for this champion).
  * @property {number | null} score  OP.GG's performance score, 0–100; null when the source has none.
+ * @property {boolean} [item]  An Arena prismatic item (its pick rate is among the champion's items).
+ * @property {number | null} [winRate]  Items only: 0–1.
+ * @property {number | null} [avgPlace]  Items only: the average placement (1–8).
  * @property {boolean} inCombo  Belongs to one of the champion's combos (the box glows).
  *
  * @typedef {Object} OverlayCombo
@@ -181,25 +184,51 @@ export function createOverlayService({
           gameData.names('champion'),
         ])
         if (mine !== version) return
-        return set(
-          buildOverlay({
-            offer,
-            championName: championNames[id] ?? '',
-            source: 'opgg',
-            game: 'arena',
-            // OP.GG gives Arena augments a pick rate only: no tier, no score.
-            stats: data.ok
-              ? data.augments.map((a) => ({
+        // Prismatic items come with their pick rate among the champion's prismatic items.
+        const itemOptions = new Map(data.ok ? data.build.lastItems.map((o) => [o.ids[0], o]) : [])
+        const itemRates = new Map([...itemOptions].map(([itemId, o]) => [itemId, o.pickRate]))
+        const cards = offer.map((card) => {
+          if (!card.itemIds) return card
+          const own = card.itemIds.find((itemId) => itemRates.has(itemId))
+          return { ...card, augmentId: own ?? card.augmentId }
+        })
+        const state = buildOverlay({
+          offer: cards,
+          championName: championNames[id] ?? '',
+          source: 'opgg',
+          game: 'arena',
+          // OP.GG gives Arena augments a pick rate only: no tier, no score.
+          stats: data.ok
+            ? [
+                ...data.augments.map((a) => ({
                   id: a.id,
                   tier: null,
                   score: null,
                   pickRate: a.pickRate,
-                }))
-              : null,
-            combos: null,
-            names: augmentNames,
-          }),
-        )
+                })),
+                ...[...itemRates].map(([itemId, pickRate]) => ({
+                  id: itemId,
+                  tier: null,
+                  score: null,
+                  pickRate,
+                })),
+              ]
+            : null,
+          combos: null,
+          names: augmentNames,
+        })
+        if (state.visible)
+          state.cards = state.cards.map((c, i) => {
+            if (!offer[i].itemIds) return c
+            const option = itemOptions.get(c.augmentId ?? 0)
+            return {
+              ...c,
+              item: true,
+              winRate: option?.winRate ?? null,
+              avgPlace: option?.avgPlace ?? null,
+            }
+          })
+        return set(state)
       }
       const [data, augmentNames, championNames] = await Promise.all([
         mayhem.getMayhemChampion(id),

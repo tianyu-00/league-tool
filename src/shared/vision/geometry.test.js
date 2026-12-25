@@ -119,3 +119,23 @@ describe('textWidth', () => {
     expect(textWidth(screen, region)).toBeCloseTo(106, -1)
   })
 })
+
+describe('the Arena layout', () => {
+  // Measured on a real Arena 3x6 screen (2560x1440): the cards' centres are 806, 1279 and 1751 and
+  // the name is on rows 563-588, with the card's tag box right below it from row 603. The Mayhem
+  // strip (565-620) takes in that tag and reads garbage there.
+  it('has cards 473 px apart, and a name strip that holds the name and not the tag below it', () => {
+    const centres = cardCentres(2560, 1440, 3, 'arena')
+    expect(centres[1]).toBe(1280)
+    expect(Math.abs(centres[0] - 806)).toBeLessThanOrEqual(3)
+    expect(Math.abs(centres[2] - 1751)).toBeLessThanOrEqual(3)
+    const strip = titleRegion(2560, 1440, centres[1], 'arena')
+    expect(strip.top).toBeLessThanOrEqual(563)
+    expect(strip.top + strip.height).toBeGreaterThanOrEqual(589)
+    expect(strip.top + strip.height).toBeLessThan(603)
+    // A name of twelve characters (334 px wide) fits across.
+    expect(strip.width).toBeGreaterThanOrEqual(340)
+    // The default is still Mayhem's layout.
+    expect(cardCentres(2560, 1440, 3)).toEqual([790, 1280, 1770])
+  })
+})

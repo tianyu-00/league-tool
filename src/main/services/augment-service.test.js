@@ -122,6 +122,10 @@ describe('when it watches', () => {
     await t.status('watching')
     expect(t.service.get().game).toBe('arena')
     expect(t.reader.prepare).toHaveBeenCalledWith('chi_sim', ['竞技场的旧强化', '竞技场新强化'])
+    // Arena 3x6, as the live client reports it
+    const sixTeams = setup({ queueId: 1750 })
+    await sixTeams.status('watching')
+    expect(sixTeams.service.get().game).toBe('arena')
     const mayhem = setup()
     await mayhem.status('watching')
     expect(mayhem.service.get().game).toBe('mayhem')

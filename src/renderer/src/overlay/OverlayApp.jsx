@@ -65,7 +65,12 @@ export default function OverlayApp() {
   // Everything is laid out for 1440 px of height, then scaled to the window.
   const scale = height / DESIGN_HEIGHT
   const stageWidth = width / scale
-  const centres = cardCentres(stageWidth, DESIGN_HEIGHT, state.cards.length)
+  const centres = cardCentres(
+    stageWidth,
+    DESIGN_HEIGHT,
+    state.cards.length,
+    state.game === 'arena' ? 'arena' : 'mayhem',
+  )
 
   return (
     <div

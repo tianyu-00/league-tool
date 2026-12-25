@@ -13,14 +13,21 @@
  */
 
 const BASE_HEIGHT = 1440
-/** Distance between the centres of two neighbouring cards. */
-const CARD_PITCH = 490
 const MAX_CARDS = 5
-// The name sits on one line near the top of a card.
-// The strip the text reader sees. Tight around the name, so the icon, the tags and the
-// description are out of it; the reader is sensitive to this framing (a strip of 380 x 50 from
-// 568 misread 邦！, this one reads every sample card).
-const TITLE = { top: 565, height: 55, width: 340 }
+/**
+ * The two games draw the same kind of card a little differently (measured on 2560x1440, zh_CN):
+ * - `pitch`: the distance between the centres of two neighbouring cards.
+ * - `title`: the strip the text reader sees. Tight around the name, so the icon, the tags and the
+ *   description are out of it; the reader is sensitive to this framing (a strip of 380 x 50 from
+ *   568 misread 邦！ in Mayhem). Arena's name sits higher (rows 563-588) with its tag box right
+ *   below (603-621), so its strip is shorter; the Mayhem strip reads garbage there.
+ *
+ * @typedef {'mayhem' | 'arena'} Layout
+ */
+const LAYOUTS = {
+  mayhem: { pitch: 490, title: { top: 565, height: 55, width: 340 } },
+  arena: { pitch: 472.5, title: { top: 556, height: 40, width: 380 } },
+}
 // Rows used to tell a card from the game behind it.
 const FRAME_ROWS = [264, 270]
 // Two flat dark bands inside a card: below the description, and between the icon and the name.
@@ -39,12 +46,14 @@ const INTERIOR_HALF_WIDTH = 100
  * @param {number} width  Window width.
  * @param {number} height  Window height.
  * @param {number} count
+ * @param {Layout} [layout]
  * @returns {number[]}
  */
-export function cardCentres(width, height, count) {
+export function cardCentres(width, height, count, layout = 'mayhem') {
   const scale = height / BASE_HEIGHT
+  const { pitch } = LAYOUTS[layout]
   return Array.from({ length: count }, (_, i) =>
-    Math.round(width / 2 + (i - (count - 1) / 2) * CARD_PITCH * scale),
+    Math.round(width / 2 + (i - (count - 1) / 2) * pitch * scale),
   )
 }
 
@@ -54,16 +63,18 @@ export function cardCentres(width, height, count) {
  * @param {number} width
  * @param {number} height
  * @param {number} centre  The card's centre, from `cardCentres`.
+ * @param {Layout} [layout]
  * @returns {Region}
  */
-export function titleRegion(width, height, centre) {
+export function titleRegion(width, height, centre, layout = 'mayhem') {
   const scale = height / BASE_HEIGHT
-  const w = Math.round(TITLE.width * scale)
+  const title = LAYOUTS[layout].title
+  const w = Math.round(title.width * scale)
   return {
     left: Math.max(0, Math.round(centre - w / 2)),
-    top: Math.round(TITLE.top * scale),
+    top: Math.round(title.top * scale),
     width: w,
-    height: Math.round(TITLE.height * scale),
+    height: Math.round(title.height * scale),
   }
 }
 
@@ -130,12 +141,13 @@ function cardAt(bitmap, centre) {
  * centred, so the answer is the largest count whose card positions all hold a card.
  *
  * @param {Bitmap} bitmap
+ * @param {Layout} [layout]
  * @returns {number}
  */
-export function countCards(bitmap) {
+export function countCards(bitmap, layout = 'mayhem') {
   if (bitmap.width < 640 || bitmap.height < 360) return 0
   for (let count = MAX_CARDS; count >= 1; count--) {
-    const centres = cardCentres(bitmap.width, bitmap.height, count)
+    const centres = cardCentres(bitmap.width, bitmap.height, count, layout)
     if (centres.every((centre) => cardAt(bitmap, centre))) return count
   }
   return 0
@@ -154,13 +166,14 @@ const SIGNATURE_THRESHOLD = 1.5
  *
  * @param {Bitmap} bitmap
  * @param {number} count
+ * @param {Layout} [layout]
  * @returns {number[]}
  */
-export function nameSignature(bitmap, count) {
+export function nameSignature(bitmap, count, layout = 'mayhem') {
   const scale = bitmap.height / BASE_HEIGHT
   const out = []
-  for (const centre of cardCentres(bitmap.width, bitmap.height, count)) {
-    const region = titleRegion(bitmap.width, bitmap.height, centre)
+  for (const centre of cardCentres(bitmap.width, bitmap.height, count, layout)) {
+    const region = titleRegion(bitmap.width, bitmap.height, centre, layout)
     const cellWidth = region.width / SIGNATURE_COLS
     const cellHeight = region.height / SIGNATURE_ROWS
     for (let row = 0; row < SIGNATURE_ROWS; row++) {

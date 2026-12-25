@@ -153,8 +153,24 @@ export function createAugmentService({
     try {
       const session = await lcu.get('/lol-gameflow/v1/session')
       const queue = session?.gameData?.queue?.id
-      return MAYHEM_QUEUE_IDS.has(queue) ? 'mayhem' : ARENA_QUEUE_IDS.has(queue) ? 'arena' : null
-    } catch {
+      // Arena by its game mode too, so a queue id added later still counts.
+      const mode = session?.gameData?.queue?.gameMode
+      const game = MAYHEM_QUEUE_IDS.has(queue)
+        ? 'mayhem'
+        : ARENA_QUEUE_IDS.has(queue) || mode === 'CHERRY'
+          ? 'arena'
+          : null
+      // Says why the overlay is (not) watching: the game's queue and what it was taken for.
+      debug('Augment overlay: the game', {
+        queueId: queue ?? null,
+        gameMode: session?.gameData?.queue?.gameMode ?? null,
+        watching: game,
+      })
+      return game
+    } catch (error) {
+      debug('Augment overlay: could not read the game', {
+        error: /** @type {Error} */ (error)?.message ?? String(error),
+      })
       return null
     }
   }
@@ -189,6 +205,7 @@ export function createAugmentService({
       )
       vocabulary = names
       rarities = rarityMap
+      debug('Augment overlay: ready', { game, names: names.length, language })
       return null
     } catch (error) {
       log(`Augment recognition could not start: ${/** @type {Error} */ (error)?.message ?? error}`)
@@ -205,8 +222,8 @@ export function createAugmentService({
    */
   async function readOffer(frame, count, scale, only = null) {
     const { width, height } = frame.bitmap
-    const regions = cardCentres(width, height, count).map((centre) =>
-      titleRegion(width, height, centre),
+    const regions = cardCentres(width, height, count, state.game ?? 'mayhem').map((centre) =>
+      titleRegion(width, height, centre, state.game ?? 'mayhem'),
     )
     const wanted = regions.map((_, i) => only === null || only.includes(i))
     const read = await reader.read(
@@ -216,7 +233,7 @@ export function createAugmentService({
     )
     let next = 0
     const texts = wanted.map((w) => (w ? (read[next++] ?? '') : ''))
-    return texts.map((text, i) => {
+    const result = texts.map((text, i) => {
       if (!wanted[i]) return { augmentId: null, name: null, rarity: null }
       const found = matchAugment(text, vocabulary ?? [])
       // A name whose width does not fit the text on the card is a misreading (the reader makes
@@ -227,6 +244,15 @@ export function createAugmentService({
         ? { augmentId: hit.id, name: hit.name, rarity: rarities[hit.id] ?? null }
         : { augmentId: null, name: null, rarity: null }
     })
+    // What the recogniser saw on the cards, to explain a card it could not tell (only the names of
+    // the game's own augment cards, nothing else on the screen).
+    debug('Augment overlay: read the cards', {
+      picture: `${width}x${height}`,
+      scale,
+      read: texts,
+      matched: result.map((card) => card.name),
+    })
+    return result
   }
 
   async function tick() {
@@ -241,7 +267,7 @@ export function createAugmentService({
       if (!state.offer && readsLeft === 0 && quietProbes < FULL_PICTURE_EVERY - 1) {
         const probe = await capture({ probe: true })
         if (mine !== run) return
-        const seen = probe ? countCards(probe.bitmap) : null
+        const seen = probe ? countCards(probe.bitmap, state.game ?? 'mayhem') : null
         if (seen !== lastProbeCards)
           debug('Augment overlay: small picture shows cards', { cards: seen })
         lastProbeCards = seen
@@ -264,7 +290,7 @@ export function createAugmentService({
         captureFailing = false
         set({ status: 'watching', reason: null })
       }
-      const count = countCards(frame.bitmap)
+      const count = countCards(frame.bitmap, state.game ?? 'mayhem')
       if (count !== lastFullCards)
         debug('Augment overlay: full picture shows cards', { cards: count })
       lastFullCards = count
@@ -282,7 +308,7 @@ export function createAugmentService({
       }
       emptyPictures = 0
       if (count < MIN_CARDS) return
-      const signature = nameSignature(frame.bitmap, count)
+      const signature = nameSignature(frame.bitmap, count, state.game ?? 'mayhem')
       // The same cards as already read: nothing to do, unless one could not be told yet. New
       // cards (or a reroll): read them.
       const changed = !readSignature || signatureChanged(readSignature, signature)

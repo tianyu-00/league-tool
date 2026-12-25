@@ -72,6 +72,7 @@ const QUEUES = {
   2410: 'mayhem', // peak
   1700: 'arena',
   1710: 'arena',
+  1750: 'arena', // Arena 3x6
   450: 'aram',
   400: 'rift', // normal draft
   420: 'rift', // ranked solo/duo

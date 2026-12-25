@@ -51,8 +51,11 @@ const SUBSET_URI = '/lol-lobby-team-builder/champ-select/v1/subset-champion-list
  */
 export const MAYHEM_QUEUE_IDS = new Set([2400, 3270, 2410])
 
-/** Queues that play Arena (`gameMode: "CHERRY"`). */
-export const ARENA_QUEUE_IDS = new Set([1700, 1710])
+/**
+ * Queues that play Arena (`gameMode: "CHERRY"`): 1750 is "Arena 3x6" (seen on the live client, EUW,
+ * 2026-12-25: six teams of three), 1700 and 1710 the older 2v2v2v2 queues.
+ */
+export const ARENA_QUEUE_IDS = new Set([1700, 1710, 1750])
 
 /** @type {ChampSelectState} */
 export const INACTIVE = Object.freeze({

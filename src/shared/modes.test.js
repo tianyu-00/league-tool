@@ -19,6 +19,7 @@ describe('buildModeFor', () => {
       runes: false,
       spells: false,
     })
+    expect(buildModeFor(1750)?.key).toBe('arena') // Arena 3x6
     expect(buildModeFor(450)).toMatchObject({
       key: 'aram',
       gameMode: 'ARAM',

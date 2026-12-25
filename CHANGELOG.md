@@ -6,6 +6,24 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.38.1] - 2026-12-25
+
+### Fixed
+
+- Arena 3x6 (queue 1750, the current Arena) is now recognised, so the Arena overlay, build import
+  and Champion info follow it. The first Arena release only knew the older queues 1700 and 1710,
+  which the client no longer uses, so none of it ran in a real Arena game.
+
+- The augment overlay reads Arena's cards: Arena draws them 473 px apart (not 490) and puts the name
+  higher, with a tag box right under it, so the name strip used for Mayhem read garbage there
+  (checked on a real Arena screenshot: Mayhem's strip read nothing, Arena's reads every name).
+
+### Changed
+
+- The debug log now says which queue a game was taken for and whether the augment overlay is
+  watching it (and how many augment names it loaded), and what the text recogniser read on each augment card,
+  so a game where the overlay does not appear can be explained.
+
 ## [0.38.0] - 2026-12-22
 
 ### Added

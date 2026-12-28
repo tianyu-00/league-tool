@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.39.1] - 2026-12-28
+
+### Fixed
+
+- Post-game: a player's name in the Players table now opens their history, like in the match
+  history and the current match.
+
 ## [0.39.0] - 2026-12-25
 
 ### Added

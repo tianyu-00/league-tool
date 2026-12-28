@@ -106,8 +106,12 @@ function Augments({ summary }) {
   )
 }
 
-/** The last game that finished, from the client's own end-of-game numbers. */
-export default function PostGamePage() {
+/**
+ * The last game that finished, from the client's own end-of-game numbers.
+ *
+ * @param {{ onOpenPlayer?: (puuid: string) => void }} props
+ */
+export default function PostGamePage({ onOpenPlayer }) {
   const { status, summary } = usePostGame()
   const champions = useGameNames('champion')
 
@@ -170,6 +174,7 @@ export default function PostGamePage() {
         mayhem={summary.mayhem}
         win={summary.win}
         puuid={summary.puuid}
+        onOpenPlayer={onOpenPlayer}
       />
 
       {summary.timeline && <OverTime timeline={summary.timeline} />}

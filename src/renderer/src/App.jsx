@@ -235,7 +235,7 @@ export default function App() {
                 togetherThreshold={settings.togetherThreshold}
               />
             )}
-            {page === 'postgame' && <PostGamePage />}
+            {page === 'postgame' && <PostGamePage onOpenPlayer={openPlayer} />}
             {page === 'rewards' && <RewardsPage />}
             {page === 'log' && (
               <LogPage

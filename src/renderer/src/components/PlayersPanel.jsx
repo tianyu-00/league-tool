@@ -58,9 +58,12 @@ function Pill({ active, onClick, children }) {
 }
 
 /**
- * @param {{ player: BoardPlayer, champions: Record<number, string>, size?: string }} props
+ * @param {{ player: BoardPlayer, champions: Record<number, string>, size?: string,
+ *   onOpenPlayer?: (puuid: string) => void }} props
+ *   onOpenPlayer: makes a named player (not you) a link to their history.
  */
-function Who({ player, champions, size = 'size-8' }) {
+function Who({ player, champions, size = 'size-8', onOpenPlayer }) {
+  const canOpen = onOpenPlayer && player.puuid && player.gameName && !player.isMe
   return (
     <div className="flex min-w-0 items-center gap-2">
       <GameIcon
@@ -71,14 +74,25 @@ function Who({ player, champions, size = 'size-8' }) {
         rounded="rounded-full"
       />
       <div className="min-w-0">
-        <div
-          className={`truncate text-sm ${player.isMe ? 'font-semibold text-fg' : 'text-fg-soft'} ${
-            player.gameName ? '' : 'text-fg-subtle italic'
-          }`}
-          title={player.gameName ? `${player.gameName} #${player.tagLine}` : undefined}
-        >
-          {playerName(player)}
-        </div>
+        {canOpen ? (
+          <button
+            type="button"
+            onClick={() => onOpenPlayer(/** @type {string} */ (player.puuid))}
+            title={`${player.gameName} #${player.tagLine}`}
+            className="block max-w-full truncate text-left text-sm text-fg-soft hover:text-accent hover:underline focus-visible:ring-1 focus-visible:ring-accent focus-visible:outline-none"
+          >
+            {playerName(player)}
+          </button>
+        ) : (
+          <div
+            className={`truncate text-sm ${player.isMe ? 'font-semibold text-fg' : 'text-fg-soft'} ${
+              player.gameName ? '' : 'text-fg-subtle italic'
+            }`}
+            title={player.gameName ? `${player.gameName} #${player.tagLine}` : undefined}
+          >
+            {playerName(player)}
+          </div>
+        )}
         <div className="text-[0.6875rem] text-fg-subtle">
           {champions[player.championId] ?? `Champion ${player.championId}`} · level {player.level}
         </div>
@@ -87,8 +101,8 @@ function Who({ player, champions, size = 'size-8' }) {
   )
 }
 
-/** Everyone's numbers, build and augments, your team first. @param {{ board: BoardPlayer[], mayhem: boolean, champions: Record<number, string> }} props */
-function Stats({ board, mayhem, champions }) {
+/** Everyone's numbers, build and augments, your team first. @param {{ board: BoardPlayer[], mayhem: boolean, champions: Record<number, string>, onOpenPlayer?: (puuid: string) => void }} props */
+function Stats({ board, mayhem, champions, onOpenPlayer }) {
   const rarities = useAugmentRarities()
   const augmentNames = useGameNames('augment')
   const heads = ['KDA', 'Damage', 'Taken', 'Healing', 'Gold', 'CS']
@@ -126,7 +140,7 @@ function Stats({ board, mayhem, champions }) {
                   className={`border-t border-line/60 ${p.isMe ? 'bg-series-you/10' : ''}`}
                 >
                   <td className="py-1.5 pr-2">
-                    <Who player={p} champions={champions} />
+                    <Who player={p} champions={champions} onOpenPlayer={onOpenPlayer} />
                   </td>
                   <td className="px-2 text-right whitespace-nowrap tabular-nums">
                     {p.kills} / <span className="text-danger">{p.deaths}</span> / {p.assists}
@@ -294,10 +308,12 @@ function Full({ board, win, puuid, champions }) {
  * All ten players of the finished game: a stats table (with items and augments) and graphs of one
  * stat at a time.
  *
- * @param {{ board: BoardPlayer[], mayhem: boolean, win: boolean, puuid: string }} props
- *   win: whether your team won. puuid: yours (your column is tinted).
+ * @param {{ board: BoardPlayer[], mayhem: boolean, win: boolean, puuid: string,
+ *   onOpenPlayer?: (puuid: string) => void }} props
+ *   win: whether your team won. puuid: yours (your column is tinted). onOpenPlayer: opens a
+ *   player's history from their name.
  */
-export default function PlayersPanel({ board, mayhem, win, puuid }) {
+export default function PlayersPanel({ board, mayhem, win, puuid, onOpenPlayer }) {
   const [view, setView] = useState('stats')
   const champions = useGameNames('champion')
   if (board.length === 0) return null
@@ -310,7 +326,9 @@ export default function PlayersPanel({ board, mayhem, win, puuid }) {
           </Pill>
         ))}
       </div>
-      {view === 'stats' && <Stats board={board} mayhem={mayhem} champions={champions} />}
+      {view === 'stats' && (
+        <Stats board={board} mayhem={mayhem} champions={champions} onOpenPlayer={onOpenPlayer} />
+      )}
       {view === 'graphs' && <Graphs board={board} champions={champions} />}
       {view === 'full' && <Full board={board} win={win} puuid={puuid} champions={champions} />}
     </Panel>

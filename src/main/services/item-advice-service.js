@@ -13,9 +13,9 @@ import { itemSignature, parseSnapshot } from '../live/snapshot.js'
  * What the overlay shows. `visible` is false when there is nothing to show or the player hid it.
  *
  * @typedef {Object} AdviceState
- * @property {boolean} active  A game is on and the advice is working (the hotkey is live).
- * @property {boolean} visible
- * @property {boolean} hidden  The player hid it with the hotkey.
+ * @property {boolean} active  A game is on and the advice is working (the key is watched).
+ * @property {boolean} visible  There is advice and the player is holding the show key.
+ * @property {boolean} held  The show key (Tab by default) is down.
  * @property {string} summary  What the model saw as the main threat, a few words.
  * @property {number} gold
  * @property {{ id: number, name: string, reason: string, price: number }[]} items
@@ -98,7 +98,7 @@ export function createItemAdviceService({
   const EMPTY = {
     active: false,
     visible: false,
-    hidden: false,
+    held: false,
     summary: '',
     gold: 0,
     items: [],
@@ -108,7 +108,7 @@ export function createItemAdviceService({
   /** @param {Partial<AdviceState>} patch */
   function set(patch) {
     const next = { ...state, ...patch }
-    next.visible = next.active && !next.hidden && next.items.length > 0
+    next.visible = next.active && next.held && next.items.length > 0
     if (JSON.stringify(next) === JSON.stringify(state)) return
     state = next
     emitter.emit('change', state)
@@ -260,9 +260,9 @@ export function createItemAdviceService({
       emitter.on('change', listener)
       return () => emitter.off('change', listener)
     },
-    /** The hotkey: hide the panel, or show it again. */
-    toggle() {
-      if (state.active) set({ hidden: !state.hidden })
+    /** The show key went down or up: the panel is on screen only while it is held. */
+    setHeld(/** @type {boolean} */ held) {
+      set({ held: state.active && held })
     },
     /**
      * Asks the model something tiny with the saved key and model, to tell the player whether the

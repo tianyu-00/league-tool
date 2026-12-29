@@ -97,7 +97,7 @@ describe('settings store', () => {
       itemAdvice: false,
       aiApiKey: '',
       aiModel: 'gemini-3.5-flash-lite',
-      adviceHotkey: 'Alt+I',
+      adviceKey: 'Tab',
       flashKey: 'D',
     })
     // Changing the spells by themselves is an opt-in: off until the player turns it on.

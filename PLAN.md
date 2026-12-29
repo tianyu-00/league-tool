@@ -220,7 +220,7 @@ Open items carried over:
 ## Item advice with an AI model (branch `feature/ai-item-suggestions`, 2026-12-29, owner's request)
 
 Experimental, off by default. In a game, Gemini (player's own key) suggests up to three items from the
-Live Client Data API's picture of the game; shown in the overlay (side panel, hotkey to hide).
+Live Client Data API's picture of the game; shown in the overlay (side panel, only while a key such as Tab is held).
 Design, data checked on a real game, limits and what is unverified: `docs/item-advice.md`.
 Not yet run against the real Gemini API or in a live game; not merged or released.
 

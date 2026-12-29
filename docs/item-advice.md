@@ -37,8 +37,12 @@ catalog; unknown, repeated and already owned items are dropped, so the model can
 
 ## Display and rules
 
-The panel is shown in the overlay window at the right edge. A global hotkey (default Alt+I) hides
-and shows it; it is registered only while the advice is working. It is a list of options with short
+The panel is shown in the overlay window at the right edge, only while the player holds a key
+(`Tab` by default, the scoreboard's key; a name like `Alt`, `Z`, `F3` or a combination like `Alt+I`
+can be set). A global shortcut cannot see a key being released and would take Tab from the game, so
+`src/main/overlay/key-watcher.js` runs a small hidden PowerShell process that asks Windows
+(`GetAsyncKeyState`) whether just the chosen keys are down, 25 times a second, only while the advice
+is working. No other key is read and nothing is recorded; the game keeps the key. It is a list of options with short
 reasons, not an order, in line with Riot's game-integrity policy ("may highlight decisions that are
 important"). Nothing here reads the game's memory or files, or acts in the game.
 

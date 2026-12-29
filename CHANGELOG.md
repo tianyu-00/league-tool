@@ -11,7 +11,7 @@ All notable changes to this project are documented here. The format follows
 - Item advice (experimental, off by default): in a game, asks Google's Gemini model (your own API
   key) which items to consider, from your gold, items and stats and what everyone owns (the Live
   Client Data API, what the Tab scoreboard shows). Shows up to three with a short reason at the
-  right of the screen; Alt+I (changeable) hides and shows it. Asks when items change (30 seconds
+  right of the screen, only while you hold Tab (or another key you choose, e.g. Alt+I). Asks when items change (30 seconds
   apart at least, never twice for the same picture), at most 40 times a game. Only champion and item names and numbers are sent.
   Settings has a Test connection button for the key and model.
 

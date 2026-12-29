@@ -93,6 +93,7 @@ describe('the item advice', () => {
     t.wait(7000)
     await t.service.tick()
     expect(t.ai.generateJson).toHaveBeenCalledTimes(1)
+    t.service.setHeld(true)
     const state = t.service.get()
     expect(state).toMatchObject({
       active: true,
@@ -154,15 +155,18 @@ describe('the item advice', () => {
     expect(t.ai.generateJson).toHaveBeenCalledTimes(2)
   })
 
-  it('hides and shows with the hotkey, and is gone when the game ends', async () => {
+  it('shows only while the key is held, and is gone when the game ends', async () => {
     const t = setup()
     await t.service.tick()
     t.wait(7000)
     await t.service.tick()
-    t.service.toggle()
-    expect(t.service.get()).toMatchObject({ hidden: true, visible: false })
-    t.service.toggle()
+    // there is advice, but the key is not down
+    expect(t.service.get()).toMatchObject({ held: false, visible: false })
+    t.service.setHeld(true)
     expect(t.service.get().visible).toBe(true)
+    t.service.setHeld(false)
+    expect(t.service.get().visible).toBe(false)
+    t.service.setHeld(true)
     t.setPhase('EndOfGame')
     expect(t.service.get()).toMatchObject({ active: false, visible: false, items: [] })
   })

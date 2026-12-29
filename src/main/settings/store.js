@@ -3,6 +3,7 @@ import { dirname } from 'node:path'
 import { z } from 'zod'
 import { REGION_CODES } from '@shared/regions.js'
 import { DEFAULT_UI_SCALE, UI_SCALE_VALUES } from '@shared/ui-scale.js'
+import { parseKeys } from '../overlay/keys.js'
 
 /**
  * @typedef {Object} Settings
@@ -59,7 +60,8 @@ import { DEFAULT_UI_SCALE, UI_SCALE_VALUES } from '@shared/ui-scale.js'
  *   show them in the overlay. Needs the player's own API key. Off by default.
  * @property {string} aiApiKey  The player's Gemini API key (kept in this file, never logged).
  * @property {string} aiModel  The Gemini model to ask.
- * @property {string} adviceHotkey  The key that hides and shows the item advice in a game.
+ * @property {string} adviceKey  The key to hold to see the item advice in a game (`Tab`, the
+ *   scoreboard's key, by default; `Alt+I` style combinations work).
  * @property {'keep' | 'D' | 'F'} flashKey  Which key Flash goes on when the app sets the
  *   player's spells: the first slot (D by default), the second (F), or wherever the player already
  *   has it.
@@ -96,7 +98,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   itemAdvice: false,
   aiApiKey: '',
   aiModel: 'gemini-3.5-flash-lite',
-  adviceHotkey: 'Alt+I',
+  adviceKey: 'Tab',
   flashKey: 'keep',
 })
 
@@ -143,10 +145,10 @@ const fields = {
     .string()
     .trim()
     .regex(/^[\w.-]{1,80}$/),
-  adviceHotkey: z
+  adviceKey: z
     .string()
     .trim()
-    .regex(/^[\w+]{1,40}$/),
+    .refine((value) => parseKeys(value) !== null, { message: 'Unknown key' }),
   flashKey: z.enum(['keep', 'D', 'F']),
 }
 

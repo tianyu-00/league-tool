@@ -49,7 +49,7 @@ export default function SettingsPage({ settings, onSave, savedAt }) {
   const [itemAdvice, setItemAdvice] = useState(settings.itemAdvice)
   const [aiKey, setAiKey] = useState(settings.aiApiKey)
   const [aiModel, setAiModel] = useState(settings.aiModel)
-  const [adviceKey, setAdviceKey] = useState(settings.adviceHotkey)
+  const [adviceKey, setAdviceKey] = useState(settings.adviceKey)
   const [flashKey, setFlashKey] = useState(settings.flashKey)
   const [source, setSource] = useState(settings.championInfoSource)
   const [opggCombos, setOpggCombos] = useState(settings.opggCombos)
@@ -92,7 +92,7 @@ export default function SettingsPage({ settings, onSave, savedAt }) {
     itemAdvice !== settings.itemAdvice ||
     aiKey.trim() !== settings.aiApiKey ||
     aiModel.trim() !== settings.aiModel ||
-    adviceKey.trim() !== settings.adviceHotkey ||
+    adviceKey.trim() !== settings.adviceKey ||
     flashKey !== settings.flashKey ||
     source !== settings.championInfoSource ||
     opggCombos !== settings.opggCombos
@@ -126,7 +126,7 @@ export default function SettingsPage({ settings, onSave, savedAt }) {
       itemAdvice,
       aiApiKey: aiKey.trim(),
       aiModel: aiModel.trim(),
-      adviceHotkey: adviceKey.trim(),
+      adviceKey: adviceKey.trim(),
       flashKey,
       championInfoSource: source,
       opggCombos,
@@ -640,7 +640,7 @@ export default function SettingsPage({ settings, onSave, savedAt }) {
           <SettingRow
             id="item-advice"
             title="Item advice"
-            description="In a game, asks Google’s Gemini model which items to consider, from your gold, your items and stats, and the items everyone owns (what the Tab scoreboard shows), and lists them at the right of the screen. Only champion and item names and numbers are sent, never screenshots or account names. It asks when items change (never twice for the same picture, at least 30 seconds apart, at most 40 times a game), using your own API key."
+            description="In a game, asks Google’s Gemini model which items to consider, from your gold, your items and stats, and the items everyone owns (what the Tab scoreboard shows), and lists them at the right of the screen while you hold Tab (or the key you choose). Only champion and item names and numbers are sent, never screenshots or account names. It asks when items change (never twice for the same picture, at least 30 seconds apart, at most 40 times a game), using your own API key."
           >
             <label className="flex items-center gap-3 text-sm text-fg-muted sm:justify-end">
               <input
@@ -709,8 +709,8 @@ export default function SettingsPage({ settings, onSave, savedAt }) {
           </SettingRow>
           <SettingRow
             id="advice-key"
-            title="Hide / show key"
-            description="Hides or shows the advice in a game, for example Alt+I. Pick a key you do not use in the game."
+            title="Show key"
+            description="The advice shows while you hold this key. Tab is the scoreboard’s key, so it appears with it. Use a key name (Tab, Alt, Z, F3) or a combination like Alt+I."
             sub
           >
             <input

@@ -2,7 +2,7 @@ import { spawn as nodeSpawn } from 'node:child_process'
 
 /**
  * Tells when a key (or a combination) is held down, anywhere, without taking the key from the game:
- * a small hidden PowerShell process asks Windows for the state of just those keys 25 times a
+ * a small hidden PowerShell process asks Windows for the state of just those keys about 80 times a
  * second and prints a line when it changes. Only the state of the chosen keys is looked at; no
  * other key is read, and nothing is recorded. Windows only.
  *
@@ -27,7 +27,7 @@ export function createKeyWatcher({ spawn = nodeSpawn, platform = process.platfor
         '  $down = $true',
         '  foreach ($c in $codes) { if (([W.K]::GetAsyncKeyState($c) -band 0x8000) -eq 0) { $down = $false } }',
         '  if ($down -ne $last) { $last = $down; [Console]::Out.WriteLine($(if ($down) { "1" } else { "0" })); [Console]::Out.Flush() }',
-        '  Start-Sleep -Milliseconds 40',
+        '  Start-Sleep -Milliseconds 12',
         '}',
       ].join('\n')
       const child = spawn(

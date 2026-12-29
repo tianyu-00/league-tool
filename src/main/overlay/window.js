@@ -71,8 +71,11 @@ export function createOverlayWindow({
     win = null
   }
 
-  // The window is on screen while either the augment boxes or the item advice has something to show.
-  const showing = () => overlay.get().visible || advice.get().visible
+  // The window is on screen while the augment boxes have something to show, and for as long as the
+  // item advice is working: showing a hidden transparent window again takes a noticeable moment,
+  // and the advice has to appear the instant the key goes down. Empty, it is invisible and
+  // click-through.
+  const showing = () => overlay.get().visible || advice.get().active
   function refresh() {
     if (!showing()) {
       if (win && !win.isDestroyed()) win.hide()
@@ -91,7 +94,9 @@ export function createOverlayWindow({
     refresh()
   })
   advice.onChange((state) => {
-    if (state.visible) ensure().webContents.send(IPC.ADVICE_CHANGED, state)
+    // While the advice is working the window exists already, with its page loaded, so a push
+    // reaches a ready page.
+    if (state.active) ensure().webContents.send(IPC.ADVICE_CHANGED, state)
     else if (win && !win.isDestroyed()) win.webContents.send(IPC.ADVICE_CHANGED, state)
     refresh()
   })

@@ -314,6 +314,7 @@ describe('the prompt', () => {
     expect(text).toContain('time 10:03')
     expect(text).toContain('my gold 1130')
     expect(text).toContain('Alistar L9 1/2/3: 心之钢(3084)')
+    expect(text).toContain('Me (the player')
     expect(text).toContain('Zed L9 5/0/1 dead: none')
     expect(text).toContain('3111 水银之靴 1100')
     expect(text).toContain(

@@ -21,7 +21,8 @@ All notable changes to this project are documented here. The format follows
   for (healing, tanks, one damage type, crowd control, burst) and then picks items that counter
   it. For that it gets counts for the enemy team (tanks, damage types, armor and magic resist
   items, lifesteal), tags on each item (armor pen, magic pen, tenacity, reduces healing, …) and
-  whether your team already has an item that reduces healing.
+  whether your team already has an item that reduces healing. Every pick has to suit your own
+  champion and its role (an enchanter gets heal, shield and utility items, not tank items).
 
 ## [0.39.1] - 2026-12-28
 

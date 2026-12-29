@@ -238,6 +238,14 @@ const TAGS = /** @type {Record<string, string>} */ ({
   Tenacity: 'tenacity',
   LifeSteal: 'lifesteal',
   SpellVamp: 'omnivamp',
+  Damage: 'AD',
+  SpellDamage: 'AP',
+  CriticalStrike: 'crit',
+  AttackSpeed: 'attack speed',
+  OnHit: 'on-hit',
+  Health: 'health',
+  Mana: 'mana',
+  AbilityHaste: 'ability haste',
 })
 
 /**

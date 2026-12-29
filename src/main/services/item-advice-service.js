@@ -61,9 +61,10 @@ const clock = (/** @type {number} */ seconds) =>
 /**
  * Asks an AI model (the player's own Gemini key) which items to consider, from the game's live
  * picture, and keeps the answer for the overlay. It reads the Live Client Data API, which holds
- * only what the player sees on the Tab scoreboard. It asks again only when someone's items change
- * (after a pause, so a burst of purchases counts once), now and then otherwise, never more than a
- * set number of times per game, and never in a hurry after an error.
+ * only what the player sees on the Tab scoreboard. It asks again only when someone's items differ
+ * from what it last asked about (after a pause, so a burst of purchases counts once), so the same
+ * picture is never sent twice (not after a timer either), never closer together than a set time,
+ * never more than a set number of times per game, and never in a hurry after an error.
  *
  * @param {{
  *   clientState: Pick<ClientStateService, 'get' | 'onChange'>,
@@ -75,7 +76,6 @@ const clock = (/** @type {number} */ seconds) =>
  *   pollMs?: number,
  *   quietMs?: number,
  *   minGapMs?: number,
- *   refreshMs?: number,
  *   maxCalls?: number,
  *   debug?: (message: string, data?: unknown) => void,
  * }} deps
@@ -89,8 +89,7 @@ export function createItemAdviceService({
   now = Date.now,
   pollMs = 3000,
   quietMs = 6000,
-  minGapMs = 25_000,
-  refreshMs = 240_000,
+  minGapMs = 30_000,
   maxCalls = 40,
   debug = () => {},
 }) {
@@ -121,7 +120,8 @@ export function createItemAdviceService({
   // Per game:
   let lastSignature = ''
   let changedAt = 0
-  let pending = false
+  // What the last question was about (empty when it got no answer, so the next picture asks again).
+  let askedSignature = ''
   let lastCall = 0
   let calls = 0
   let blocked = false // the key was refused: wait for the settings to change
@@ -131,7 +131,7 @@ export function createItemAdviceService({
   function reset() {
     lastSignature = ''
     changedAt = 0
-    pending = false
+    askedSignature = ''
     lastCall = 0
     calls = 0
     blocked = false
@@ -142,10 +142,11 @@ export function createItemAdviceService({
     busy = true
     calls++
     lastCall = now()
-    pending = false
+    askedSignature = itemSignature(snapshot)
     try {
       catalog ??= await gameData.itemCatalog()
       if (catalog.length === 0) {
+        askedSignature = ''
         set({ error: 'The League client’s item list is not available.' })
         return
       }
@@ -161,10 +162,11 @@ export function createItemAdviceService({
         schema: SCHEMA,
       })
       if (!result.ok) {
-        debug('Item advice: no answer', { reason: result.reason, calls })
+        debug('Item advice: no answer', { reason: result.reason, message: result.message, calls })
         if (result.reason === 'BAD_KEY' || result.reason === 'NO_KEY') blocked = true
         // Rate limited: do not ask again for a minute.
         if (result.reason === 'RATE_LIMITED') lastCall = now() + 60_000
+        askedSignature = ''
         set({ error: result.message })
         return
       }
@@ -196,6 +198,7 @@ export function createItemAdviceService({
       if (items.length === 0) return set({ error: null })
       set({ items, summary: answer.summary.trim().slice(0, 40), gold: snapshot.gold, error: null })
     } catch (error) {
+      askedSignature = ''
       debug('Item advice: failed', { error: /** @type {Error} */ (error)?.message })
       set({ error: 'Could not get advice.' })
     } finally {
@@ -217,12 +220,12 @@ export function createItemAdviceService({
     if (signature !== lastSignature) {
       lastSignature = signature
       changedAt = at
-      pending = true
     }
     const due =
       calls < maxCalls &&
-      at - lastCall >= minGapMs &&
-      ((pending && at - changedAt >= quietMs) || (lastCall > 0 && at - lastCall >= refreshMs))
+      signature !== askedSignature &&
+      at - changedAt >= quietMs &&
+      at - lastCall >= minGapMs
     if (due) await ask(snapshot)
   }
 

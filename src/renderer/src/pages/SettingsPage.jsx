@@ -639,7 +639,7 @@ export default function SettingsPage({ settings, onSave, savedAt }) {
           <SettingRow
             id="item-advice"
             title="Item advice"
-            description="In a game, asks Google’s Gemini model which items to consider, from your gold, your items and stats, and the items everyone owns (what the Tab scoreboard shows), and lists them at the right of the screen. Only champion and item names and numbers are sent, never screenshots or account names. It asks when items change, at most 40 times a game, using your own API key."
+            description="In a game, asks Google’s Gemini model which items to consider, from your gold, your items and stats, and the items everyone owns (what the Tab scoreboard shows), and lists them at the right of the screen. Only champion and item names and numbers are sent, never screenshots or account names. It asks when items change (never twice for the same picture, at least 30 seconds apart, at most 40 times a game), using your own API key."
           >
             <label className="flex items-center gap-3 text-sm text-fg-muted sm:justify-end">
               <input

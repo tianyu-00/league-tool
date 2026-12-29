@@ -25,8 +25,10 @@ settings file, redacted from the debug log (a test covers the key and a bare `AI
 `item-advice-service.js` polls the game every 3 s (a local request, no cost) and fingerprints the
 items. It asks the model:
 
-- 6 s after the items last changed (a burst of purchases counts once), at least 25 s apart;
-- every 4 minutes otherwise;
+- 6 s after the items last changed (a burst of purchases counts once), at least 30 s apart;
+- never twice for the same picture: a picture that was already asked about (or one that is the
+  same after buying and selling back) is not sent again, and there is no timer refresh. A question
+  that got no answer is asked again;
 - at most 40 times a game; after a refused key it stops until the settings change; after a rate
   limit it waits a minute.
 

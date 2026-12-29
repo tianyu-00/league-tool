@@ -119,6 +119,41 @@ describe('the item advice', () => {
     expect(t.ai.generateJson).toHaveBeenCalledTimes(2)
   })
 
+  it('waits 30 seconds between questions, and never sends the same picture twice', async () => {
+    const t = setup()
+    await t.service.tick()
+    t.wait(7000)
+    await t.service.tick()
+    expect(t.ai.generateJson).toHaveBeenCalledTimes(1)
+    // a purchase right after: the pause is over in 7 s, but 30 s must pass since the question
+    t.buy([3142, 3157])
+    await t.service.tick()
+    t.wait(7000)
+    await t.service.tick()
+    t.wait(22_000)
+    await t.service.tick()
+    expect(t.ai.generateJson).toHaveBeenCalledTimes(1)
+    t.wait(1500)
+    await t.service.tick()
+    expect(t.ai.generateJson).toHaveBeenCalledTimes(2)
+    // nothing changes for ten minutes: nothing is sent (no timer refresh)
+    for (let i = 0; i < 10; i++) {
+      t.wait(60_000)
+      await t.service.tick()
+    }
+    expect(t.ai.generateJson).toHaveBeenCalledTimes(2)
+  })
+
+  it('asks again about the same picture when the last question got no answer', async () => {
+    const t = setup({ answer: { ok: false, reason: 'FAILED', message: 'The API answered 503.' } })
+    await t.service.tick()
+    t.wait(7000)
+    await t.service.tick()
+    t.wait(31_000)
+    await t.service.tick()
+    expect(t.ai.generateJson).toHaveBeenCalledTimes(2)
+  })
+
   it('hides and shows with the hotkey, and is gone when the game ends', async () => {
     const t = setup()
     await t.service.tick()

@@ -165,6 +165,27 @@ describe('the item advice', () => {
   })
 })
 
+describe('the connection test', () => {
+  it('says whether the saved key and model work, without needing a game', async () => {
+    const good = setup()
+    expect(await good.service.testConnection()).toMatchObject({ ok: true })
+    expect(good.ai.generateJson.mock.calls[0][0]).toMatchObject({ apiKey: 'AIzaKEY', model: 'm' })
+    const bad = setup({
+      answer: { ok: false, reason: 'BAD_KEY', message: 'Google did not accept the API key.' },
+    })
+    expect(await bad.service.testConnection()).toEqual({
+      ok: false,
+      message: 'Google did not accept the API key.',
+    })
+    const none = setup({ settings: { aiApiKey: '' } })
+    expect(await none.service.testConnection()).toEqual({
+      ok: false,
+      message: 'Add an API key first.',
+    })
+    expect(none.ai.generateJson).not.toHaveBeenCalled()
+  })
+})
+
 describe('the prompt', () => {
   it('has the situation and the catalog, and no player names', () => {
     const snapshot = {

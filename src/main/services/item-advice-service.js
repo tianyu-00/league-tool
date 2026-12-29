@@ -261,6 +261,29 @@ export function createItemAdviceService({
     toggle() {
       if (state.active) set({ hidden: !state.hidden })
     },
+    /**
+     * Asks the model something tiny with the saved key and model, to tell the player whether the
+     * connection works. Works any time, in a game or not.
+     *
+     * @returns {Promise<{ ok: boolean, message: string }>}
+     */
+    async testConnection() {
+      const { aiApiKey, aiModel } = settings.get()
+      if (!aiApiKey) return { ok: false, message: 'Add an API key first.' }
+      const started = now()
+      const result = await ai.generateJson({
+        apiKey: aiApiKey,
+        model: aiModel,
+        system: 'Reply with the JSON {"reply":"ok"}.',
+        prompt: 'ping',
+        schema: { type: 'OBJECT', properties: { reply: { type: 'STRING' } }, required: ['reply'] },
+        maxOutputTokens: 20,
+      })
+      debug('Item advice: connection test', { ok: result.ok, ms: now() - started })
+      return result.ok
+        ? { ok: true, message: `Connected to ${aiModel} (${now() - started} ms).` }
+        : { ok: false, message: result.message }
+    },
     tick,
     stop() {
       if (timer) clearInterval(timer)

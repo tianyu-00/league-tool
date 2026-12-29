@@ -685,6 +685,13 @@ export default function SettingsPage({ settings, onSave, savedAt }) {
             />
           </SettingRow>
           <SettingRow
+            title="Connection"
+            description="Checks that the saved key and model work. Nothing about a game is sent."
+            sub
+          >
+            <TestAi disabled={dirty} />
+          </SettingRow>
+          <SettingRow
             id="advice-key"
             title="Hide / show key"
             description="Hides or shows the advice in a game, for example Alt+I. Pick a key you do not use in the game."
@@ -837,6 +844,46 @@ function RemoteDataStatus({ status, onCheck }) {
       </div>
       {status.state === 'error' && status.error && (
         <p className="text-xs text-danger">{status.error}</p>
+      )}
+    </div>
+  )
+}
+
+/**
+ * The AI connection test: asks the model something tiny with the saved key and says how it went.
+ * Disabled while a change is not saved yet (the test uses what is saved).
+ *
+ * @param {{ disabled: boolean }} props
+ */
+function TestAi({ disabled }) {
+  const [busy, setBusy] = useState(false)
+  const [result, setResult] = useState(
+    /** @type {{ ok: boolean, message: string } | null} */ (null),
+  )
+  async function run() {
+    setBusy(true)
+    setResult(null)
+    try {
+      setResult(await window.api.testAi())
+    } catch {
+      setResult({ ok: false, message: 'The test could not run.' })
+    }
+    setBusy(false)
+  }
+  return (
+    <div className="space-y-2">
+      <button
+        type="button"
+        onClick={run}
+        disabled={disabled || busy}
+        className="h-8 rounded-md border border-line-strong px-3 text-xs font-medium text-fg-soft hover:bg-raised hover:text-fg focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40"
+      >
+        {busy ? 'Testing…' : 'Test connection'}
+      </button>
+      {result && (
+        <p role="status" className={`text-xs ${result.ok ? 'text-ok' : 'text-danger'}`}>
+          {result.message}
+        </p>
       )}
     </div>
   )

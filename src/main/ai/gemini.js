@@ -51,6 +51,9 @@ export function createGeminiClient({ fetchImpl = fetch, timeoutMs = 20_000 } = {
         if (response.status === 401 || response.status === 403) {
           return { ok: false, reason: 'BAD_KEY', message: 'Google did not accept the API key.' }
         }
+        if (response.status === 404) {
+          return { ok: false, reason: 'FAILED', message: 'Google does not know this model name.' }
+        }
         if (response.status === 429) {
           return { ok: false, reason: 'RATE_LIMITED', message: 'Over the API limit for now.' }
         }

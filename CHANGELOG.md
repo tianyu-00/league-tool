@@ -13,6 +13,7 @@ All notable changes to this project are documented here. The format follows
   Client Data API, what the Tab scoreboard shows). Shows up to three with a short reason at the
   right of the screen; Alt+I (changeable) hides and shows it. Asks when items change, at most 40
   times a game. Only champion and item names and numbers are sent.
+  Settings has a Test connection button for the key and model.
 
 ## [0.39.1] - 2026-12-28
 

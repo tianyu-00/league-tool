@@ -27,6 +27,7 @@ describe('the Gemini client', () => {
       createGeminiClient({ fetchImpl }).generateJson({ ...request, ...over })
     expect((await run(reply(403, {}))).reason).toBe('BAD_KEY')
     expect((await run(reply(429, {}))).reason).toBe('RATE_LIMITED')
+    expect((await run(reply(404, {}))).message).toMatch(/model name/)
     expect((await run(reply(500, {}))).reason).toBe('FAILED')
     expect((await run(reply(200, { candidates: [] }))).reason).toBe('FAILED') // not JSON
     expect(

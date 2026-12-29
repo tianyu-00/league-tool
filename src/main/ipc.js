@@ -111,6 +111,7 @@ export function registerIpc(services) {
 
   handle(IPC.OVERLAY_STATE, () => services.overlay.get())
   handle(IPC.ADVICE_STATE, () => services.itemAdvice.get())
+  handle(IPC.AI_TEST, () => services.itemAdvice.testConnection())
 
   handle(IPC.AUGMENT_STATE, () => services.augments.get())
   services.augments.onChange((state) => {

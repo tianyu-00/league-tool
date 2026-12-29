@@ -18,11 +18,14 @@
  *   price?: number,
  *   final?: boolean,
  *   text?: string,
+ *   antiHeal?: boolean,
+ *   heals?: boolean,
  * }} GameDataEntry
  *   rarity: augments only; null for others such as event augments.
  *   price, final, text: items only: the full price, whether it is a finished item that can be
  *   bought (no component of anything, not a champion's own or an enchantment), and what it does
- *   as plain text.
+ *   as plain text. antiHeal: it applies Grievous Wounds (reduces healing); heals: it gives
+ *   lifesteal or omnivamp.
  *   nameId: augments only, the internal name (`ARAM_Quest_SteelYourHeart`).
  *   alias: champions only, Riot's champion key (`TahmKench`).
  *   gameModes: summoner spells only, the modes the spell can be picked in (`KIWI` is Mayhem).
@@ -31,6 +34,13 @@
 const ASSET_PREFIX = '/lol-game-data/assets/'
 
 const MAX_ITEM_TEXT = 320
+
+/**
+ * Items that apply Grievous Wounds in every patch so far (Bramble Vest, Executioner's Calling,
+ * Oblivion Orb). The client names that effect in the player's language, so the name is learned from
+ * what these three share, and every item carrying the same keyword counts.
+ */
+const GRIEVOUS_ANCHORS = [3076, 3123, 3916]
 
 /**
  * An item's description as plain text: the client marks it up with tags (`<stats>`, `<passive>`,
@@ -158,6 +168,8 @@ export function parseList(kind, json) {
   const map = new Map()
   const entries = spec.entries(json)
   if (!Array.isArray(entries)) return map
+  /** @type {Map<number, Set<string>>} */
+  const keywords = new Map()
   for (const raw of entries) {
     const id = Number(raw?.id)
     if (!Number.isInteger(id) || id <= 0) continue
@@ -190,6 +202,11 @@ export function parseList(kind, json) {
         iconPath,
         price: Number.isFinite(price) ? price : 0,
         text: plainText(raw.description),
+        heals:
+          Array.isArray(raw.categories) &&
+          /** @type {string[]} */ (raw.categories).some(
+            (c) => c === 'LifeSteal' || c === 'SpellVamp',
+          ),
         final:
           raw.inStore === true &&
           Array.isArray(raw.to) &&
@@ -199,11 +216,37 @@ export function parseList(kind, json) {
           !raw.requiredChampion &&
           raw.isEnchantment !== true,
       })
+      keywords.set(id, itemKeywords(raw.description))
     } else {
       map.set(id, { name, iconPath })
     }
   }
+  if (kind === 'item') markAntiHeal(map, keywords)
   return map
+}
+
+/** @param {unknown} description */
+function itemKeywords(description) {
+  const found =
+    typeof description === 'string' ? description.matchAll(/<keyword>([^<]+)<\/keyword>/g) : []
+  // "40%重伤" and "重伤" are the same effect: drop a leading number.
+  return new Set([...found].map((m) => m[1].replace(/^[\d.,%\s]+/, '').trim()))
+}
+
+/**
+ * Flags the items that carry the Grievous Wounds keyword.
+ *
+ * @param {Map<number, GameDataEntry>} map
+ * @param {Map<number, Set<string>>} keywords
+ */
+function markAntiHeal(map, keywords) {
+  const anchors = GRIEVOUS_ANCHORS.map((id) => keywords.get(id)).filter((set) => set !== undefined)
+  if (anchors.length === 0) return
+  const shared = [...anchors[0]].filter((word) => anchors.every((set) => set.has(word)))
+  if (shared.length !== 1) return
+  for (const [id, entry] of map) {
+    if (keywords.get(id)?.has(shared[0])) entry.antiHeal = true
+  }
 }
 
 /**
@@ -272,7 +315,7 @@ export function createGameDataService({ lcu }) {
      * The finished items that can be bought, with their price, in the client's language. Empty when
      * the list is unavailable.
      *
-     * @returns {Promise<{ id: number, name: string, price: number, text: string }[]>}
+     * @returns {Promise<{ id: number, name: string, price: number, text: string, antiHeal: boolean }[]>}
      */
     async itemCatalog() {
       try {
@@ -283,6 +326,7 @@ export function createGameDataService({ lcu }) {
             name: entry.name,
             price: entry.price ?? 0,
             text: entry.text ?? '',
+            antiHeal: entry.antiHeal === true,
           }))
       } catch {
         return []
@@ -304,6 +348,28 @@ export function createGameDataService({ lcu }) {
         for (const id of ids) {
           const text = map.get(id)?.text
           if (text) out[id] = text
+        }
+        return out
+      } catch {
+        return {}
+      }
+    },
+
+    /**
+     * Which of these items reduce healing (Grievous Wounds) and which give lifesteal or omnivamp.
+     * Empty when the list is unavailable.
+     *
+     * @param {number[]} ids
+     * @returns {Promise<Record<number, { antiHeal: boolean, heals: boolean }>>}
+     */
+    async itemFlags(ids) {
+      try {
+        const map = await list('item')
+        /** @type {Record<number, { antiHeal: boolean, heals: boolean }>} */
+        const out = {}
+        for (const id of ids) {
+          const entry = map.get(id)
+          if (entry) out[id] = { antiHeal: entry.antiHeal === true, heals: entry.heals === true }
         }
         return out
       } catch {

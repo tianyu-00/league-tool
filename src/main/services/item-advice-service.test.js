@@ -67,6 +67,10 @@ function setup({ answer, settings: overrides = {} } = {}) {
       names: async () => NAMES,
       itemCatalog: async () => CATALOG,
       itemTexts: async () => ({ 3142: 'Ghostblade stuff' }),
+      itemFlags: async () => ({
+        3084: { antiHeal: false, heals: false },
+        3142: { antiHeal: false, heals: true },
+      }),
       championProfiles: async () => ({
         Zed: {
           roles: ['assassin'],
@@ -179,6 +183,8 @@ describe('the item advice', () => {
       'Zed [assassin, melee, physical damage, dmg 3 dur 1 cc 1 mob 3 util 0]',
     )
     expect(prompt).toContain('Ghostblade stuff')
+    expect(prompt).toContain('Reduces healing already on my team: none')
+    expect(prompt).toContain('enemy team: Zed (item)')
   })
 
   it('asks again about the same picture when the last question got no answer', async () => {

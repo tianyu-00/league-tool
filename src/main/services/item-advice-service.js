@@ -31,13 +31,16 @@ const SYSTEM = [
   `Suggest ${MAX_ITEMS} items from the catalog (2 only if fewer than ${MAX_ITEMS} make sense), by id, best first. Never suggest an item the player already owns or an id that is not in the catalog. Go by what the catalog says each item does, not by what you remember of it.`,
   "Think about what the enemy team deals (physical, magic, true damage), healing and shields, crowd control, who is ahead, what the player's champion needs, and what the player can afford now or soon.",
   'You may also get your previous suggestions and what changed since. Judge the game again from scratch: keep a previous pick only if it is still among the best now, and replace any that the changes make less useful (items the enemies or the player bought, kills, gold). The list should follow the game, so do not repeat it out of habit.',
+  'Healing matters: judge how much the enemy team heals and shields from what you know of their champions and from their lifesteal and healing items, and write it in "healing" first. Catalog entries marked [reduces healing] apply Grievous Wounds. When the enemy heals a lot and nobody on the player\'s team has such an item yet (the prompt says), include one that suits the player\'s champion, and the sooner the better.',
   'Give each item a reason of at most 8 words, in English. These are options for the player to weigh, not orders.',
   'Also give "summary": at most 24 characters naming the main threat, such as "3 AD, 1 healer".',
 ].join(' ')
 
 const SCHEMA = {
   type: 'OBJECT',
+  propertyOrdering: ['healing', 'summary', 'items'],
   properties: {
+    healing: { type: 'STRING' },
     summary: { type: 'STRING' },
     items: {
       type: 'ARRAY',
@@ -48,7 +51,7 @@ const SCHEMA = {
       },
     },
   },
-  required: ['summary', 'items'],
+  required: ['healing', 'summary', 'items'],
 }
 
 const answerSchema = z.object({
@@ -70,7 +73,7 @@ const clock = (/** @type {number} */ seconds) =>
  * @param {{
  *   clientState: Pick<ClientStateService, 'get' | 'onChange'>,
  *   live: Pick<LiveClient, 'get'>,
- *   gameData: Pick<GameDataService, 'names' | 'itemCatalog' | 'itemTexts' | 'championProfiles'>,
+ *   gameData: Pick<GameDataService, 'names' | 'itemCatalog' | 'itemTexts' | 'itemFlags' | 'championProfiles'>,
  *   ai: Pick<GeminiClient, 'generateJson'>,
  *   settings: Pick<SettingsService, 'get' | 'onChange'>,
  *   now?: () => number,
@@ -126,7 +129,7 @@ export function createItemAdviceService({
   let lastCall = 0
   let calls = 0
   let blocked = false // the key was refused: wait for the settings to change
-  /** @type {{ id: number, name: string, price: number, text?: string }[] | null} */
+  /** @type {{ id: number, name: string, price: number, text?: string, antiHeal?: boolean }[] | null} */
   let catalog = null
   // The last answer, shown to the model next time so the list stays steady.
   /** @type {{ id: number, name: string, reason: string }[]} */
@@ -161,12 +164,19 @@ export function createItemAdviceService({
       const names = await gameData.names('item')
       const { aiApiKey, aiModel } = settings.get()
       const board = [...new Set(snapshot.players.flatMap((p) => p.items))]
-      const [texts, profiles] = await Promise.all([
+      const [texts, flags, profiles] = await Promise.all([
         gameData.itemTexts(board),
+        gameData.itemFlags(board),
         gameData.championProfiles(snapshot.players.map((p) => p.champion)),
       ])
       const changes = previousSnapshot ? describeChanges(previousSnapshot, snapshot, names) : []
-      const prompt = buildPrompt(snapshot, catalog, names, { texts, profiles, previous, changes })
+      const prompt = buildPrompt(snapshot, catalog, names, {
+        texts,
+        flags,
+        profiles,
+        previous,
+        changes,
+      })
       const started = now()
       const result = await ai.generateJson({
         apiKey: aiApiKey,
@@ -358,6 +368,7 @@ export function describeChanges(before, after, names) {
  * @param {Record<number, string>} names  Item names by id.
  * @param {{
  *   texts?: Record<number, string>,
+ *   flags?: Record<number, { antiHeal: boolean, heals: boolean }>,
  *   profiles?: Record<string, import('./game-data-service.js').ChampionProfile>,
  *   previous?: { id: number, name: string, reason: string }[],
  *   changes?: string[],
@@ -368,7 +379,7 @@ export function buildPrompt(
   snapshot,
   catalog,
   names,
-  { texts = {}, profiles = {}, previous = [], changes = [] } = {},
+  { texts = {}, flags = {}, profiles = {}, previous = [], changes = [] } = {},
 ) {
   const items = (/** @type {number[]} */ ids) =>
     ids.length ? ids.map((id) => `${names[id] ?? 'item'}(${id})`).join(', ') : 'none'
@@ -385,6 +396,22 @@ export function buildPrompt(
     .map(([key, value]) => `${key} ${value}`)
     .join(', ')
   const inCatalog = new Set(catalog.map((item) => item.id))
+  // Who already reduces healing, and who has lifesteal or omnivamp (from the items on the board).
+  const who = (
+    /** @type {(p: import('../live/snapshot.js').LivePlayer) => boolean} */ keep,
+    /** @type {'antiHeal' | 'heals'} */ flag,
+  ) =>
+    snapshot.players
+      .filter(keep)
+      .flatMap((p) =>
+        p.items
+          .filter((id) => flags[id]?.[flag])
+          .map((id) => `${p.champion} (${names[id] ?? 'item'})`),
+      )
+      .join(', ') || 'none'
+  const mineSide = (/** @type {import('../live/snapshot.js').LivePlayer} */ p) => p.side === 'mine'
+  const enemySide = (/** @type {import('../live/snapshot.js').LivePlayer} */ p) =>
+    p.side === 'enemy'
   // Items on the board that are not in the catalog (components, boots): the catalog already says
   // what the rest do.
   const others = Object.entries(texts)
@@ -399,6 +426,8 @@ export function buildPrompt(
     ...snapshot.players.filter((p) => p.side === 'mine' && !p.isMe).map(line),
     'Enemy team:',
     ...snapshot.players.filter((p) => p.side === 'enemy').map(line),
+    `Reduces healing already on my team: ${who(mineSide, 'antiHeal')}`,
+    `Lifesteal or omnivamp items on the enemy team: ${who(enemySide, 'heals')}`,
     ...(others.length ? ['Other items on the board (what they do):', ...others] : []),
     ...(previous.length
       ? ['Your previous suggestions:', ...previous.map((p) => `${p.name}(${p.id}): ${p.reason}`)]
@@ -406,7 +435,10 @@ export function buildPrompt(
     ...(previous.length && changes.length ? ['Changes since then:', ...changes] : []),
     'Catalog (id name price: what it does):',
     catalog
-      .map((item) => `${item.id} ${item.name} ${item.price}${item.text ? `: ${item.text}` : ''}`)
+      .map(
+        (item) =>
+          `${item.id} ${item.name} ${item.price}${item.antiHeal ? ' [reduces healing]' : ''}${item.text ? `: ${item.text}` : ''}`,
+      )
       .join('\n'),
   ].join('\n')
 }

@@ -65,7 +65,13 @@ describe('the item catalog', () => {
     const lcu = { get: vi.fn(async () => raw) }
     const catalog = await createGameDataService({ lcu }).itemCatalog()
     expect(catalog.map((i) => i.id)).toEqual([3084, 3111])
-    expect(catalog[1]).toEqual({ id: 3111, name: 'item3111', price: 1100, text: '' })
+    expect(catalog[1]).toEqual({
+      id: 3111,
+      name: 'item3111',
+      price: 1100,
+      text: '',
+      antiHeal: false,
+    })
   })
 })
 
@@ -78,6 +84,7 @@ describe('parseList', () => {
       iconPath: '/lol-game-data/assets/ASSETS/Items/Icons2D/1001_Boots.png',
       price: 0,
       text: '',
+      heals: false,
       final: false,
     })
     expect(items.get(2003)?.iconPath).toBeNull()
@@ -204,5 +211,32 @@ describe('what items do, and how champions play (for the AI advice)', () => {
     const calls = lcu.get.mock.calls.length
     await gameData.championProfiles(['Zed'])
     expect(lcu.get.mock.calls.length).toBe(calls) // Zed was kept
+  })
+})
+
+describe('items that reduce healing', () => {
+  const kw = (word) => `<mainText><keyword>${word}</keyword></mainText>`
+  const raw = [
+    { id: 3076, name: 'Bramble', description: kw('40%重伤') },
+    { id: 3123, name: 'Calling', description: kw('重伤') },
+    { id: 3916, name: 'Orb', description: kw('重伤') },
+    { id: 3075, name: 'Thornmail', description: kw('重伤'), categories: ['Armor'] },
+    { id: 3072, name: 'Thirster', description: kw('别的'), categories: ['Damage', 'LifeSteal'] },
+  ]
+  it('learns the keyword from the anchor items, and flags lifesteal from the categories', async () => {
+    const flags = await createGameDataService({ lcu: { get: async () => raw } }).itemFlags([
+      3075, 3072, 4242,
+    ])
+    expect(flags).toEqual({
+      3075: { antiHeal: true, heals: false },
+      3072: { antiHeal: false, heals: true },
+    })
+  })
+
+  it('flags nothing when the anchors are missing', async () => {
+    const lcu = { get: async () => raw.slice(3) }
+    expect(await createGameDataService({ lcu }).itemFlags([3075])).toEqual({
+      3075: { antiHeal: false, heals: false },
+    })
   })
 })

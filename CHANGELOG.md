@@ -17,7 +17,9 @@ All notable changes to this project are documented here. The format follows
   Settings has a Test connection button for the key and model. The model gets what each item does
   in the current patch, how each champion plays (damage type, roles, ratings), and its last
   suggestions and what changed since (purchases, kills, gold), so it goes by this patch's items
-  and re-judges the list as the game moves.
+  and re-judges the list as the game moves. It is also told which items reduce healing, whether
+  your team already has one and who on the enemy team has lifesteal, so it weighs the enemy's
+  healing.
 
 ## [0.39.1] - 2026-12-28
 

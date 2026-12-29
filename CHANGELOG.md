@@ -9,6 +9,7 @@ All notable changes to this project are documented here. The format follows
 ### Changed
 
 - Settings is split into tabs along the top (General, Lobby automation, Champion select, ARAM: Mayhem, AI item advice, About), with the options grouped under small headings. The page remembers the tab while the app is open.
+- The Automations menu in the title bar has a switch for AI item advice, under "In the game".
 
 ### Added
 

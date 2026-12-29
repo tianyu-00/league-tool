@@ -44,7 +44,7 @@ important"). Nothing here reads the game's memory or files, or acts in the game.
 
 ## Unverified
 
-- The Gemini request shape (`responseSchema`, the default model alias `gemini-flash-lite-latest`) is
-  written from its documentation and not yet run against the real API.
+- (Checked 2026-12-29 on a real game with the default model `gemini-3.5-flash-lite`: the request
+  shape works, answers take 1 to 2 s.)
 - Other modes than Mayhem (Rift, Arena) should give the same `allgamedata` shape but were not
   recorded.

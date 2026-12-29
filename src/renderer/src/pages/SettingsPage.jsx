@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import ExternalLink from '@/components/ExternalLink.jsx'
 import { SubSettingIcon } from '@/components/icons.jsx'
 import { APP_NAME } from '@shared/app-info.js'
 import { UI_SCALES } from '@shared/ui-scale.js'
@@ -655,7 +656,15 @@ export default function SettingsPage({ settings, onSave, savedAt }) {
           <SettingRow
             id="ai-key"
             title="Gemini API key"
-            description="From Google AI Studio. Kept in the settings file on this computer."
+            description={
+              <>
+                Free keys at{' '}
+                <ExternalLink href="https://aistudio.google.com/api-keys">
+                  Google AI Studio
+                </ExternalLink>
+                . Kept in the settings file on this computer.
+              </>
+            }
             sub
           >
             <input
@@ -672,7 +681,14 @@ export default function SettingsPage({ settings, onSave, savedAt }) {
           <SettingRow
             id="ai-model"
             title="Model"
-            description="The Gemini model to ask. A small, fast one is enough."
+            description={
+              <>
+                The Gemini model to ask. A small, fast one is enough.{' '}
+                <ExternalLink href="https://aistudio.google.com/docs/choosing-a-model">
+                  Choosing a model
+                </ExternalLink>
+              </>
+            }
             sub
           >
             <input

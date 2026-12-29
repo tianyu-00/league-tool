@@ -96,7 +96,7 @@ describe('settings store', () => {
       augmentRecognition: false,
       itemAdvice: false,
       aiApiKey: '',
-      aiModel: 'gemini-flash-lite-latest',
+      aiModel: 'gemini-3.5-flash-lite',
       adviceHotkey: 'Alt+I',
       flashKey: 'D',
     })

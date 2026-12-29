@@ -37,7 +37,7 @@ const game = (enemyItems = [3142]) => ({
   gameData: { gameMode: 'KIWI', gameTime: 600 },
 })
 
-function setup({ answer, settings: overrides = {} } = {}) {
+function setup({ answer, settings: overrides = {}, catalog = CATALOG, flags = {} } = {}) {
   let time = 1_000_000
   let phase = 'InProgress'
   let current = { itemAdvice: true, aiApiKey: 'AIzaKEY', aiModel: 'm', ...overrides }
@@ -81,12 +81,13 @@ function setup({ answer, settings: overrides = {} } = {}) {
     live: { get: vi.fn(async () => board) },
     gameData: {
       names: async () => NAMES,
-      itemCatalog: async () => CATALOG,
+      itemCatalog: async () => catalog,
       championId: async () => 25,
       itemTexts: async () => ({ 3142: 'Ghostblade stuff' }),
       itemFlags: async () => ({
-        3084: { antiHeal: false, heals: false },
-        3142: { antiHeal: false, heals: true },
+        3084: { antiHeal: false, heals: false, armor: false, magicResist: false },
+        3142: { antiHeal: false, heals: true, armor: false, magicResist: false },
+        ...flags,
       }),
       championProfiles: async () => ({
         Zed: {
@@ -265,6 +266,49 @@ describe('the item advice', () => {
     t.wait(7000)
     await t.service.tick()
     expect(t.ai.generateJson).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('the answer to enemy healing', () => {
+  const withAnti = [...CATALOG, { id: 3033, name: '凡性的提醒', price: 3000, antiHeal: true }]
+  const answer = (healing, antiHealItemId) => ({
+    ok: true,
+    data: {
+      healing,
+      antiHealItemId,
+      analysis: '',
+      summary: 'x',
+      items: [
+        { id: 3075, reason: 'a' },
+        { id: 3111, reason: 'b' },
+        { id: 3065, reason: 'c' },
+      ],
+    },
+  })
+  const picks = async (t) => {
+    await t.service.tick()
+    t.wait(7000)
+    await t.service.tick()
+    return t.service.get().items.map((i) => i.id)
+  }
+
+  it('puts the item the model named for the healing among the picks', async () => {
+    const t = setup({ catalog: withAnti, answer: answer('heavy', 3033) })
+    expect(await picks(t)).toEqual([3075, 3033, 3111])
+  })
+
+  it('leaves the list alone with no healing, when the team already has one, or for any other item', async () => {
+    const none = setup({ catalog: withAnti, answer: answer('none', 3033) })
+    expect(await picks(none)).toEqual([3075, 3111, 3065])
+    // 3084 is the player's own item here, and it reduces healing
+    const has = setup({
+      catalog: withAnti,
+      answer: answer('heavy', 3033),
+      flags: { 3084: { antiHeal: true, heals: false, armor: false, magicResist: false } },
+    })
+    expect(await picks(has)).toEqual([3075, 3111, 3065])
+    const other = setup({ catalog: withAnti, answer: answer('heavy', 3075) }) // not an anti-heal item
+    expect(await picks(other)).toEqual([3075, 3111, 3065])
   })
 })
 

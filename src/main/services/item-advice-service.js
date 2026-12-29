@@ -41,6 +41,7 @@ const SYSTEM = [
   "Think about what the enemy team deals (physical, magic, true damage), healing and shields, crowd control, who is ahead, what the player's champion needs, and what the player can afford now or soon.",
   'You may also get your previous suggestions and what changed since. Judge the game again from scratch: keep a previous pick only if it is still among the best now, and replace any that the changes make less useful (items the enemies or the player bought, kills, gold). The list should follow the game, so do not repeat it out of habit.',
   'Everything is for the player\'s own champion (the "Me" line). Judge how well each item fits that champion: its role (marksman, mage, assassin, fighter, tank, enchanter or other support), its damage type, what it scales with and how it plays. Any champion can build an off-role item when the game calls for it, and some roles overlap (a support can be an enchanter or a tank), so this is a ranking, not a ban: put the items that fit the champion best first, and suggest an off-role item only when the situation makes it clearly better than the items that fit.',
+  'First set "healing" for the enemy team: "heavy" when two or more enemies heal or shield a lot (healers and enchanters, champions with strong self-heal, lifesteal or omnivamp items), "some" when one does, "none" otherwise. Think of the champions\' kits, not only their items. When healing is "some" or "heavy" and nobody on the player\'s team has an item that reduces healing yet, set "antiHealItemId" to the id of the item marked [reduces healing] that fits the player\'s champion best, and put it among the picks; otherwise set it to 0 (none fits the champion at all, or healing is "none", or the player\'s team already has one).',
   'Answer the situation, not just the champion. First write "analysis": the two or three things about the enemy team and this game that should decide the picks, for example heavy healing or shields, many tanks or high armor, mostly magic damage, lots of crowd control, burst that kills the player fast, or who is ahead. Then choose items that counter those things. For example: a lot of enemy healing and no item that reduces it on the player\'s team yet calls for an item marked [reduces healing]; several tanks or stacked armor calls for armor or magic penetration or percent-health damage; mostly one damage type calls for resistance to it; heavy crowd control calls for tenacity or a cleanse; a fast burst threat calls for a defensive or stasis item. These are examples of reasoning, not a checklist: weigh them against what the player\'s champion can use, the gold, and the time; how well the item fits the champion decides the order.',
   "You may get the popular builds for the player's champion (from OP.GG: what players of that champion usually buy, with how often and how often they win). Use them to judge what fits the champion, but the situation can call for something else.",
   'The catalog tags each item with what it gives (AD, AP, crit, attack speed, on-hit, health, mana, ability haste, armor, magic resist, armor pen, magic pen, tenacity, lifesteal, omnivamp, reduces healing).',
@@ -50,8 +51,10 @@ const SYSTEM = [
 
 const SCHEMA = {
   type: 'OBJECT',
-  propertyOrdering: ['analysis', 'summary', 'items'],
+  propertyOrdering: ['healing', 'antiHealItemId', 'analysis', 'summary', 'items'],
   properties: {
+    healing: { type: 'STRING', format: 'enum', enum: ['none', 'some', 'heavy'] },
+    antiHealItemId: { type: 'INTEGER' },
     analysis: { type: 'STRING' },
     summary: { type: 'STRING' },
     items: {
@@ -63,10 +66,12 @@ const SCHEMA = {
       },
     },
   },
-  required: ['analysis', 'summary', 'items'],
+  required: ['healing', 'antiHealItemId', 'analysis', 'summary', 'items'],
 }
 
 const answerSchema = z.object({
+  antiHealItemId: z.number().int().catch(0),
+  healing: z.string().catch(''),
   analysis: z.string().catch(''),
   summary: z.string().catch(''),
   items: z.array(z.object({ id: z.number().int(), reason: z.string().catch('') })).catch([]),
@@ -263,10 +268,32 @@ export function createItemAdviceService({
         calls,
         ms: now() - started,
         promptChars: prompt.length,
+        healing: answer.healing,
         analysis: answer.analysis.slice(0, 300),
         asked: answer.items.map((i) => i.id),
         shown: items.map((i) => i.id),
       })
+      // The model rated the enemy's healing and named the item that answers it: make sure it is
+      // among the picks (it is the one thing a list made for the champion tends to leave out).
+      const anti = byId.get(answer.antiHealItemId)
+      const teamHasOne = snapshot.players.some(
+        (p) => p.side === 'mine' && p.items.some((id) => flags[id]?.antiHeal),
+      )
+      if (
+        anti?.antiHeal &&
+        answer.healing !== 'none' &&
+        !teamHasOne &&
+        !mine.has(anti.id) &&
+        !items.some((i) => i.id === anti.id)
+      ) {
+        items.splice(Math.min(1, items.length), 0, {
+          id: anti.id,
+          name: anti.name,
+          reason: 'Reduces the enemy’s healing',
+          price: anti.price,
+        })
+        items.length = Math.min(items.length, MAX_ITEMS)
+      }
       // Nothing usable: keep what was showing rather than blanking the panel.
       if (items.length === 0) return set({ error: null })
       previous = items.map(({ id, name, reason }) => ({ id, name, reason }))
@@ -473,7 +500,7 @@ export function buildPrompt(
     return ` [${roles}${p.attackType}, ${p.damageType} damage, dmg ${p.damage} dur ${p.durability} cc ${p.crowdControl} mob ${p.mobility} util ${p.utility}]`
   }
   const line = (/** @type {import('../live/snapshot.js').LivePlayer} */ p) =>
-    `${p.champion}${profile(p.champion)} L${p.level} ${p.kills}/${p.deaths}/${p.assists}${p.isDead ? ' dead' : ''}: ${items(p.items)}`
+    `${p.champion}${profiles[p.champion]?.alias ? ` (${profiles[p.champion].alias})` : ''}${profile(p.champion)} L${p.level} ${p.kills}/${p.deaths}/${p.assists}${p.isDead ? ' dead' : ''}: ${items(p.items)}`
   const me = snapshot.players.find((p) => p.isMe)
   const stats = Object.entries(snapshot.stats)
     .map(([key, value]) => `${key} ${value}`)

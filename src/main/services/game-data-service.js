@@ -70,6 +70,7 @@ export function plainText(description) {
  * How a champion plays, from the client's own data. The ratings run 0 to 3.
  *
  * @typedef {Object} ChampionProfile
+ * @property {string} alias  Riot's English champion key (`Soraka`), for models that know it better.
  * @property {string[]} roles
  * @property {string} attackType  `melee` or `ranged`.
  * @property {string} damageType  `physical`, `magic` or `mixed`.
@@ -103,6 +104,7 @@ export function parseChampionProfile(json) {
   const rating = (/** @type {unknown} */ n) => (Number.isFinite(Number(n)) ? Number(n) : 0)
   const play = json.playstyleInfo ?? {}
   return {
+    alias: '',
     roles: Array.isArray(json.roles) ? json.roles.filter((r) => typeof r === 'string') : [],
     attackType: json.tacticalInfo?.attackType === 'ranged' ? 'ranged' : 'melee',
     damageType: DAMAGE_TYPES[json.tacticalInfo?.damageType] ?? 'mixed',
@@ -465,7 +467,7 @@ export function createGameDataService({ lcu }) {
               profiles.set(id, pending)
             }
             const profile = await pending
-            if (profile) out[name] = profile
+            if (profile) out[name] = { ...profile, alias: map.get(id)?.alias ?? '' }
           }),
         )
       } catch {

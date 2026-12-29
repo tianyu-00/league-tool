@@ -199,6 +199,7 @@ describe('what items do, and how champions play (for the AI advice)', () => {
     const first = await gameData.championProfiles(names)
     expect(first).toEqual({
       Zed: {
+        alias: 'Zed',
         roles: ['assassin'],
         attackType: 'melee',
         damageType: 'physical',

@@ -21,7 +21,9 @@ All notable changes to this project are documented here. The format follows
   for (healing, tanks, one damage type, crowd control, burst) and then picks items that counter
   it. For that it gets counts for the enemy team (tanks, damage types, armor and magic resist
   items, lifesteal), tags on each item (armor pen, magic pen, tenacity, reduces healing, …) and
-  whether your team already has an item that reduces healing. It also gets the popular builds for your champion (for Mayhem from the site chosen for builds, OP.GG's
+  whether your team already has an item that reduces healing. It rates the enemy's healing
+  (none, some, heavy) and, when it is some or heavy and your team has no such item, names the
+  one that suits your champion, which then always makes the list. It also gets the popular builds for your champion (for Mayhem from the site chosen for builds, OP.GG's
   for other modes) (core builds, boots, late
   picks, with how often they are played and won), so it knows what your champion usually buys.
   Picks are ranked by how well they fit your

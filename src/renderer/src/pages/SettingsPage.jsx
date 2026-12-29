@@ -502,24 +502,6 @@ export default function SettingsPage({ settings, onSave, savedAt }) {
           </SettingRow>
 
           <SettingRow
-            id="mayhem-build-source"
-            title="ARAM: Mayhem build"
-            description="Where ARAM: Mayhem’s items and skill order come from: on the Champion info page, for the item set import and for the AI item advice. OP.GG has no Mayhem build, so it shows normal ARAM’s. Summoner spells always come from OP.GG."
-          >
-            <select
-              id="mayhem-build-source"
-              value={buildSource}
-              onChange={(e) =>
-                setBuildSource(/** @type {'opgg' | 'arammayhem'} */ (e.target.value))
-              }
-              className={CONTROL}
-            >
-              <option value="opgg">OP.GG</option>
-              <option value="arammayhem">arammayhem.com</option>
-            </select>
-          </SettingRow>
-
-          <SettingRow
             sub
             disabled={source !== 'opgg'}
             id="opgg-combos"
@@ -536,6 +518,24 @@ export default function SettingsPage({ settings, onSave, savedAt }) {
               />
               {source !== 'opgg' || opggCombos ? 'On' : 'Off'}
             </label>
+          </SettingRow>
+
+          <SettingRow
+            id="mayhem-build-source"
+            title="ARAM: Mayhem build"
+            description="Where ARAM: Mayhem’s items and skill order come from: on the Champion info page, for the item set import and for the AI item advice. OP.GG has no Mayhem build, so it shows normal ARAM’s. Summoner spells always come from OP.GG."
+          >
+            <select
+              id="mayhem-build-source"
+              value={buildSource}
+              onChange={(e) =>
+                setBuildSource(/** @type {'opgg' | 'arammayhem'} */ (e.target.value))
+              }
+              className={CONTROL}
+            >
+              <option value="opgg">OP.GG</option>
+              <option value="arammayhem">arammayhem.com</option>
+            </select>
           </SettingRow>
 
           <SettingRow

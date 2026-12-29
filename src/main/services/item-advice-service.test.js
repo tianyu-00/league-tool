@@ -63,7 +63,23 @@ function setup({ answer, settings: overrides = {} } = {}) {
       onChange: (fn) => (clientListeners.push(fn), () => {}),
     },
     live: { get: vi.fn(async () => board) },
-    gameData: { names: async () => NAMES, itemCatalog: async () => CATALOG },
+    gameData: {
+      names: async () => NAMES,
+      itemCatalog: async () => CATALOG,
+      itemTexts: async () => ({ 3142: 'Ghostblade stuff' }),
+      championProfiles: async () => ({
+        Zed: {
+          roles: ['assassin'],
+          attackType: 'melee',
+          damageType: 'physical',
+          damage: 3,
+          durability: 1,
+          crowdControl: 1,
+          mobility: 3,
+          utility: 0,
+        },
+      }),
+    },
     ai,
     settings: { get: () => current, onChange: (fn) => (settingsListeners.push(fn), () => {}) },
     now: () => time,
@@ -143,6 +159,26 @@ describe('the item advice', () => {
       await t.service.tick()
     }
     expect(t.ai.generateJson).toHaveBeenCalledTimes(2)
+  })
+
+  it('shows the model its last suggestions on the next question', async () => {
+    const t = setup()
+    await t.service.tick()
+    t.wait(7000)
+    await t.service.tick()
+    expect(t.ai.generateJson.mock.calls[0][0].prompt).not.toContain('previous suggestions')
+    t.buy([3142, 3157])
+    await t.service.tick()
+    t.wait(40_000)
+    await t.service.tick()
+    const prompt = t.ai.generateJson.mock.calls[1][0].prompt
+    expect(prompt).toContain(
+      'Your previous suggestions:\n荆棘之甲(3075): armor vs AD\n水银之靴(3111): tenacity',
+    )
+    expect(prompt).toContain(
+      'Zed [assassin, melee, physical damage, dmg 3 dur 1 cc 1 mob 3 util 0]',
+    )
+    expect(prompt).toContain('Ghostblade stuff')
   })
 
   it('asks again about the same picture when the last question got no answer', async () => {
@@ -257,11 +293,16 @@ describe('the prompt', () => {
         },
       ],
     }
-    const text = buildPrompt(snapshot, CATALOG, NAMES)
+    const text = buildPrompt(
+      snapshot,
+      CATALOG.map((i) => (i.id === 3075 ? { ...i, text: '150 health, 75 armor | Thorns' } : i)),
+      NAMES,
+    )
     expect(text).toContain('time 10:03')
     expect(text).toContain('my gold 1130')
     expect(text).toContain('Alistar L9 1/2/3: 心之钢(3084)')
     expect(text).toContain('Zed L9 5/0/1 dead: none')
     expect(text).toContain('3111 水银之靴 1100')
+    expect(text).toContain('3075 荆棘之甲 2700: 150 health, 75 armor | Thorns')
   })
 })

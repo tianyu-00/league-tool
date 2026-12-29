@@ -16,8 +16,10 @@ item lists instead). It is all information the Tab scoreboard shows; nothing hid
 ## What is sent
 
 Text only: game mode and time, the player's gold, items and stats, each player's champion, level,
-scores and item names, and a catalog of buyable finished items (id, name, price) from the client's
-own item list. No screenshots, no account or player names. The key is sent in a header, kept in the
+scores and item names, each champion's profile (roles, melee or ranged, damage type, ratings 0-3
+from the client's champion files), what the items on the board do, the model's previous
+suggestions (so the list stays steady), and a catalog of buyable finished items (id, name, price,
+what it does in this patch) from the client's own item list. The prompt is roughly 10,000 tokens. No screenshots, no account or player names. The key is sent in a header, kept in the
 settings file, redacted from the debug log (a test covers the key and a bare `AIza…` string).
 
 ## When it asks

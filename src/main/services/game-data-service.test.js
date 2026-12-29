@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { createGameDataService, parseList } from './game-data-service.js'
+import { createGameDataService, parseList, plainText } from './game-data-service.js'
 
 // Shapes as the live client serves them (docs/lcu.md); names in the client's language.
 const ITEMS = [
@@ -65,7 +65,7 @@ describe('the item catalog', () => {
     const lcu = { get: vi.fn(async () => raw) }
     const catalog = await createGameDataService({ lcu }).itemCatalog()
     expect(catalog.map((i) => i.id)).toEqual([3084, 3111])
-    expect(catalog[1]).toEqual({ id: 3111, name: 'item3111', price: 1100 })
+    expect(catalog[1]).toEqual({ id: 3111, name: 'item3111', price: 1100, text: '' })
   })
 })
 
@@ -77,6 +77,7 @@ describe('parseList', () => {
       name: '鞋子',
       iconPath: '/lol-game-data/assets/ASSETS/Items/Icons2D/1001_Boots.png',
       price: 0,
+      text: '',
       final: false,
     })
     expect(items.get(2003)?.iconPath).toBeNull()
@@ -155,5 +156,53 @@ describe('game data service', () => {
     gameData.reset()
     await gameData.iconPath('item', 1001)
     expect(lcu.get).toHaveBeenCalledTimes(4)
+  })
+})
+
+describe('what items do, and how champions play (for the AI advice)', () => {
+  it('turns the item markup into plain text', () => {
+    const raw =
+      '<mainText><stats><attention>900</attention>HP<br><attention>100%</attention>regen</stats><br><br><passive>Eat</passive> deals <physicalDamage>70</physicalDamage> &amp; more.</mainText>'
+    expect(plainText(raw)).toBe('900HP 100%regen | Eat deals 70 & more.')
+    expect(plainText(undefined)).toBe('')
+    expect(plainText('x'.repeat(500))).toHaveLength(320)
+  })
+
+  it('reads a champion by name, once, and skips one that cannot be read', async () => {
+    const files = {
+      '/lol-game-data/assets/v1/champion-summary.json': [
+        { id: 238, name: 'Zed', alias: 'Zed' },
+        { id: 98, name: 'Shen', alias: 'Shen' },
+      ],
+      '/lol-game-data/assets/v1/champions/238.json': {
+        roles: ['assassin'],
+        tacticalInfo: { damageType: 'kPhysical', attackType: 'melee' },
+        playstyleInfo: { damage: 3, durability: 1, crowdControl: 1, mobility: 3, utility: 0 },
+      },
+    }
+    const lcu = {
+      get: vi.fn(async (path) => {
+        if (!(path in files)) throw new Error('404')
+        return files[path]
+      }),
+    }
+    const gameData = createGameDataService({ lcu })
+    const names = ['Zed', 'Zed', 'Shen', 'Nobody']
+    const first = await gameData.championProfiles(names)
+    expect(first).toEqual({
+      Zed: {
+        roles: ['assassin'],
+        attackType: 'melee',
+        damageType: 'physical',
+        damage: 3,
+        durability: 1,
+        crowdControl: 1,
+        mobility: 3,
+        utility: 0,
+      },
+    })
+    const calls = lcu.get.mock.calls.length
+    await gameData.championProfiles(['Zed'])
+    expect(lcu.get.mock.calls.length).toBe(calls) // Zed was kept
   })
 })

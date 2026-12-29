@@ -27,9 +27,10 @@ const MAX_ITEMS = 3
 
 const SYSTEM = [
   'You help a League of Legends player decide which items to consider buying next.',
-  "You get the game mode, the time, the player's gold, items and stats, their team and the enemy team with the items everyone owns, and a catalog of buyable finished items.",
-  `Suggest 2 to ${MAX_ITEMS} items from the catalog, by id, best first. Never suggest an item the player already owns or an id that is not in the catalog.`,
+  "You get the game mode, the time, the player's gold, items and stats, their team and the enemy team (each champion with a short profile: roles, melee or ranged, main damage type, and ratings from 0 to 3) with the items everyone owns, what the items on the board do, and a catalog of buyable finished items with what each one does in this patch.",
+  `Suggest 2 to ${MAX_ITEMS} items from the catalog, by id, best first. Never suggest an item the player already owns or an id that is not in the catalog. Go by what the catalog says each item does, not by what you remember of it.`,
   "Think about what the enemy team deals (physical, magic, true damage), healing and shields, crowd control, who is ahead, what the player's champion needs, and what the player can afford now or soon.",
+  'You may also get your previous suggestions. If they still fit, keep them in the same order with the same reasons, and change them only when the game has changed (items bought, gold, who is ahead, new threats).',
   'Give each item a reason of at most 8 words, in English. These are options for the player to weigh, not orders.',
   'Also give "summary": at most 24 characters naming the main threat, such as "3 AD, 1 healer".',
 ].join(' ')
@@ -69,7 +70,7 @@ const clock = (/** @type {number} */ seconds) =>
  * @param {{
  *   clientState: Pick<ClientStateService, 'get' | 'onChange'>,
  *   live: Pick<LiveClient, 'get'>,
- *   gameData: Pick<GameDataService, 'names' | 'itemCatalog'>,
+ *   gameData: Pick<GameDataService, 'names' | 'itemCatalog' | 'itemTexts' | 'championProfiles'>,
  *   ai: Pick<GeminiClient, 'generateJson'>,
  *   settings: Pick<SettingsService, 'get' | 'onChange'>,
  *   now?: () => number,
@@ -125,10 +126,14 @@ export function createItemAdviceService({
   let lastCall = 0
   let calls = 0
   let blocked = false // the key was refused: wait for the settings to change
-  /** @type {{ id: number, name: string, price: number }[] | null} */
+  /** @type {{ id: number, name: string, price: number, text?: string }[] | null} */
   let catalog = null
+  // The last answer, shown to the model next time so the list stays steady.
+  /** @type {{ id: number, name: string, reason: string }[]} */
+  let previous = []
 
   function reset() {
+    previous = []
     lastSignature = ''
     changedAt = 0
     askedSignature = ''
@@ -152,7 +157,12 @@ export function createItemAdviceService({
       }
       const names = await gameData.names('item')
       const { aiApiKey, aiModel } = settings.get()
-      const prompt = buildPrompt(snapshot, catalog, names)
+      const board = [...new Set(snapshot.players.flatMap((p) => p.items))]
+      const [texts, profiles] = await Promise.all([
+        gameData.itemTexts(board),
+        gameData.championProfiles(snapshot.players.map((p) => p.champion)),
+      ])
+      const prompt = buildPrompt(snapshot, catalog, names, { texts, profiles, previous })
       const started = now()
       const result = await ai.generateJson({
         apiKey: aiApiKey,
@@ -196,6 +206,7 @@ export function createItemAdviceService({
       })
       // Nothing usable: keep what was showing rather than blanking the panel.
       if (items.length === 0) return set({ error: null })
+      previous = items.map(({ id, name, reason }) => ({ id, name, reason }))
       set({ items, summary: answer.summary.trim().slice(0, 40), gold: snapshot.gold, error: null })
     } catch (error) {
       askedSignature = ''
@@ -299,28 +310,58 @@ export function createItemAdviceService({
  * The picture of the game as text for the model: names, numbers, nothing about the people.
  *
  * @param {LiveSnapshot} snapshot
- * @param {{ id: number, name: string, price: number }[]} catalog
+ * @param {{ id: number, name: string, price: number, text?: string }[]} catalog
  * @param {Record<number, string>} names  Item names by id.
+ * @param {{
+ *   texts?: Record<number, string>,
+ *   profiles?: Record<string, import('./game-data-service.js').ChampionProfile>,
+ *   previous?: { id: number, name: string, reason: string }[],
+ * }} [extra]  texts: what items on the board do; profiles: champions by name; previous: the last
+ *   suggestions.
  */
-export function buildPrompt(snapshot, catalog, names) {
+export function buildPrompt(
+  snapshot,
+  catalog,
+  names,
+  { texts = {}, profiles = {}, previous = [] } = {},
+) {
   const items = (/** @type {number[]} */ ids) =>
     ids.length ? ids.map((id) => `${names[id] ?? 'item'}(${id})`).join(', ') : 'none'
+  const profile = (/** @type {string} */ champion) => {
+    const p = profiles[champion]
+    if (!p) return ''
+    const roles = p.roles.length ? `${p.roles.join('/')}, ` : ''
+    return ` [${roles}${p.attackType}, ${p.damageType} damage, dmg ${p.damage} dur ${p.durability} cc ${p.crowdControl} mob ${p.mobility} util ${p.utility}]`
+  }
   const line = (/** @type {import('../live/snapshot.js').LivePlayer} */ p) =>
-    `${p.champion} L${p.level} ${p.kills}/${p.deaths}/${p.assists}${p.isDead ? ' dead' : ''}: ${items(p.items)}`
+    `${p.champion}${profile(p.champion)} L${p.level} ${p.kills}/${p.deaths}/${p.assists}${p.isDead ? ' dead' : ''}: ${items(p.items)}`
   const me = snapshot.players.find((p) => p.isMe)
   const stats = Object.entries(snapshot.stats)
     .map(([key, value]) => `${key} ${value}`)
     .join(', ')
+  const inCatalog = new Set(catalog.map((item) => item.id))
+  // Items on the board that are not in the catalog (components, boots): the catalog already says
+  // what the rest do.
+  const others = Object.entries(texts)
+    .filter(([id]) => !inCatalog.has(Number(id)))
+    .map(([id, text]) => `${names[Number(id)] ?? 'item'}(${id}): ${text}`)
   return [
     `Mode ${snapshot.mode}, time ${clock(snapshot.time)}, my gold ${snapshot.gold}.`,
+    'Champion profile: roles, melee or ranged, main damage type, then ratings 0-3 for damage (dmg), durability (dur), crowd control (cc), mobility (mob), utility (util).',
     `Me: ${me ? line(me) : 'unknown'}`,
     `My stats: ${stats || 'unknown'}`,
     'My team:',
     ...snapshot.players.filter((p) => p.side === 'mine' && !p.isMe).map(line),
     'Enemy team:',
     ...snapshot.players.filter((p) => p.side === 'enemy').map(line),
-    'Catalog (id name price):',
-    catalog.map((item) => `${item.id} ${item.name} ${item.price}`).join('\n'),
+    ...(others.length ? ['Other items on the board (what they do):', ...others] : []),
+    ...(previous.length
+      ? ['Your previous suggestions:', ...previous.map((p) => `${p.name}(${p.id}): ${p.reason}`)]
+      : []),
+    'Catalog (id name price: what it does):',
+    catalog
+      .map((item) => `${item.id} ${item.name} ${item.price}${item.text ? `: ${item.text}` : ''}`)
+      .join('\n'),
   ].join('\n')
 }
 

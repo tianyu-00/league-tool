@@ -14,7 +14,9 @@ All notable changes to this project are documented here. The format follows
   right of the screen, only while you hold Tab (or another key you choose, e.g. Alt+I), or with
   one press to show and another to hide, as you choose. Asks when items change (30 seconds
   apart at least, never twice for the same picture), at most 40 times a game. Only champion and item names and numbers are sent.
-  Settings has a Test connection button for the key and model.
+  Settings has a Test connection button for the key and model. The model gets what each item does
+  in the current patch, how each champion plays (damage type, roles, ratings), and its last
+  suggestions, so it goes by this patch's items and keeps the list steady.
 
 ## [0.39.1] - 2026-12-28
 

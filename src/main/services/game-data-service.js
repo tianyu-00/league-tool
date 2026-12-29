@@ -17,16 +17,84 @@
  *   gameModes?: string[],
  *   price?: number,
  *   final?: boolean,
+ *   text?: string,
  * }} GameDataEntry
  *   rarity: augments only; null for others such as event augments.
- *   price, final: items only: the full price, and whether it is a finished item that can be bought
- *   (no component of anything, not a champion's own or an enchantment).
+ *   price, final, text: items only: the full price, whether it is a finished item that can be
+ *   bought (no component of anything, not a champion's own or an enchantment), and what it does
+ *   as plain text.
  *   nameId: augments only, the internal name (`ARAM_Quest_SteelYourHeart`).
  *   alias: champions only, Riot's champion key (`TahmKench`).
  *   gameModes: summoner spells only, the modes the spell can be picked in (`KIWI` is Mayhem).
  */
 
 const ASSET_PREFIX = '/lol-game-data/assets/'
+
+const MAX_ITEM_TEXT = 320
+
+/**
+ * An item's description as plain text: the client marks it up with tags (`<stats>`, `<passive>`,
+ * `<br>`); paragraphs become " | ". Kept short for the AI prompt.
+ *
+ * @param {unknown} description
+ * @returns {string}
+ */
+export function plainText(description) {
+  if (typeof description !== 'string') return ''
+  const text = description
+    .replace(/(?:<br\s*\/?>\s*){2,}/gi, ' | ')
+    .replace(/<br\s*\/?>/gi, ' ')
+    .replace(/<[^>]*>/g, '')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&amp;/g, '&')
+    .replace(/\s+/g, ' ')
+    .replace(/(?:\s*\|\s*)+/g, ' | ')
+    .replace(/^ \| | \| $/g, '')
+    .trim()
+  return text.length > MAX_ITEM_TEXT ? `${text.slice(0, MAX_ITEM_TEXT - 1)}…` : text
+}
+
+/**
+ * How a champion plays, from the client's own data. The ratings run 0 to 3.
+ *
+ * @typedef {Object} ChampionProfile
+ * @property {string[]} roles
+ * @property {string} attackType  `melee` or `ranged`.
+ * @property {string} damageType  `physical`, `magic` or `mixed`.
+ * @property {number} damage
+ * @property {number} durability
+ * @property {number} crowdControl
+ * @property {number} mobility
+ * @property {number} utility
+ */
+
+const DAMAGE_TYPES = /** @type {Record<string, string>} */ ({
+  kPhysical: 'physical',
+  kMagic: 'magic',
+  kMixed: 'mixed',
+})
+
+/**
+ * @param {any} json  A champion's file (`champions/<id>.json`).
+ * @returns {ChampionProfile | null}
+ */
+export function parseChampionProfile(json) {
+  if (!json || typeof json !== 'object') return null
+  const rating = (/** @type {unknown} */ n) => (Number.isFinite(Number(n)) ? Number(n) : 0)
+  const play = json.playstyleInfo ?? {}
+  return {
+    roles: Array.isArray(json.roles) ? json.roles.filter((r) => typeof r === 'string') : [],
+    attackType: json.tacticalInfo?.attackType === 'ranged' ? 'ranged' : 'melee',
+    damageType: DAMAGE_TYPES[json.tacticalInfo?.damageType] ?? 'mixed',
+    damage: rating(play.damage),
+    durability: rating(play.durability),
+    crowdControl: rating(play.crowdControl),
+    mobility: rating(play.mobility),
+    utility: rating(play.utility),
+  }
+}
 
 /** The client's augment rarities (`rarity` in cherry-augments.json). */
 const RARITIES = /** @type {Record<string, AugmentRarity>} */ ({
@@ -121,6 +189,7 @@ export function parseList(kind, json) {
         name,
         iconPath,
         price: Number.isFinite(price) ? price : 0,
+        text: plainText(raw.description),
         final:
           raw.inStore === true &&
           Array.isArray(raw.to) &&
@@ -144,6 +213,8 @@ export function createGameDataService({ lcu }) {
   /** @type {Map<GameDataKind, Promise<Map<number, GameDataEntry>>>} */
   const lists = new Map()
   let generation = 0
+  /** @type {Map<number, Promise<ChampionProfile | null>>} */
+  const profiles = new Map()
 
   /**
    * @param {GameDataKind} kind
@@ -201,16 +272,82 @@ export function createGameDataService({ lcu }) {
      * The finished items that can be bought, with their price, in the client's language. Empty when
      * the list is unavailable.
      *
-     * @returns {Promise<{ id: number, name: string, price: number }[]>}
+     * @returns {Promise<{ id: number, name: string, price: number, text: string }[]>}
      */
     async itemCatalog() {
       try {
         return [...(await list('item'))]
           .filter(([, entry]) => entry.final && entry.name)
-          .map(([id, entry]) => ({ id, name: entry.name, price: entry.price ?? 0 }))
+          .map(([id, entry]) => ({
+            id,
+            name: entry.name,
+            price: entry.price ?? 0,
+            text: entry.text ?? '',
+          }))
       } catch {
         return []
       }
+    },
+
+    /**
+     * What each of these items does, as plain text (any item, finished or not). Items without a
+     * description are left out. Empty when the list is unavailable.
+     *
+     * @param {number[]} ids
+     * @returns {Promise<Record<number, string>>}
+     */
+    async itemTexts(ids) {
+      try {
+        const map = await list('item')
+        /** @type {Record<number, string>} */
+        const out = {}
+        for (const id of ids) {
+          const text = map.get(id)?.text
+          if (text) out[id] = text
+        }
+        return out
+      } catch {
+        return {}
+      }
+    },
+
+    /**
+     * How each champion plays (damage type, roles, ratings), by champion name in the client's
+     * language. Champions that cannot be found or read are left out. Each is fetched once.
+     *
+     * @param {string[]} championNames
+     * @returns {Promise<Record<string, ChampionProfile>>}
+     */
+    async championProfiles(championNames) {
+      /** @type {Record<string, ChampionProfile>} */
+      const out = {}
+      try {
+        const map = await list('champion')
+        const idByName = new Map([...map].map(([id, entry]) => [entry.name, id]))
+        await Promise.all(
+          [...new Set(championNames)].map(async (name) => {
+            const id = idByName.get(name)
+            if (id === undefined) return
+            let pending = profiles.get(id)
+            if (!pending) {
+              const started = generation
+              pending = lcu.get(`${ASSET_PREFIX}v1/champions/${id}.json`).then(
+                (json) => parseChampionProfile(json),
+                () => {
+                  if (started === generation) profiles.delete(id)
+                  return null
+                },
+              )
+              profiles.set(id, pending)
+            }
+            const profile = await pending
+            if (profile) out[name] = profile
+          }),
+        )
+      } catch {
+        // the champion list is unavailable: no profiles
+      }
+      return out
     },
 
     /**
@@ -284,6 +421,7 @@ export function createGameDataService({ lcu }) {
     reset() {
       generation++
       lists.clear()
+      profiles.clear()
     },
   }
 }

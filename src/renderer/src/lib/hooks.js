@@ -16,6 +16,7 @@ import { appendEntries } from './log.js'
  * @property {boolean} postGameAutoOpen
  * @property {boolean} checkUpdatesOnStart
  * @property {'opgg' | 'arammayhem'} championInfoSource
+ * @property {'opgg' | 'arammayhem'} buildSource
  * @property {boolean} opggCombos
  * @property {boolean} debugMode
  * @property {number} togetherThreshold
@@ -453,10 +454,10 @@ export function usePostGame() {
  * @param {boolean} [withCombos]  The "combos with OP.GG" setting, so data is loaded again when it
  *   changes.
  */
-export function useMayhemChampion(championId, source, withCombos = false) {
+export function useMayhemChampion(championId, source, withCombos = false, buildSource = undefined) {
   const [attempt, setAttempt] = useState(0)
   const [result, setResult] = useState(
-    /** @type {{ championId: number, attempt: number, source?: string, withCombos: boolean, value: any } | null} */ (
+    /** @type {{ championId: number, attempt: number, source?: string, buildSource?: string, withCombos: boolean, value: any } | null} */ (
       null
     ),
   )
@@ -464,18 +465,19 @@ export function useMayhemChampion(championId, source, withCombos = false) {
     if (!championId) return
     let active = true
     window.api.getMayhemChampion(championId, source).then((value) => {
-      if (active) setResult({ championId, attempt, source, withCombos, value })
+      if (active) setResult({ championId, attempt, source, buildSource, withCombos, value })
     })
     return () => {
       active = false
     }
-  }, [championId, attempt, source, withCombos])
+  }, [championId, attempt, source, withCombos, buildSource])
   const loading =
     !!championId &&
     !(
       result?.championId === championId &&
       result.attempt === attempt &&
       result.source === source &&
+      result.buildSource === buildSource &&
       result.withCombos === withCombos
     )
   return {

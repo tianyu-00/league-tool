@@ -53,6 +53,7 @@ export default function SettingsPage({ settings, onSave, savedAt }) {
   const [adviceMode, setAdviceMode] = useState(settings.adviceMode)
   const [flashKey, setFlashKey] = useState(settings.flashKey)
   const [source, setSource] = useState(settings.championInfoSource)
+  const [buildSource, setBuildSource] = useState(settings.buildSource)
   const [opggCombos, setOpggCombos] = useState(settings.opggCombos)
   const version = useAppVersion()
   const { status: sgp, check } = useSgpStatus()
@@ -97,6 +98,7 @@ export default function SettingsPage({ settings, onSave, savedAt }) {
     adviceMode !== settings.adviceMode ||
     flashKey !== settings.flashKey ||
     source !== settings.championInfoSource ||
+    buildSource !== settings.buildSource ||
     opggCombos !== settings.opggCombos
 
   async function save() {
@@ -132,6 +134,7 @@ export default function SettingsPage({ settings, onSave, savedAt }) {
       adviceMode,
       flashKey,
       championInfoSource: source,
+      buildSource,
       opggCombos,
     })
     setSaving(false)
@@ -171,6 +174,7 @@ export default function SettingsPage({ settings, onSave, savedAt }) {
     adviceMode,
     flashKey,
     source,
+    buildSource,
     opggCombos,
   ])
   useEffect(() => {
@@ -483,13 +487,31 @@ export default function SettingsPage({ settings, onSave, savedAt }) {
 
           <SettingRow
             id="mayhem-source"
-            title="ARAM: Mayhem data"
-            description="Where ARAM: Mayhem’s augments, combos and build come from. It is used on the Champion info page, in the augment overlay and for the item set import."
+            title="ARAM: Mayhem augments"
+            description="Where ARAM: Mayhem’s augments, tiers and combos come from. It is used on the Champion info page and in the augment overlay."
           >
             <select
               id="mayhem-source"
               value={source}
               onChange={(e) => setSource(/** @type {'opgg' | 'arammayhem'} */ (e.target.value))}
+              className={CONTROL}
+            >
+              <option value="opgg">OP.GG</option>
+              <option value="arammayhem">arammayhem.com</option>
+            </select>
+          </SettingRow>
+
+          <SettingRow
+            id="mayhem-build-source"
+            title="ARAM: Mayhem build"
+            description="Where ARAM: Mayhem’s items and skill order come from: on the Champion info page, for the item set import and for the AI item advice. OP.GG has no Mayhem build, so it shows normal ARAM’s. Summoner spells always come from OP.GG."
+          >
+            <select
+              id="mayhem-build-source"
+              value={buildSource}
+              onChange={(e) =>
+                setBuildSource(/** @type {'opgg' | 'arammayhem'} */ (e.target.value))
+              }
               className={CONTROL}
             >
               <option value="opgg">OP.GG</option>

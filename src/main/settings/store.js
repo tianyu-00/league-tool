@@ -22,9 +22,13 @@ import { parseKeys } from '../overlay/keys.js'
  *   `celebration` line in the champion select chat. Off by default.
  * @property {number} togetherThreshold  How many of two players' recent games on the same team make
  *   them "often together" on the Current match page (2 to 10). 3 by default.
- * @property {'opgg' | 'arammayhem'} championInfoSource  Where the ARAM: Mayhem data (augments,
- *   build, combos) comes from on the Champion info page and in the overlay: OP.GG, or
- *   arammayhem.com. OP.GG by default.
+ * @property {'opgg' | 'arammayhem'} championInfoSource  Where the ARAM: Mayhem augments, tiers and
+ *   combos come from on the Champion info page and in the overlay: OP.GG, or arammayhem.com. OP.GG
+ *   by default.
+ * @property {'opgg' | 'arammayhem'} buildSource  Where the ARAM: Mayhem build (items) comes from:
+ *   on the Champion info page, for the item set import and for the item advice. A file saved
+ *   before this existed takes the value of `championInfoSource`. OP.GG by default. The summoner
+ *   spells always come from OP.GG (arammayhem.com has none).
  * @property {boolean} opggCombos  Show arammayhem.com's combos (and their comments) next to OP.GG's
  *   data too, on Champion info and in the overlay. Off by default; arammayhem.com data needs no
  *   setting.
@@ -82,6 +86,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   postGameAutoOpen: true,
   checkUpdatesOnStart: true,
   championInfoSource: 'opgg',
+  buildSource: 'opgg',
   opggCombos: false,
   debugMode: false,
   togetherThreshold: 3,
@@ -124,6 +129,7 @@ const fields = {
   postGameAutoOpen: z.boolean(),
   checkUpdatesOnStart: z.boolean(),
   championInfoSource: z.enum(['opgg', 'arammayhem']),
+  buildSource: z.enum(['opgg', 'arammayhem']),
   opggCombos: z.boolean(),
   debugMode: z.boolean(),
   togetherThreshold: z.number().int().min(2).max(10),
@@ -184,6 +190,8 @@ export function parseSettings(raw) {
     const result = schema.safeParse(/** @type {Record<string, unknown>} */ (source)[key])
     if (result.success) settings[key] = result.data
   }
+  // Before the build had its own source, the one setting covered both: keep what the player chose.
+  if (!('buildSource' in source)) settings.buildSource = settings.championInfoSource
   return /** @type {Settings} */ (settings)
 }
 

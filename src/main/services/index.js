@@ -171,8 +171,8 @@ export async function createServices({
     stats,
     settings,
     mayhemBuild: async (championId) => {
-      const result = await mayhem.getMayhemChampion(championId, 'arammayhem')
-      if (!result.ok || !result.build) throw new Error('No build from arammayhem.com')
+      const result = await mayhem.getMayhemBuild(championId, 'arammayhem')
+      if (!result.ok) throw new Error('No build from arammayhem.com')
       return result.build
     },
   })
@@ -187,17 +187,21 @@ export async function createServices({
     live: createLiveClient(),
     gameData,
     ai: createGeminiClient({ fetchImpl: tracedFetch }),
-    // Mayhem's builds come from arammayhem.com (normal ARAM's from OP.GG if that site fails).
+    // Mayhem's build comes from the site the player chose for builds (OP.GG's normal ARAM build if
+    // that site fails).
     championBuild: async (request) => {
-      let { mode } = request
-      if (mode === 'mayhem') {
-        const result = await mayhem.getMayhemChampion(request.championId, 'arammayhem')
-        if (result.ok && result.build) {
-          return { ok: true, build: result.build, source: 'arammayhem.com' }
+      const label = (/** @type {string} */ source) =>
+        source === 'arammayhem' ? 'arammayhem.com' : 'OP.GG'
+      if (request.mode === 'mayhem') {
+        let result = await mayhem.getMayhemBuild(request.championId)
+        if (!result.ok && settings.get().buildSource === 'arammayhem') {
+          result = await mayhem.getMayhemBuild(request.championId, 'opgg')
         }
-        mode = 'aram'
+        return result.ok
+          ? { ok: true, build: result.build, source: label(result.source) }
+          : { ok: false }
       }
-      const result = await mayhem.getChampionBuild({ ...request, mode })
+      const result = await mayhem.getChampionBuild(request)
       return result.ok ? { ok: true, build: result.build, source: 'OP.GG' } : { ok: false }
     },
     settings,

@@ -21,11 +21,16 @@ All notable changes to this project are documented here. The format follows
   for (healing, tanks, one damage type, crowd control, burst) and then picks items that counter
   it. For that it gets counts for the enemy team (tanks, damage types, armor and magic resist
   items, lifesteal), tags on each item (armor pen, magic pen, tenacity, reduces healing, …) and
-  whether your team already has an item that reduces healing. It also gets the popular builds for your champion (arammayhem.com's for Mayhem, OP.GG's for
-  other modes) (core builds, boots, late
+  whether your team already has an item that reduces healing. It also gets the popular builds for your champion (for Mayhem from the site chosen for builds, OP.GG's
+  for other modes) (core builds, boots, late
   picks, with how often they are played and won), so it knows what your champion usually buys.
   Picks are ranked by how well they fit your
   own champion and its role, and an off-role item only comes up when the game clearly calls for it.
+- ARAM: Mayhem build source: the build (items and skill order) has its own source setting, apart
+  from the augments, tiers and combos, so you can take arammayhem.com's build with OP.GG's augments
+  (or the other way round). It is used on Champion info, for the item set import and for the AI
+  item advice. Summoner spells always come from OP.GG (arammayhem.com has none). A settings file
+  from before takes the old single choice for both.
 
 ## [0.39.1] - 2026-12-28
 

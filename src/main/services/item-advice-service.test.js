@@ -1,5 +1,10 @@
 import { describe, expect, it, vi } from 'vitest'
-import { buildPrompt, createItemAdviceService, describeChanges } from './item-advice-service.js'
+import {
+  buildPrompt,
+  createItemAdviceService,
+  describeBuild,
+  describeChanges,
+} from './item-advice-service.js'
 
 const CATALOG = [
   { id: 3075, name: '荆棘之甲', price: 2700 },
@@ -57,6 +62,16 @@ function setup({ answer, settings: overrides = {} } = {}) {
         },
     ),
   }
+  const championBuild = vi.fn(async () => ({
+    ok: true,
+    build: {
+      games: 5000,
+      starterItems: [],
+      coreItems: [{ ids: [3084, 3075], pickRate: 0.4, winRate: 0.55, games: 100 }],
+      boots: [{ ids: [3111], pickRate: 0.7, winRate: null, games: 100 }],
+      lastItems: [],
+    },
+  }))
   const service = createItemAdviceService({
     clientState: {
       get: () => ({ phase }),
@@ -66,6 +81,7 @@ function setup({ answer, settings: overrides = {} } = {}) {
     gameData: {
       names: async () => NAMES,
       itemCatalog: async () => CATALOG,
+      championId: async () => 25,
       itemTexts: async () => ({ 3142: 'Ghostblade stuff' }),
       itemFlags: async () => ({
         3084: { antiHeal: false, heals: false },
@@ -85,6 +101,7 @@ function setup({ answer, settings: overrides = {} } = {}) {
       }),
     },
     ai,
+    championBuild,
     settings: { get: () => current, onChange: (fn) => (settingsListeners.push(fn), () => {}) },
     now: () => time,
     pollMs: 1e9,
@@ -92,6 +109,7 @@ function setup({ answer, settings: overrides = {} } = {}) {
   return {
     service,
     ai,
+    championBuild,
     wait: (ms) => (time += ms),
     buy: (items) => (board = game(items)),
     setPhase(next) {
@@ -338,5 +356,13 @@ describe('what changed between two pictures', () => {
       'My gold 100 -> 900',
     ])
     expect(describeChanges(at(100, [3142], 2), at(100, [3142], 2), NAMES)).toEqual([])
+  })
+})
+
+describe('the popular build', () => {
+  it('says nothing when there is no data', () => {
+    expect(
+      describeBuild({ games: 1, starterItems: [], coreItems: [], boots: [], lastItems: [] }, {}),
+    ).toEqual([])
   })
 })

@@ -14,6 +14,7 @@ import { z } from 'zod'
  * @property {number} kills
  * @property {number} deaths
  * @property {number} assists
+ * @property {string} position  `TOP`, `UTILITY` ... on Summoner's Rift; empty in other modes.
  * @property {number[]} items  Item ids (a stack counts once; consumables are left out).
  *
  * @typedef {Object} LiveSnapshot
@@ -29,6 +30,7 @@ const num = z.number().catch(0)
 const rawPlayer = z.object({
   championName: z.string().catch(''),
   team: z.string().catch(''),
+  position: z.string().catch(''),
   isDead: z.boolean().catch(false),
   level: num,
   riotId: z.string().catch(''),
@@ -96,6 +98,7 @@ export function parseSnapshot(raw) {
       side: p.team === me.team ? 'mine' : 'enemy',
       isMe: p === me,
       isDead: p.isDead,
+      position: p.position,
       level: p.level,
       kills: p.scores.kills,
       deaths: p.scores.deaths,

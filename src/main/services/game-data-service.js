@@ -421,6 +421,21 @@ export function createGameDataService({ lcu }) {
     },
 
     /**
+     * A champion's id from its name in the client's language, or null.
+     *
+     * @param {string} name
+     * @returns {Promise<number | null>}
+     */
+    async championId(name) {
+      try {
+        for (const [id, entry] of await list('champion')) if (entry.name === name) return id
+      } catch {
+        // the list is unavailable
+      }
+      return null
+    },
+
+    /**
      * How each champion plays (damage type, roles, ratings), by champion name in the client's
      * language. Champions that cannot be found or read are left out. Each is fetched once.
      *

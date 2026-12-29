@@ -21,7 +21,9 @@ All notable changes to this project are documented here. The format follows
   for (healing, tanks, one damage type, crowd control, burst) and then picks items that counter
   it. For that it gets counts for the enemy team (tanks, damage types, armor and magic resist
   items, lifesteal), tags on each item (armor pen, magic pen, tenacity, reduces healing, …) and
-  whether your team already has an item that reduces healing. Picks are ranked by how well they fit your
+  whether your team already has an item that reduces healing. It also gets OP.GG's popular builds for your champion (core builds, boots, late
+  picks, with how often they are played and won), so it knows what your champion usually buys.
+  Picks are ranked by how well they fit your
   own champion and its role, and an off-role item only comes up when the game clearly calls for it.
 
 ## [0.39.1] - 2026-12-28

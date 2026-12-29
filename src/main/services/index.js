@@ -187,6 +187,7 @@ export async function createServices({
     live: createLiveClient(),
     gameData,
     ai: createGeminiClient({ fetchImpl: tracedFetch }),
+    championBuild: (request) => mayhem.getChampionBuild(request),
     settings,
     debug,
   })

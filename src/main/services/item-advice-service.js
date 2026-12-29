@@ -1,5 +1,6 @@
 import { EventEmitter } from 'node:events'
 import { z } from 'zod'
+import { opggPosition } from '@shared/modes.js'
 import { itemSignature, parseSnapshot } from '../live/snapshot.js'
 
 /** @typedef {import('./client-state-service.js').ClientStateService} ClientStateService */
@@ -22,6 +23,14 @@ import { itemSignature, parseSnapshot } from '../live/snapshot.js'
  * @property {string | null} error  Why there is no (new) advice, for the player.
  */
 
+/** The build data OP.GG has for a game mode (Mayhem has none of its own: normal ARAM's is used). */
+const BUILD_MODES = /** @type {Record<string, string>} */ ({
+  KIWI: 'aram',
+  ARAM: 'aram',
+  CLASSIC: 'rift',
+  URF: 'urf',
+})
+
 const IN_GAME_PHASES = new Set(['InProgress', 'Reconnect'])
 const MAX_ITEMS = 3
 
@@ -33,6 +42,7 @@ const SYSTEM = [
   'You may also get your previous suggestions and what changed since. Judge the game again from scratch: keep a previous pick only if it is still among the best now, and replace any that the changes make less useful (items the enemies or the player bought, kills, gold). The list should follow the game, so do not repeat it out of habit.',
   'Everything is for the player\'s own champion (the "Me" line). Judge how well each item fits that champion: its role (marksman, mage, assassin, fighter, tank, enchanter or other support), its damage type, what it scales with and how it plays. Any champion can build an off-role item when the game calls for it, and some roles overlap (a support can be an enchanter or a tank), so this is a ranking, not a ban: put the items that fit the champion best first, and suggest an off-role item only when the situation makes it clearly better than the items that fit.',
   'Answer the situation, not just the champion. First write "analysis": the two or three things about the enemy team and this game that should decide the picks, for example heavy healing or shields, many tanks or high armor, mostly magic damage, lots of crowd control, burst that kills the player fast, or who is ahead. Then choose items that counter those things. For example: a lot of enemy healing and no item that reduces it on the player\'s team yet calls for an item marked [reduces healing]; several tanks or stacked armor calls for armor or magic penetration or percent-health damage; mostly one damage type calls for resistance to it; heavy crowd control calls for tenacity or a cleanse; a fast burst threat calls for a defensive or stasis item. These are examples of reasoning, not a checklist: weigh them against what the player\'s champion can use, the gold, and the time; how well the item fits the champion decides the order.',
+  "You may get the popular builds for the player's champion (from OP.GG: what players of that champion usually buy, with how often and how often they win). Use them to judge what fits the champion, but the situation can call for something else.",
   'The catalog tags each item with what it gives (AD, AP, crit, attack speed, on-hit, health, mana, ability haste, armor, magic resist, armor pen, magic pen, tenacity, lifesteal, omnivamp, reduces healing).',
   'Give each item a reason of at most 8 words, in English. These are options for the player to weigh, not orders.',
   'Also give "summary": at most 24 characters naming the main threat, such as "3 AD, 1 healer".',
@@ -76,8 +86,9 @@ const clock = (/** @type {number} */ seconds) =>
  * @param {{
  *   clientState: Pick<ClientStateService, 'get' | 'onChange'>,
  *   live: Pick<LiveClient, 'get'>,
- *   gameData: Pick<GameDataService, 'names' | 'itemCatalog' | 'itemTexts' | 'itemFlags' | 'championProfiles'>,
+ *   gameData: Pick<GameDataService, 'names' | 'itemCatalog' | 'itemTexts' | 'itemFlags' | 'championProfiles' | 'championId'>,
  *   ai: Pick<GeminiClient, 'generateJson'>,
+ *   championBuild?: (request: { championId: number, mode: string, position?: string }) => Promise<{ ok: boolean, build?: import('../stats/types.js').ChampionBuild }>,
  *   settings: Pick<SettingsService, 'get' | 'onChange'>,
  *   now?: () => number,
  *   pollMs?: number,
@@ -92,6 +103,7 @@ export function createItemAdviceService({
   live,
   gameData,
   ai,
+  championBuild = async () => ({ ok: false }),
   settings,
   now = Date.now,
   pollMs = 3000,
@@ -139,16 +151,47 @@ export function createItemAdviceService({
   let previous = []
   /** @type {LiveSnapshot | null} */
   let previousSnapshot = null
+  // The popular builds of the player's champion, as prompt lines (read once per game).
+  /** @type {string[] | null} */
+  let buildLines = null
 
   function reset() {
     previous = []
     previousSnapshot = null
+    buildLines = null
     lastSignature = ''
     changedAt = 0
     askedSignature = ''
     lastCall = 0
     calls = 0
     blocked = false
+  }
+
+  /**
+   * The popular builds for the player's champion in this mode (OP.GG), or null when there are none
+   * (so the next question tries again).
+   *
+   * @param {LiveSnapshot} snapshot
+   * @param {Record<number, string>} names
+   * @returns {Promise<string[] | null>}
+   */
+  async function popularBuild(snapshot, names) {
+    const mode = BUILD_MODES[snapshot.mode]
+    const me = snapshot.players.find((p) => p.isMe)
+    if (!mode || !me) return []
+    try {
+      const championId = await gameData.championId(me.champion)
+      if (championId === null) return null
+      const result = await championBuild({
+        championId,
+        mode,
+        ...(mode === 'rift' && opggPosition(me.position) ? { position: me.position } : {}),
+      })
+      if (!result.ok || !result.build) return null
+      return describeBuild(result.build, names)
+    } catch {
+      return null
+    }
   }
 
   /** @param {LiveSnapshot} snapshot */
@@ -172,6 +215,7 @@ export function createItemAdviceService({
         gameData.itemFlags(board),
         gameData.championProfiles(snapshot.players.map((p) => p.champion)),
       ])
+      buildLines ??= await popularBuild(snapshot, names)
       const changes = previousSnapshot ? describeChanges(previousSnapshot, snapshot, names) : []
       const prompt = buildPrompt(snapshot, catalog, names, {
         texts,
@@ -179,6 +223,7 @@ export function createItemAdviceService({
         profiles,
         previous,
         changes,
+        build: buildLines ?? [],
       })
       const started = now()
       const result = await ai.generateJson({
@@ -326,6 +371,35 @@ export function createItemAdviceService({
 }
 
 /**
+ * The most played builds of a champion as prompt lines.
+ *
+ * @param {import('../stats/types.js').ChampionBuild} build
+ * @param {Record<number, string>} names  Item names by id.
+ * @returns {string[]}
+ */
+export function describeBuild(build, names) {
+  const row = (/** @type {import('../stats/types.js').BuildOption} */ o) => {
+    const items = o.ids.map((id) => names[id] ?? 'item').join(' + ')
+    const win =
+      o.winRate === null || o.winRate === undefined ? '' : `, won ${Math.round(o.winRate * 100)}%`
+    return `${items} (played ${Math.round(o.pickRate * 100)}%${win})`
+  }
+  /** @type {[string, import('../stats/types.js').BuildOption[], number][]} */
+  const groups = [
+    ['Starting items', build.starterItems, 2],
+    ['Core builds', build.coreItems, 3],
+    ['Boots', build.boots, 2],
+    ['Last items (late picks)', build.lastItems, 6],
+  ]
+  const lines = groups
+    .filter(([, options]) => options.length > 0)
+    .map(([label, options, n]) => `  ${label}: ${options.slice(0, n).map(row).join('; ')}`)
+  return lines.length
+    ? [`Popular builds for my champion (OP.GG, ${build.games} games, Emerald+):`, ...lines]
+    : []
+}
+
+/**
  * What differs between two pictures of the same game, one line each: items bought or sold, kills
  * and the player's gold.
  *
@@ -376,6 +450,7 @@ export function describeChanges(before, after, names) {
  *   profiles?: Record<string, import('./game-data-service.js').ChampionProfile>,
  *   previous?: { id: number, name: string, reason: string }[],
  *   changes?: string[],
+ *   build?: string[],
  * }} [extra]  texts: what items on the board do; profiles: champions by name; previous: the last
  *   suggestions.
  */
@@ -383,7 +458,7 @@ export function buildPrompt(
   snapshot,
   catalog,
   names,
-  { texts = {}, flags = {}, profiles = {}, previous = [], changes = [] } = {},
+  { texts = {}, flags = {}, profiles = {}, previous = [], changes = [], build = [] } = {},
 ) {
   const items = (/** @type {number[]} */ ids) =>
     ids.length ? ids.map((id) => `${names[id] ?? 'item'}(${id})`).join(', ') : 'none'
@@ -446,6 +521,7 @@ export function buildPrompt(
     'Enemy team:',
     ...snapshot.players.filter((p) => p.side === 'enemy').map(line),
     ...(enemySummary ? [enemySummary] : []),
+    ...build,
     `Reduces healing already on my team: ${who(mineSide, 'antiHeal')}`,
     `Lifesteal or omnivamp items on the enemy team: ${who(enemySide, 'heals')}`,
     ...(others.length ? ['Other items on the board (what they do):', ...others] : []),

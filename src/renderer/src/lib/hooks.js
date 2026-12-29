@@ -31,6 +31,10 @@ import { appendEntries } from './log.js'
  * @property {boolean} autoRunes
  * @property {boolean} champSelectAutoOpen
  * @property {boolean} augmentRecognition
+ * @property {boolean} itemAdvice
+ * @property {string} aiApiKey
+ * @property {string} aiModel
+ * @property {string} adviceHotkey
  * @property {'keep' | 'D' | 'F'} flashKey
  */
 

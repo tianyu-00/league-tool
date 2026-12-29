@@ -55,6 +55,11 @@ import { DEFAULT_UI_SCALE, UI_SCALE_VALUES } from '@shared/ui-scale.js'
  * @property {boolean} augmentRecognition  In an ARAM: Mayhem game, read the augment choice off the
  *   display the game is on (screen capture) to know which augments are offered, and show the in-game
  *   overlay (stats and combos over the cards) for them. Off by default.
+ * @property {boolean} itemAdvice  In a game, ask an AI model (Gemini) which items to consider and
+ *   show them in the overlay. Needs the player's own API key. Off by default.
+ * @property {string} aiApiKey  The player's Gemini API key (kept in this file, never logged).
+ * @property {string} aiModel  The Gemini model to ask.
+ * @property {string} adviceHotkey  The key that hides and shows the item advice in a game.
  * @property {'keep' | 'D' | 'F'} flashKey  Which key Flash goes on when the app sets the
  *   player's spells: the first slot (D by default), the second (F), or wherever the player already
  *   has it.
@@ -88,6 +93,10 @@ export const DEFAULT_SETTINGS = Object.freeze({
   autoRunes: false,
   champSelectAutoOpen: true,
   augmentRecognition: false,
+  itemAdvice: false,
+  aiApiKey: '',
+  aiModel: 'gemini-flash-lite-latest',
+  adviceHotkey: 'Alt+I',
   flashKey: 'keep',
 })
 
@@ -125,6 +134,19 @@ const fields = {
   autoRunes: z.boolean(),
   champSelectAutoOpen: z.boolean(),
   augmentRecognition: z.boolean(),
+  itemAdvice: z.boolean(),
+  aiApiKey: z
+    .string()
+    .max(200)
+    .transform((value) => value.trim()),
+  aiModel: z
+    .string()
+    .trim()
+    .regex(/^[\w.-]{1,80}$/),
+  adviceHotkey: z
+    .string()
+    .trim()
+    .regex(/^[\w+]{1,40}$/),
   flashKey: z.enum(['keep', 'D', 'F']),
 }
 

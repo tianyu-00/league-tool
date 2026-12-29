@@ -6,6 +6,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Item advice (experimental, off by default): in a game, asks Google's Gemini model (your own API
+  key) which items to consider, from your gold, items and stats and what everyone owns (the Live
+  Client Data API, what the Tab scoreboard shows). Shows up to three with a short reason at the
+  right of the screen; Alt+I (changeable) hides and shows it. Asks when items change, at most 40
+  times a game. Only champion and item names and numbers are sent.
+
 ## [0.39.1] - 2026-12-28
 
 ### Fixed

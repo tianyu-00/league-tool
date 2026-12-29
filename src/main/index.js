@@ -1,10 +1,11 @@
 import { join } from 'node:path'
-import { app, BrowserWindow, desktopCapturer, screen, shell } from 'electron'
+import { app, BrowserWindow, desktopCapturer, globalShortcut, screen, shell } from 'electron'
 import { APP_NAME } from '@shared/app-info.js'
 import { titleBarHeight } from '@shared/ui-scale.js'
 import { WINDOW_THEME } from '@shared/window-theme.js'
 import { registerIpc } from './ipc.js'
 import { handleAssetProtocol, registerAssetScheme } from './protocol.js'
+import { createAdviceHotkey } from './overlay/advice-hotkey.js'
 import { createOverlayWindow } from './overlay/window.js'
 import { createServices } from './services/index.js'
 import { createScreenCapture } from './vision/capture.js'
@@ -108,6 +109,13 @@ app.whenReady().then(async () => {
         : win.loadFile(join(import.meta.dirname, '../renderer/overlay.html')),
     overlay: services.overlay,
     augments: services.augments,
+    advice: services.itemAdvice,
+  })
+  const adviceHotkey = createAdviceHotkey({
+    globalShortcut,
+    advice: services.itemAdvice,
+    settings: services.settings,
+    log: (message) => console.warn(message),
   })
   handleAssetProtocol(services)
   createWindow(services.settings.get().uiScale)
@@ -121,6 +129,8 @@ app.whenReady().then(async () => {
   app.on('will-quit', () => {
     services.connection.stop()
     services.augments.stop()
+    services.itemAdvice.stop()
+    adviceHotkey.stop()
     overlayWindow.close()
   })
   app.on('activate', () => {

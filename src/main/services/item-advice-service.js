@@ -1,0 +1,301 @@
+import { EventEmitter } from 'node:events'
+import { z } from 'zod'
+import { itemSignature, parseSnapshot } from '../live/snapshot.js'
+
+/** @typedef {import('./client-state-service.js').ClientStateService} ClientStateService */
+/** @typedef {import('./game-data-service.js').GameDataService} GameDataService */
+/** @typedef {import('./settings-service.js').SettingsService} SettingsService */
+/** @typedef {import('../live/client.js').LiveClient} LiveClient */
+/** @typedef {import('../ai/gemini.js').GeminiClient} GeminiClient */
+/** @typedef {import('../live/snapshot.js').LiveSnapshot} LiveSnapshot */
+
+/**
+ * What the overlay shows. `visible` is false when there is nothing to show or the player hid it.
+ *
+ * @typedef {Object} AdviceState
+ * @property {boolean} active  A game is on and the advice is working (the hotkey is live).
+ * @property {boolean} visible
+ * @property {boolean} hidden  The player hid it with the hotkey.
+ * @property {string} summary  What the model saw as the main threat, a few words.
+ * @property {number} gold
+ * @property {{ id: number, name: string, reason: string, price: number }[]} items
+ * @property {string | null} error  Why there is no (new) advice, for the player.
+ */
+
+const IN_GAME_PHASES = new Set(['InProgress', 'Reconnect'])
+const MAX_ITEMS = 3
+
+const SYSTEM = [
+  'You help a League of Legends player decide which items to consider buying next.',
+  "You get the game mode, the time, the player's gold, items and stats, their team and the enemy team with the items everyone owns, and a catalog of buyable finished items.",
+  `Suggest 2 to ${MAX_ITEMS} items from the catalog, by id, best first. Never suggest an item the player already owns or an id that is not in the catalog.`,
+  "Think about what the enemy team deals (physical, magic, true damage), healing and shields, crowd control, who is ahead, what the player's champion needs, and what the player can afford now or soon.",
+  'Give each item a reason of at most 8 words, in English. These are options for the player to weigh, not orders.',
+  'Also give "summary": at most 24 characters naming the main threat, such as "3 AD, 1 healer".',
+].join(' ')
+
+const SCHEMA = {
+  type: 'OBJECT',
+  properties: {
+    summary: { type: 'STRING' },
+    items: {
+      type: 'ARRAY',
+      items: {
+        type: 'OBJECT',
+        properties: { id: { type: 'INTEGER' }, reason: { type: 'STRING' } },
+        required: ['id', 'reason'],
+      },
+    },
+  },
+  required: ['summary', 'items'],
+}
+
+const answerSchema = z.object({
+  summary: z.string().catch(''),
+  items: z.array(z.object({ id: z.number().int(), reason: z.string().catch('') })).catch([]),
+})
+
+const clock = (/** @type {number} */ seconds) =>
+  `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`
+
+/**
+ * Asks an AI model (the player's own Gemini key) which items to consider, from the game's live
+ * picture, and keeps the answer for the overlay. It reads the Live Client Data API, which holds
+ * only what the player sees on the Tab scoreboard. It asks again only when someone's items change
+ * (after a pause, so a burst of purchases counts once), now and then otherwise, never more than a
+ * set number of times per game, and never in a hurry after an error.
+ *
+ * @param {{
+ *   clientState: Pick<ClientStateService, 'get' | 'onChange'>,
+ *   live: Pick<LiveClient, 'get'>,
+ *   gameData: Pick<GameDataService, 'names' | 'itemCatalog'>,
+ *   ai: Pick<GeminiClient, 'generateJson'>,
+ *   settings: Pick<SettingsService, 'get' | 'onChange'>,
+ *   now?: () => number,
+ *   pollMs?: number,
+ *   quietMs?: number,
+ *   minGapMs?: number,
+ *   refreshMs?: number,
+ *   maxCalls?: number,
+ *   debug?: (message: string, data?: unknown) => void,
+ * }} deps
+ */
+export function createItemAdviceService({
+  clientState,
+  live,
+  gameData,
+  ai,
+  settings,
+  now = Date.now,
+  pollMs = 3000,
+  quietMs = 6000,
+  minGapMs = 25_000,
+  refreshMs = 240_000,
+  maxCalls = 40,
+  debug = () => {},
+}) {
+  const emitter = new EventEmitter()
+  /** @type {AdviceState} */
+  const EMPTY = {
+    active: false,
+    visible: false,
+    hidden: false,
+    summary: '',
+    gold: 0,
+    items: [],
+    error: null,
+  }
+  let state = EMPTY
+  /** @param {Partial<AdviceState>} patch */
+  function set(patch) {
+    const next = { ...state, ...patch }
+    next.visible = next.active && !next.hidden && next.items.length > 0
+    if (JSON.stringify(next) === JSON.stringify(state)) return
+    state = next
+    emitter.emit('change', state)
+  }
+
+  /** @type {ReturnType<typeof setInterval> | null} */
+  let timer = null
+  let busy = false
+  // Per game:
+  let lastSignature = ''
+  let changedAt = 0
+  let pending = false
+  let lastCall = 0
+  let calls = 0
+  let blocked = false // the key was refused: wait for the settings to change
+  /** @type {{ id: number, name: string, price: number }[] | null} */
+  let catalog = null
+
+  function reset() {
+    lastSignature = ''
+    changedAt = 0
+    pending = false
+    lastCall = 0
+    calls = 0
+    blocked = false
+  }
+
+  /** @param {LiveSnapshot} snapshot */
+  async function ask(snapshot) {
+    busy = true
+    calls++
+    lastCall = now()
+    pending = false
+    try {
+      catalog ??= await gameData.itemCatalog()
+      if (catalog.length === 0) {
+        set({ error: 'The League client’s item list is not available.' })
+        return
+      }
+      const names = await gameData.names('item')
+      const { aiApiKey, aiModel } = settings.get()
+      const prompt = buildPrompt(snapshot, catalog, names)
+      const started = now()
+      const result = await ai.generateJson({
+        apiKey: aiApiKey,
+        model: aiModel,
+        system: SYSTEM,
+        prompt,
+        schema: SCHEMA,
+      })
+      if (!result.ok) {
+        debug('Item advice: no answer', { reason: result.reason, calls })
+        if (result.reason === 'BAD_KEY' || result.reason === 'NO_KEY') blocked = true
+        // Rate limited: do not ask again for a minute.
+        if (result.reason === 'RATE_LIMITED') lastCall = now() + 60_000
+        set({ error: result.message })
+        return
+      }
+      const answer = answerSchema.parse(result.data)
+      const mine = new Set(snapshot.players.find((p) => p.isMe)?.items ?? [])
+      const byId = new Map(catalog.map((item) => [item.id, item]))
+      const seen = new Set()
+      const items = []
+      for (const pick of answer.items) {
+        const item = byId.get(pick.id)
+        if (!item || mine.has(item.id) || seen.has(item.id)) continue
+        seen.add(item.id)
+        items.push({
+          id: item.id,
+          name: item.name,
+          reason: pick.reason.trim().slice(0, 90),
+          price: item.price,
+        })
+        if (items.length === MAX_ITEMS) break
+      }
+      debug('Item advice: answered', {
+        calls,
+        ms: now() - started,
+        promptChars: prompt.length,
+        asked: answer.items.map((i) => i.id),
+        shown: items.map((i) => i.id),
+      })
+      // Nothing usable: keep what was showing rather than blanking the panel.
+      if (items.length === 0) return set({ error: null })
+      set({ items, summary: answer.summary.trim().slice(0, 40), gold: snapshot.gold, error: null })
+    } catch (error) {
+      debug('Item advice: failed', { error: /** @type {Error} */ (error)?.message })
+      set({ error: 'Could not get advice.' })
+    } finally {
+      busy = false
+    }
+  }
+
+  async function tick() {
+    if (busy || blocked) return
+    let snapshot
+    try {
+      snapshot = parseSnapshot(await live.get('/liveclientdata/allgamedata'))
+    } catch {
+      return // the game is loading, or just closed
+    }
+    if (!snapshot) return
+    const at = now()
+    const signature = itemSignature(snapshot)
+    if (signature !== lastSignature) {
+      lastSignature = signature
+      changedAt = at
+      pending = true
+    }
+    const due =
+      calls < maxCalls &&
+      at - lastCall >= minGapMs &&
+      ((pending && at - changedAt >= quietMs) || (lastCall > 0 && at - lastCall >= refreshMs))
+    if (due) await ask(snapshot)
+  }
+
+  function evaluate() {
+    const s = settings.get()
+    const phase = clientState.get().phase
+    const on = s.itemAdvice && s.aiApiKey !== '' && phase !== null && IN_GAME_PHASES.has(phase)
+    if (on && !timer) {
+      reset()
+      set({ active: true, error: null })
+      timer = setInterval(() => void tick(), pollMs)
+      timer.unref?.()
+    } else if (!on && timer) {
+      clearInterval(timer)
+      timer = null
+      reset()
+      state = EMPTY
+      emitter.emit('change', state)
+    } else if (on) {
+      blocked = false // the settings changed: the key may have too
+    }
+  }
+  clientState.onChange(evaluate)
+  settings.onChange(evaluate)
+  evaluate()
+
+  return {
+    /** @returns {AdviceState} */
+    get: () => state,
+    /** @param {(state: AdviceState) => void} listener @returns {() => void} */
+    onChange(listener) {
+      emitter.on('change', listener)
+      return () => emitter.off('change', listener)
+    },
+    /** The hotkey: hide the panel, or show it again. */
+    toggle() {
+      if (state.active) set({ hidden: !state.hidden })
+    },
+    tick,
+    stop() {
+      if (timer) clearInterval(timer)
+      timer = null
+    },
+  }
+}
+
+/**
+ * The picture of the game as text for the model: names, numbers, nothing about the people.
+ *
+ * @param {LiveSnapshot} snapshot
+ * @param {{ id: number, name: string, price: number }[]} catalog
+ * @param {Record<number, string>} names  Item names by id.
+ */
+export function buildPrompt(snapshot, catalog, names) {
+  const items = (/** @type {number[]} */ ids) =>
+    ids.length ? ids.map((id) => `${names[id] ?? 'item'}(${id})`).join(', ') : 'none'
+  const line = (/** @type {import('../live/snapshot.js').LivePlayer} */ p) =>
+    `${p.champion} L${p.level} ${p.kills}/${p.deaths}/${p.assists}${p.isDead ? ' dead' : ''}: ${items(p.items)}`
+  const me = snapshot.players.find((p) => p.isMe)
+  const stats = Object.entries(snapshot.stats)
+    .map(([key, value]) => `${key} ${value}`)
+    .join(', ')
+  return [
+    `Mode ${snapshot.mode}, time ${clock(snapshot.time)}, my gold ${snapshot.gold}.`,
+    `Me: ${me ? line(me) : 'unknown'}`,
+    `My stats: ${stats || 'unknown'}`,
+    'My team:',
+    ...snapshot.players.filter((p) => p.side === 'mine' && !p.isMe).map(line),
+    'Enemy team:',
+    ...snapshot.players.filter((p) => p.side === 'enemy').map(line),
+    'Catalog (id name price):',
+    catalog.map((item) => `${item.id} ${item.name} ${item.price}`).join('\n'),
+  ].join('\n')
+}
+
+/** @typedef {ReturnType<typeof createItemAdviceService>} ItemAdviceService */

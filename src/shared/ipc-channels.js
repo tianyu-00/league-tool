@@ -114,6 +114,10 @@ export const IPC = Object.freeze({
   OVERLAY_STATE: 'overlay:state',
   /** main -> overlay window push, same payload as OVERLAY_STATE */
   OVERLAY_CHANGED: 'overlay:changed',
+  /** overlay window -> main: the item advice now showing */
+  ADVICE_STATE: 'advice:state',
+  /** main -> overlay window push, same payload as ADVICE_STATE */
+  ADVICE_CHANGED: 'advice:changed',
   AUGMENT_STATE: 'augments:state',
   /** main -> renderer push, same payload as AUGMENT_STATE */
   AUGMENT_CHANGED: 'augments:changed',

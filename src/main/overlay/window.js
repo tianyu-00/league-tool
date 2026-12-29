@@ -12,6 +12,7 @@ import { IPC } from '@shared/ipc-channels.js'
  *   loadPage: (win: import('electron').BrowserWindow) => Promise<unknown>,
  *   overlay: import('../services/overlay-service.js').OverlayService,
  *   augments: Pick<import('../services/augment-service.js').AugmentService, 'get' | 'onChange'>,
+ *   advice: Pick<import('../services/item-advice-service.js').ItemAdviceService, 'get' | 'onChange'>,
  * }} deps
  */
 export function createOverlayWindow({
@@ -21,6 +22,7 @@ export function createOverlayWindow({
   loadPage,
   overlay,
   augments,
+  advice,
 }) {
   /** @type {import('electron').BrowserWindow | null} */
   let win = null
@@ -69,19 +71,36 @@ export function createOverlayWindow({
     win = null
   }
 
-  overlay.onChange((state) => {
-    if (!state.visible) {
+  // The window is on screen while either the augment boxes or the item advice has something to show.
+  const showing = () => overlay.get().visible || advice.get().visible
+  function refresh() {
+    if (!showing()) {
       if (win && !win.isDestroyed()) win.hide()
       return
     }
-    const target = ensure()
-    // The page asks for the state when it loads; a push covers a window that is already open.
-    target.webContents.send(IPC.OVERLAY_CHANGED, state)
-    target.showInactive()
+    ensure().showInactive()
+  }
+
+  overlay.onChange((state) => {
+    if (state.visible) {
+      // The page asks for the state when it loads; a push covers a window that is already open.
+      ensure().webContents.send(IPC.OVERLAY_CHANGED, state)
+    } else if (win && !win.isDestroyed()) {
+      win.webContents.send(IPC.OVERLAY_CHANGED, state)
+    }
+    refresh()
+  })
+  advice.onChange((state) => {
+    if (state.visible) ensure().webContents.send(IPC.ADVICE_CHANGED, state)
+    else if (win && !win.isDestroyed()) win.webContents.send(IPC.ADVICE_CHANGED, state)
+    refresh()
   })
   // A game that is over frees the window.
   augments.onChange((state) => {
-    if (state.status !== 'watching') close()
+    if (state.status !== 'watching' && !advice.get().active) close()
+  })
+  advice.onChange((state) => {
+    if (!state.active && augments.get().status !== 'watching') close()
   })
 
   return { close }

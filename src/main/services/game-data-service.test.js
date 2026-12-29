@@ -41,6 +41,34 @@ const SPELLS = [
   { id: 54, name: '占位', iconPath: null },
 ]
 
+describe('the item catalog', () => {
+  const entry = (id, extra) => ({
+    id,
+    name: `item${id}`,
+    priceTotal: 3000,
+    inStore: true,
+    to: [],
+    ...extra,
+  })
+  const raw = [
+    entry(3084),
+    entry(3010, { to: [3003] }), // a component
+    entry(1001, { priceTotal: 300 }), // too cheap to be a finished item
+    entry(223084), // an Arena copy
+    entry(3500, { requiredChampion: 'Viego' }),
+    entry(3501, { inStore: false }),
+    entry(3502, { isEnchantment: true }),
+    entry(3111, { priceTotal: 1100 }), // boots
+  ]
+
+  it('lists the finished items that can be bought, and nothing else', async () => {
+    const lcu = { get: vi.fn(async () => raw) }
+    const catalog = await createGameDataService({ lcu }).itemCatalog()
+    expect(catalog.map((i) => i.id)).toEqual([3084, 3111])
+    expect(catalog[1]).toEqual({ id: 3111, name: 'item3111', price: 1100 })
+  })
+})
+
 describe('parseList', () => {
   it('maps ids to names and icon paths, dropping bad ids and paths outside game data', () => {
     const items = parseList('item', ITEMS)
@@ -48,6 +76,8 @@ describe('parseList', () => {
     expect(items.get(1001)).toEqual({
       name: '鞋子',
       iconPath: '/lol-game-data/assets/ASSETS/Items/Icons2D/1001_Boots.png',
+      price: 0,
+      final: false,
     })
     expect(items.get(2003)?.iconPath).toBeNull()
     expect(items.get(2004)?.iconPath).toBeNull()

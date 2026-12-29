@@ -1,0 +1,207 @@
+import { describe, expect, it, vi } from 'vitest'
+import { buildPrompt, createItemAdviceService } from './item-advice-service.js'
+
+const CATALOG = [
+  { id: 3075, name: '荆棘之甲', price: 2700 },
+  { id: 3065, name: '振奋盔甲', price: 2900 },
+  { id: 3111, name: '水银之靴', price: 1100 },
+  { id: 3084, name: '心之钢', price: 3200 },
+]
+const NAMES = Object.fromEntries(CATALOG.map((i) => [i.id, i.name]))
+
+const player = (championName, team, riotId, itemIDs) => ({
+  championName,
+  team,
+  riotId,
+  summonerName: riotId,
+  level: 9,
+  scores: { kills: 1, deaths: 2, assists: 3 },
+  items: itemIDs.map((itemID) => ({ itemID, consumable: false })),
+})
+const game = (enemyItems = [3142]) => ({
+  activePlayer: {
+    currentGold: 1130,
+    riotId: 'Me#1',
+    summonerName: 'Me',
+    championStats: { armor: 80 },
+  },
+  allPlayers: [
+    player('Alistar', 'ORDER', 'Me#1', [3084]),
+    player('Zed', 'CHAOS', 'Foe#1', enemyItems),
+  ],
+  gameData: { gameMode: 'KIWI', gameTime: 600 },
+})
+
+function setup({ answer, settings: overrides = {} } = {}) {
+  let time = 1_000_000
+  let phase = 'InProgress'
+  let current = { itemAdvice: true, aiApiKey: 'AIzaKEY', aiModel: 'm', ...overrides }
+  let board = game()
+  const clientListeners = []
+  const settingsListeners = []
+  const ai = {
+    generateJson: vi.fn(
+      async () =>
+        answer ?? {
+          ok: true,
+          data: {
+            summary: '1 AD assassin',
+            items: [
+              { id: 3084, reason: 'already owned' },
+              { id: 3075, reason: 'armor vs AD' },
+              { id: 999999, reason: 'not in the catalog' },
+              { id: 3075, reason: 'twice' },
+              { id: 3111, reason: 'tenacity' },
+            ],
+          },
+        },
+    ),
+  }
+  const service = createItemAdviceService({
+    clientState: {
+      get: () => ({ phase }),
+      onChange: (fn) => (clientListeners.push(fn), () => {}),
+    },
+    live: { get: vi.fn(async () => board) },
+    gameData: { names: async () => NAMES, itemCatalog: async () => CATALOG },
+    ai,
+    settings: { get: () => current, onChange: (fn) => (settingsListeners.push(fn), () => {}) },
+    now: () => time,
+    pollMs: 1e9,
+  })
+  return {
+    service,
+    ai,
+    wait: (ms) => (time += ms),
+    buy: (items) => (board = game(items)),
+    setPhase(next) {
+      phase = next
+      for (const fn of clientListeners) fn()
+    },
+    setSettings(patch) {
+      current = { ...current, ...patch }
+      for (const fn of settingsListeners) fn()
+    },
+  }
+}
+
+describe('the item advice', () => {
+  it('asks once the items have stopped changing, and shows only real, new items', async () => {
+    const t = setup()
+    await t.service.tick() // first picture: the pause starts
+    expect(t.ai.generateJson).not.toHaveBeenCalled()
+    t.wait(7000)
+    await t.service.tick()
+    expect(t.ai.generateJson).toHaveBeenCalledTimes(1)
+    const state = t.service.get()
+    expect(state).toMatchObject({
+      active: true,
+      visible: true,
+      summary: '1 AD assassin',
+      gold: 1130,
+    })
+    // the owned item, the unknown id and the repeat are dropped
+    expect(state.items.map((i) => i.id)).toEqual([3075, 3111])
+    expect(state.items[0]).toMatchObject({ name: '荆棘之甲', reason: 'armor vs AD', price: 2700 })
+  })
+
+  it('asks again when someone buys, but not in a burst of purchases', async () => {
+    const t = setup()
+    await t.service.tick()
+    t.wait(7000)
+    await t.service.tick()
+    t.buy([3142, 3157])
+    t.wait(30_000)
+    await t.service.tick() // seen just now: wait for the pause
+    expect(t.ai.generateJson).toHaveBeenCalledTimes(1)
+    t.wait(7000)
+    await t.service.tick()
+    expect(t.ai.generateJson).toHaveBeenCalledTimes(2)
+  })
+
+  it('hides and shows with the hotkey, and is gone when the game ends', async () => {
+    const t = setup()
+    await t.service.tick()
+    t.wait(7000)
+    await t.service.tick()
+    t.service.toggle()
+    expect(t.service.get()).toMatchObject({ hidden: true, visible: false })
+    t.service.toggle()
+    expect(t.service.get().visible).toBe(true)
+    t.setPhase('EndOfGame')
+    expect(t.service.get()).toMatchObject({ active: false, visible: false, items: [] })
+  })
+
+  it('does nothing without the setting or a key', async () => {
+    for (const off of [{ itemAdvice: false }, { aiApiKey: '' }]) {
+      const t = setup({ settings: off })
+      await t.service.tick()
+      t.wait(7000)
+      await t.service.tick()
+      expect(t.service.get().active).toBe(false)
+    }
+  })
+
+  it('stops asking when the key is refused, until the settings change', async () => {
+    const t = setup({
+      answer: { ok: false, reason: 'BAD_KEY', message: 'Google did not accept the API key.' },
+    })
+    await t.service.tick()
+    t.wait(7000)
+    await t.service.tick()
+    expect(t.service.get().error).toMatch(/API key/)
+    t.buy([1, 2])
+    t.wait(60_000)
+    await t.service.tick()
+    t.wait(7000)
+    await t.service.tick()
+    expect(t.ai.generateJson).toHaveBeenCalledTimes(1)
+    t.setSettings({ aiApiKey: 'AIzaNEW' })
+    t.wait(60_000)
+    await t.service.tick()
+    t.wait(7000)
+    await t.service.tick()
+    expect(t.ai.generateJson).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('the prompt', () => {
+  it('has the situation and the catalog, and no player names', () => {
+    const snapshot = {
+      mode: 'KIWI',
+      time: 603,
+      gold: 1130,
+      stats: { armor: 80 },
+      players: [
+        {
+          champion: 'Alistar',
+          side: 'mine',
+          isMe: true,
+          level: 9,
+          kills: 1,
+          deaths: 2,
+          assists: 3,
+          isDead: false,
+          items: [3084],
+        },
+        {
+          champion: 'Zed',
+          side: 'enemy',
+          isMe: false,
+          level: 9,
+          kills: 5,
+          deaths: 0,
+          assists: 1,
+          isDead: true,
+          items: [],
+        },
+      ],
+    }
+    const text = buildPrompt(snapshot, CATALOG, NAMES)
+    expect(text).toContain('time 10:03')
+    expect(text).toContain('my gold 1130')
+    expect(text).toContain('Alistar L9 1/2/3: 心之钢(3084)')
+    expect(text).toContain('Zed L9 5/0/1 dead: none')
+    expect(text).toContain('3111 水银之靴 1100')
+  })
+})

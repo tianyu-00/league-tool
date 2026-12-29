@@ -15,8 +15,12 @@
  *   nameId?: string,
  *   alias?: string,
  *   gameModes?: string[],
+ *   price?: number,
+ *   final?: boolean,
  * }} GameDataEntry
  *   rarity: augments only; null for others such as event augments.
+ *   price, final: items only: the full price, and whether it is a finished item that can be bought
+ *   (no component of anything, not a champion's own or an enchantment).
  *   nameId: augments only, the internal name (`ARAM_Quest_SteelYourHeart`).
  *   alias: champions only, Riot's champion key (`TahmKench`).
  *   gameModes: summoner spells only, the modes the spell can be picked in (`KIWI` is Mayhem).
@@ -111,6 +115,21 @@ export function parseList(kind, json) {
     } else if (kind === 'summoner-spell') {
       const modes = Array.isArray(raw.gameModes) ? raw.gameModes : []
       map.set(id, { name, iconPath, gameModes: modes.filter((m) => typeof m === 'string') })
+    } else if (kind === 'item') {
+      const price = Number(raw.priceTotal)
+      map.set(id, {
+        name,
+        iconPath,
+        price: Number.isFinite(price) ? price : 0,
+        final:
+          raw.inStore === true &&
+          Array.isArray(raw.to) &&
+          raw.to.length === 0 &&
+          price >= 900 &&
+          id < 100000 &&
+          !raw.requiredChampion &&
+          raw.isEnchantment !== true,
+      })
     } else {
       map.set(id, { name, iconPath })
     }
@@ -175,6 +194,22 @@ export function createGameDataService({ lcu }) {
         return Object.fromEntries([...map].map(([id, entry]) => [id, entry.name]))
       } catch {
         return {}
+      }
+    },
+
+    /**
+     * The finished items that can be bought, with their price, in the client's language. Empty when
+     * the list is unavailable.
+     *
+     * @returns {Promise<{ id: number, name: string, price: number }[]>}
+     */
+    async itemCatalog() {
+      try {
+        return [...(await list('item'))]
+          .filter(([, entry]) => entry.final && entry.name)
+          .map(([id, entry]) => ({ id, name: entry.name, price: entry.price ?? 0 }))
+      } catch {
+        return []
       }
     },
 

@@ -94,6 +94,10 @@ describe('settings store', () => {
       autoRunes: false,
       champSelectAutoOpen: true,
       augmentRecognition: false,
+      itemAdvice: false,
+      aiApiKey: '',
+      aiModel: 'gemini-flash-lite-latest',
+      adviceHotkey: 'Alt+I',
       flashKey: 'D',
     })
     // Changing the spells by themselves is an opt-in: off until the player turns it on.

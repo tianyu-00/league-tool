@@ -45,6 +45,10 @@ export default function SettingsPage({ settings, onSave, savedAt }) {
   const [startDelay, setStartDelay] = useState(settings.autoStartDelay)
   const [autoRunes, setAutoRunes] = useState(settings.autoRunes)
   const [recognise, setRecognise] = useState(settings.augmentRecognition)
+  const [itemAdvice, setItemAdvice] = useState(settings.itemAdvice)
+  const [aiKey, setAiKey] = useState(settings.aiApiKey)
+  const [aiModel, setAiModel] = useState(settings.aiModel)
+  const [adviceKey, setAdviceKey] = useState(settings.adviceHotkey)
   const [flashKey, setFlashKey] = useState(settings.flashKey)
   const [source, setSource] = useState(settings.championInfoSource)
   const [opggCombos, setOpggCombos] = useState(settings.opggCombos)
@@ -84,6 +88,10 @@ export default function SettingsPage({ settings, onSave, savedAt }) {
     startDelay !== settings.autoStartDelay ||
     autoRunes !== settings.autoRunes ||
     recognise !== settings.augmentRecognition ||
+    itemAdvice !== settings.itemAdvice ||
+    aiKey.trim() !== settings.aiApiKey ||
+    aiModel.trim() !== settings.aiModel ||
+    adviceKey.trim() !== settings.adviceHotkey ||
     flashKey !== settings.flashKey ||
     source !== settings.championInfoSource ||
     opggCombos !== settings.opggCombos
@@ -114,6 +122,10 @@ export default function SettingsPage({ settings, onSave, savedAt }) {
       autoStartDelay: startDelay,
       autoRunes,
       augmentRecognition: recognise,
+      itemAdvice,
+      aiApiKey: aiKey.trim(),
+      aiModel: aiModel.trim(),
+      adviceHotkey: adviceKey.trim(),
       flashKey,
       championInfoSource: source,
       opggCombos,
@@ -148,6 +160,10 @@ export default function SettingsPage({ settings, onSave, savedAt }) {
     startDelay,
     autoRunes,
     recognise,
+    itemAdvice,
+    aiKey.trim(),
+    aiModel.trim(),
+    adviceKey.trim(),
     flashKey,
     source,
     opggCombos,
@@ -616,6 +632,72 @@ export default function SettingsPage({ settings, onSave, savedAt }) {
               />
               {recognise ? 'On' : 'Off'}
             </label>
+          </SettingRow>
+        </SettingsGroup>
+
+        <SettingsGroup title="AI item advice (experimental)">
+          <SettingRow
+            id="item-advice"
+            title="Item advice"
+            description="In a game, asks Google’s Gemini model which items to consider, from your gold, your items and stats, and the items everyone owns (what the Tab scoreboard shows), and lists them at the right of the screen. Only champion and item names and numbers are sent, never screenshots or account names. It asks when items change, at most 40 times a game, using your own API key."
+          >
+            <label className="flex items-center gap-3 text-sm text-fg-muted sm:justify-end">
+              <input
+                id="item-advice"
+                type="checkbox"
+                role="switch"
+                checked={itemAdvice}
+                onChange={(e) => setItemAdvice(e.target.checked)}
+              />
+              {itemAdvice ? 'On' : 'Off'}
+            </label>
+          </SettingRow>
+          <SettingRow
+            id="ai-key"
+            title="Gemini API key"
+            description="From Google AI Studio. Kept in the settings file on this computer."
+            sub
+          >
+            <input
+              id="ai-key"
+              type="password"
+              value={aiKey}
+              onChange={(e) => setAiKey(e.target.value)}
+              placeholder="Paste your key"
+              autoComplete="off"
+              spellCheck={false}
+              className={CONTROL}
+            />
+          </SettingRow>
+          <SettingRow
+            id="ai-model"
+            title="Model"
+            description="The Gemini model to ask. A small, fast one is enough."
+            sub
+          >
+            <input
+              id="ai-model"
+              type="text"
+              value={aiModel}
+              onChange={(e) => setAiModel(e.target.value)}
+              spellCheck={false}
+              className={CONTROL}
+            />
+          </SettingRow>
+          <SettingRow
+            id="advice-key"
+            title="Hide / show key"
+            description="Hides or shows the advice in a game, for example Alt+I. Pick a key you do not use in the game."
+            sub
+          >
+            <input
+              id="advice-key"
+              type="text"
+              value={adviceKey}
+              onChange={(e) => setAdviceKey(e.target.value)}
+              spellCheck={false}
+              className={CONTROL}
+            />
           </SettingRow>
         </SettingsGroup>
       </form>

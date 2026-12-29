@@ -217,6 +217,13 @@ Open items carried over:
 - Starting the app mid-game has no champion, so the overlay shows nothing.
 - Windowed (not borderless) games are not supported by the overlay.
 
+## Item advice with an AI model (branch `feature/ai-item-suggestions`, 2026-12-29, owner's request)
+
+Experimental, off by default. In a game, Gemini (player's own key) suggests up to three items from the
+Live Client Data API's picture of the game; shown in the overlay (side panel, hotkey to hide).
+Design, data checked on a real game, limits and what is unverified: `docs/item-advice.md`.
+Not yet run against the real Gemini API or in a live game; not merged or released.
+
 ## Decision: names in the client's language
 
 Champion, queue, item and spell names are shown as the client provides them (the client's

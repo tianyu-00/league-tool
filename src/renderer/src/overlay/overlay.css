@@ -169,3 +169,64 @@ body,
   color: #ff6b6b;
   font-weight: 700;
 }
+
+/* The item advice: a panel at the right edge, below the scoreboard's usual spot. */
+.advice-panel {
+  position: absolute;
+  right: 24px;
+  top: 560px;
+  width: 470px;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  border: 2px solid var(--gold);
+  border-radius: 12px;
+  background: var(--panel);
+  box-shadow: 0 0 18px rgba(230, 191, 90, 0.35);
+  color: #efe9da;
+}
+.advice-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+  font-size: 15px;
+  color: #a9b6bd;
+}
+.advice-head b {
+  font-size: 16px;
+  color: var(--gold);
+}
+.advice-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 0;
+  border-top: 1px solid rgba(230, 191, 90, 0.2);
+}
+.advice-row img {
+  width: 46px;
+  height: 46px;
+  flex: none;
+  border-radius: 8px;
+  border: 1px solid #6b5a2a;
+}
+.advice-text {
+  min-width: 0;
+}
+.advice-name {
+  font-size: 19px;
+  font-weight: 700;
+  color: #fff;
+}
+.advice-reason {
+  margin-top: 2px;
+  font-size: 15px;
+  color: #cfd8dc;
+}
+.advice-price {
+  flex: none;
+  margin-left: auto;
+  font-size: 15px;
+  color: var(--gold);
+  white-space: nowrap;
+}

@@ -7,6 +7,8 @@ describe('the overlay preload', () => {
     const source = readFileSync(new URL('./overlay.js', import.meta.url), 'utf8')
     expect(source).toContain(`'${IPC.OVERLAY_STATE}'`)
     expect(source).toContain(`'${IPC.OVERLAY_CHANGED}'`)
+    expect(source).toContain(`'${IPC.ADVICE_STATE}'`)
+    expect(source).toContain(`'${IPC.ADVICE_CHANGED}'`)
     // It must not import another file: a sandboxed preload cannot load them.
     expect(source).not.toMatch(/from '@shared|require\(['"]\./)
   })

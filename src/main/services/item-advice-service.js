@@ -28,9 +28,9 @@ const MAX_ITEMS = 3
 const SYSTEM = [
   'You help a League of Legends player decide which items to consider buying next.',
   "You get the game mode, the time, the player's gold, items and stats, their team and the enemy team (each champion with a short profile: roles, melee or ranged, main damage type, and ratings from 0 to 3) with the items everyone owns, what the items on the board do, and a catalog of buyable finished items with what each one does in this patch.",
-  `Suggest 2 to ${MAX_ITEMS} items from the catalog, by id, best first. Never suggest an item the player already owns or an id that is not in the catalog. Go by what the catalog says each item does, not by what you remember of it.`,
+  `Suggest ${MAX_ITEMS} items from the catalog (2 only if fewer than ${MAX_ITEMS} make sense), by id, best first. Never suggest an item the player already owns or an id that is not in the catalog. Go by what the catalog says each item does, not by what you remember of it.`,
   "Think about what the enemy team deals (physical, magic, true damage), healing and shields, crowd control, who is ahead, what the player's champion needs, and what the player can afford now or soon.",
-  'You may also get your previous suggestions. If they still fit, keep them in the same order with the same reasons, and change them only when the game has changed (items bought, gold, who is ahead, new threats).',
+  'You may also get your previous suggestions and what changed since. Judge the game again from scratch: keep a previous pick only if it is still among the best now, and replace any that the changes make less useful (items the enemies or the player bought, kills, gold). The list should follow the game, so do not repeat it out of habit.',
   'Give each item a reason of at most 8 words, in English. These are options for the player to weigh, not orders.',
   'Also give "summary": at most 24 characters naming the main threat, such as "3 AD, 1 healer".',
 ].join(' ')
@@ -131,9 +131,12 @@ export function createItemAdviceService({
   // The last answer, shown to the model next time so the list stays steady.
   /** @type {{ id: number, name: string, reason: string }[]} */
   let previous = []
+  /** @type {LiveSnapshot | null} */
+  let previousSnapshot = null
 
   function reset() {
     previous = []
+    previousSnapshot = null
     lastSignature = ''
     changedAt = 0
     askedSignature = ''
@@ -162,7 +165,8 @@ export function createItemAdviceService({
         gameData.itemTexts(board),
         gameData.championProfiles(snapshot.players.map((p) => p.champion)),
       ])
-      const prompt = buildPrompt(snapshot, catalog, names, { texts, profiles, previous })
+      const changes = previousSnapshot ? describeChanges(previousSnapshot, snapshot, names) : []
+      const prompt = buildPrompt(snapshot, catalog, names, { texts, profiles, previous, changes })
       const started = now()
       const result = await ai.generateJson({
         apiKey: aiApiKey,
@@ -207,6 +211,7 @@ export function createItemAdviceService({
       // Nothing usable: keep what was showing rather than blanking the panel.
       if (items.length === 0) return set({ error: null })
       previous = items.map(({ id, name, reason }) => ({ id, name, reason }))
+      previousSnapshot = snapshot
       set({ items, summary: answer.summary.trim().slice(0, 40), gold: snapshot.gold, error: null })
     } catch (error) {
       askedSignature = ''
@@ -307,6 +312,45 @@ export function createItemAdviceService({
 }
 
 /**
+ * What differs between two pictures of the same game, one line each: items bought or sold, kills
+ * and the player's gold.
+ *
+ * @param {LiveSnapshot} before
+ * @param {LiveSnapshot} after
+ * @param {Record<number, string>} names  Item names by id.
+ * @returns {string[]}
+ */
+export function describeChanges(before, after, names) {
+  const label = (/** @type {import('../live/snapshot.js').LivePlayer} */ p) =>
+    p.isMe ? 'Me' : `${p.side === 'mine' ? 'Ally' : 'Enemy'} ${p.champion}`
+  const diff = (/** @type {number[]} */ from, /** @type {number[]} */ to) => {
+    const rest = [...from]
+    const added = []
+    for (const id of to) {
+      const at = rest.indexOf(id)
+      if (at === -1) added.push(id)
+      else rest.splice(at, 1)
+    }
+    return { added, removed: rest }
+  }
+  const list = (/** @type {number[]} */ ids) => ids.map((id) => names[id] ?? 'item').join(', ')
+  /** @type {string[]} */
+  const out = []
+  after.players.forEach((player, i) => {
+    const old = before.players[i]
+    if (!old || old.champion !== player.champion) return
+    const { added, removed } = diff(old.items, player.items)
+    const parts = []
+    if (added.length) parts.push(`bought ${list(added)}`)
+    if (removed.length) parts.push(`sold or lost ${list(removed)}`)
+    if (player.kills > old.kills) parts.push(`${player.kills - old.kills} more kills`)
+    if (parts.length) out.push(`${label(player)} ${parts.join(', ')}`)
+  })
+  if (after.gold !== before.gold) out.push(`My gold ${before.gold} -> ${after.gold}`)
+  return out
+}
+
+/**
  * The picture of the game as text for the model: names, numbers, nothing about the people.
  *
  * @param {LiveSnapshot} snapshot
@@ -316,6 +360,7 @@ export function createItemAdviceService({
  *   texts?: Record<number, string>,
  *   profiles?: Record<string, import('./game-data-service.js').ChampionProfile>,
  *   previous?: { id: number, name: string, reason: string }[],
+ *   changes?: string[],
  * }} [extra]  texts: what items on the board do; profiles: champions by name; previous: the last
  *   suggestions.
  */
@@ -323,7 +368,7 @@ export function buildPrompt(
   snapshot,
   catalog,
   names,
-  { texts = {}, profiles = {}, previous = [] } = {},
+  { texts = {}, profiles = {}, previous = [], changes = [] } = {},
 ) {
   const items = (/** @type {number[]} */ ids) =>
     ids.length ? ids.map((id) => `${names[id] ?? 'item'}(${id})`).join(', ') : 'none'
@@ -358,6 +403,7 @@ export function buildPrompt(
     ...(previous.length
       ? ['Your previous suggestions:', ...previous.map((p) => `${p.name}(${p.id}): ${p.reason}`)]
       : []),
+    ...(previous.length && changes.length ? ['Changes since then:', ...changes] : []),
     'Catalog (id name price: what it does):',
     catalog
       .map((item) => `${item.id} ${item.name} ${item.price}${item.text ? `: ${item.text}` : ''}`)

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { buildPrompt, createItemAdviceService } from './item-advice-service.js'
+import { buildPrompt, createItemAdviceService, describeChanges } from './item-advice-service.js'
 
 const CATALOG = [
   { id: 3075, name: '荆棘之甲', price: 2700 },
@@ -304,5 +304,23 @@ describe('the prompt', () => {
     expect(text).toContain('Zed L9 5/0/1 dead: none')
     expect(text).toContain('3111 水银之靴 1100')
     expect(text).toContain('3075 荆棘之甲 2700: 150 health, 75 armor | Thorns')
+  })
+})
+
+describe('what changed between two pictures', () => {
+  const at = (gold, enemyItems, enemyKills) => ({
+    gold,
+    players: [
+      { champion: 'Alistar', side: 'mine', isMe: true, kills: 1, items: [3084] },
+      { champion: 'Zed', side: 'enemy', isMe: false, kills: enemyKills, items: enemyItems },
+    ],
+  })
+  it('lists purchases, sales, kills and gold, and nothing when nothing changed', () => {
+    const lines = describeChanges(at(100, [3142, 3111], 2), at(900, [3142, 3075], 4), NAMES)
+    expect(lines).toEqual([
+      'Enemy Zed bought 荆棘之甲, sold or lost 水银之靴, 2 more kills',
+      'My gold 100 -> 900',
+    ])
+    expect(describeChanges(at(100, [3142], 2), at(100, [3142], 2), NAMES)).toEqual([])
   })
 })

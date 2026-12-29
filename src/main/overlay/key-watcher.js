@@ -21,6 +21,8 @@ export function createKeyWatcher({ spawn = nodeSpawn, platform = process.platfor
       }
       const script = [
         'Add-Type -Namespace W -Name K -MemberDefinition \'[DllImport("user32.dll")] public static extern short GetAsyncKeyState(int vKey);\'',
+        // Below normal priority, so it never competes with the game for a core.
+        '(Get-Process -Id $PID).PriorityClass = "BelowNormal"',
         `$codes = @(${codes.join(',')})`,
         '$last = $null',
         'while ($true) {',

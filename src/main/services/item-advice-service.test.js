@@ -64,8 +64,9 @@ function setup({ answer, settings: overrides = {} } = {}) {
   }
   const championBuild = vi.fn(async () => ({
     ok: true,
+    source: 'arammayhem.com',
     build: {
-      games: 5000,
+      games: 0,
       starterItems: [],
       coreItems: [{ ids: [3084, 3075], pickRate: 0.4, winRate: 0.55, games: 100 }],
       boots: [{ ids: [3111], pickRate: 0.7, winRate: null, games: 100 }],

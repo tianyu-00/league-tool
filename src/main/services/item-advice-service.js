@@ -23,9 +23,9 @@ import { itemSignature, parseSnapshot } from '../live/snapshot.js'
  * @property {string | null} error  Why there is no (new) advice, for the player.
  */
 
-/** The build data OP.GG has for a game mode (Mayhem has none of its own: normal ARAM's is used). */
+/** The build data for a game mode (Mayhem's comes from arammayhem.com, see `championBuild`). */
 const BUILD_MODES = /** @type {Record<string, string>} */ ({
-  KIWI: 'aram',
+  KIWI: 'mayhem',
   ARAM: 'aram',
   CLASSIC: 'rift',
   URF: 'urf',
@@ -88,7 +88,7 @@ const clock = (/** @type {number} */ seconds) =>
  *   live: Pick<LiveClient, 'get'>,
  *   gameData: Pick<GameDataService, 'names' | 'itemCatalog' | 'itemTexts' | 'itemFlags' | 'championProfiles' | 'championId'>,
  *   ai: Pick<GeminiClient, 'generateJson'>,
- *   championBuild?: (request: { championId: number, mode: string, position?: string }) => Promise<{ ok: boolean, build?: import('../stats/types.js').ChampionBuild }>,
+ *   championBuild?: (request: { championId: number, mode: string, position?: string }) => Promise<{ ok: boolean, build?: import('../stats/types.js').ChampionBuild, source?: string }>,
  *   settings: Pick<SettingsService, 'get' | 'onChange'>,
  *   now?: () => number,
  *   pollMs?: number,
@@ -188,7 +188,7 @@ export function createItemAdviceService({
         ...(mode === 'rift' && opggPosition(me.position) ? { position: me.position } : {}),
       })
       if (!result.ok || !result.build) return null
-      return describeBuild(result.build, names)
+      return describeBuild(result.build, names, result.source ?? 'OP.GG')
     } catch {
       return null
     }
@@ -375,9 +375,10 @@ export function createItemAdviceService({
  *
  * @param {import('../stats/types.js').ChampionBuild} build
  * @param {Record<number, string>} names  Item names by id.
+ * @param {string} source  Where the build is from (`OP.GG`, `arammayhem.com`).
  * @returns {string[]}
  */
-export function describeBuild(build, names) {
+export function describeBuild(build, names, source) {
   const row = (/** @type {import('../stats/types.js').BuildOption} */ o) => {
     const items = o.ids.map((id) => names[id] ?? 'item').join(' + ')
     const win =
@@ -395,7 +396,10 @@ export function describeBuild(build, names) {
     .filter(([, options]) => options.length > 0)
     .map(([label, options, n]) => `  ${label}: ${options.slice(0, n).map(row).join('; ')}`)
   return lines.length
-    ? [`Popular builds for my champion (OP.GG, ${build.games} games, Emerald+):`, ...lines]
+    ? [
+        `Popular builds for my champion (${source}${source === 'OP.GG' ? `, ${build.games} games, Emerald+` : ''}):`,
+        ...lines,
+      ]
     : []
 }
 

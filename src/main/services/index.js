@@ -187,7 +187,19 @@ export async function createServices({
     live: createLiveClient(),
     gameData,
     ai: createGeminiClient({ fetchImpl: tracedFetch }),
-    championBuild: (request) => mayhem.getChampionBuild(request),
+    // Mayhem's builds come from arammayhem.com (normal ARAM's from OP.GG if that site fails).
+    championBuild: async (request) => {
+      let { mode } = request
+      if (mode === 'mayhem') {
+        const result = await mayhem.getMayhemChampion(request.championId, 'arammayhem')
+        if (result.ok && result.build) {
+          return { ok: true, build: result.build, source: 'arammayhem.com' }
+        }
+        mode = 'aram'
+      }
+      const result = await mayhem.getChampionBuild({ ...request, mode })
+      return result.ok ? { ok: true, build: result.build, source: 'OP.GG' } : { ok: false }
+    },
     settings,
     debug,
   })

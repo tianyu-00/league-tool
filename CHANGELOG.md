@@ -24,7 +24,9 @@ All notable changes to this project are documented here. The format follows
   whether your team already has an item that reduces healing. It rates the enemy's healing
   (none, some, heavy) and, when it is some or heavy and your team has no such item, names the
   one that suits your champion, which then always makes the list. The model's own short read of the game (what the enemy
-  team calls for and why) is shown under the items. It also gets the popular builds for your champion (for Mayhem from the site chosen for builds, OP.GG's
+  team calls for and why) is shown under the items. The model
+  writes its reasons and that message in the language of your League client, and the panel's own
+  words (title, gold) are translated for Chinese, Japanese and Korean. It also gets the popular builds for your champion (for Mayhem from the site chosen for builds, OP.GG's
   for other modes) (core builds, boots, late
   picks, with how often they are played and won), so it knows what your champion usually buys.
   Picks are ranked by how well they fit your

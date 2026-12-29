@@ -131,9 +131,10 @@ function AdvicePanel({ advice }) {
   return (
     <div className="advice-panel">
       <div className="advice-head">
-        <b>Consider next</b>
+        <b>{advice.labels.title}</b>
         <span>
-          {advice.summary && `${advice.summary} · `}gold {advice.gold}
+          {advice.summary && `${advice.summary} · `}
+          {advice.labels.gold} {advice.gold}
         </span>
       </div>
       {advice.items.map((item) => (

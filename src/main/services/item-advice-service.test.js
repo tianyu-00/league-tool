@@ -84,6 +84,7 @@ function setup({ answer, settings: overrides = {}, catalog = CATALOG, flags = {}
       names: async () => NAMES,
       itemCatalog: async () => catalog,
       championId: async () => 25,
+      locale: async () => 'zh_CN',
       itemTexts: async () => ({ 3142: 'Ghostblade stuff' }),
       itemFlags: async () => ({
         3084: { antiHeal: false, heals: false, armor: false, magicResist: false },
@@ -134,6 +135,9 @@ describe('the item advice', () => {
     t.wait(7000)
     await t.service.tick()
     expect(t.ai.generateJson).toHaveBeenCalledTimes(1)
+    // it is told to write in the client's language
+    expect(t.ai.generateJson.mock.calls[0][0].system).toContain('in Chinese (China)')
+    expect(t.service.get().labels).toEqual({ title: '下一步考虑', gold: '金币' })
     t.service.setHeld(true)
     const state = t.service.get()
     expect(state).toMatchObject({

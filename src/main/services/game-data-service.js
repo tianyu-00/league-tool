@@ -423,6 +423,20 @@ export function createGameDataService({ lcu }) {
     },
 
     /**
+     * The client's language as a locale (`zh_CN`, `en_GB`), `en_US` when it cannot be read.
+     *
+     * @returns {Promise<string>}
+     */
+    async locale() {
+      try {
+        const locale = (await lcu.get('/riotclient/region-locale'))?.locale
+        return typeof locale === 'string' && /^[a-z]{2}_[A-Z]{2}$/.test(locale) ? locale : 'en_US'
+      } catch {
+        return 'en_US'
+      }
+    },
+
+    /**
      * A champion's id from its name in the client's language, or null.
      *
      * @param {string} name

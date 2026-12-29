@@ -242,3 +242,13 @@ describe('items that reduce healing', () => {
     })
   })
 })
+
+describe('the client language', () => {
+  const locale = (answer) =>
+    createGameDataService({ lcu: { get: vi.fn(async () => answer) } }).locale()
+  it('is the client locale, or en_US when it cannot be read', async () => {
+    expect(await locale({ locale: 'zh_CN' })).toBe('zh_CN')
+    expect(await locale({ locale: 'nonsense' })).toBe('en_US')
+    expect(await locale(null)).toBe('en_US')
+  })
+})

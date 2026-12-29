@@ -20,6 +20,7 @@ import { itemSignature, parseSnapshot } from '../live/snapshot.js'
  * @property {string} summary  What the model saw as the main threat, a few words.
  * @property {string} note  The model's read of the situation, a sentence or two, shown under the items.
  * @property {number} gold
+ * @property {{ title: string, gold: string }} labels  The panel's own words, in the client's language.
  * @property {{ id: number, name: string, reason: string, price: number }[]} items
  * @property {string | null} error  Why there is no (new) advice, for the player.
  */
@@ -35,20 +36,42 @@ const BUILD_MODES = /** @type {Record<string, string>} */ ({
 const IN_GAME_PHASES = new Set(['InProgress', 'Reconnect'])
 const MAX_ITEMS = 3
 
-const SYSTEM = [
-  'You help a League of Legends player decide which items to consider buying next.',
-  "You get the game mode, the time, the player's gold, items and stats, their team and the enemy team (each champion with a short profile: roles, melee or ranged, main damage type, and ratings from 0 to 3) with the items everyone owns, what the items on the board do, and a catalog of buyable finished items with what each one does in this patch.",
-  `Suggest ${MAX_ITEMS} items from the catalog (2 only if fewer than ${MAX_ITEMS} make sense), by id, best first. Never suggest an item the player already owns or an id that is not in the catalog. Go by what the catalog says each item does, not by what you remember of it.`,
-  "Think about what the enemy team deals (physical, magic, true damage), healing and shields, crowd control, who is ahead, what the player's champion needs, and what the player can afford now or soon.",
-  'You may also get your previous suggestions and what changed since. Judge the game again from scratch: keep a previous pick only if it is still among the best now, and replace any that the changes make less useful (items the enemies or the player bought, kills, gold). The list should follow the game, so do not repeat it out of habit.',
-  'Everything is for the player\'s own champion (the "Me" line). Judge how well each item fits that champion: its role (marksman, mage, assassin, fighter, tank, enchanter or other support), its damage type, what it scales with and how it plays. Any champion can build an off-role item when the game calls for it, and some roles overlap (a support can be an enchanter or a tank), so this is a ranking, not a ban: put the items that fit the champion best first, and suggest an off-role item only when the situation makes it clearly better than the items that fit.',
-  'First set "healing" for the enemy team: "heavy" when two or more enemies heal or shield a lot (healers and enchanters, champions with strong self-heal, lifesteal or omnivamp items), "some" when one does, "none" otherwise. Think of the champions\' kits, not only their items. When healing is "some" or "heavy" and nobody on the player\'s team has an item that reduces healing yet, set "antiHealItemId" to the id of the item marked [reduces healing] that fits the player\'s champion best, and put it among the picks; otherwise set it to 0 (none fits the champion at all, or healing is "none", or the player\'s team already has one).',
-  'Answer the situation, not just the champion. First write "analysis": the player reads it in the game under the items, so make it at most two short sentences (under 170 characters) in plain English that say what the enemy team and the game call for and why you picked these items. The things about the enemy team and this game that should decide the picks, for example heavy healing or shields, many tanks or high armor, mostly magic damage, lots of crowd control, burst that kills the player fast, or who is ahead. Then choose items that counter those things. For example: a lot of enemy healing and no item that reduces it on the player\'s team yet calls for an item marked [reduces healing]; several tanks or stacked armor calls for armor or magic penetration or percent-health damage; mostly one damage type calls for resistance to it; heavy crowd control calls for tenacity or a cleanse; a fast burst threat calls for a defensive or stasis item. These are examples of reasoning, not a checklist: weigh them against what the player\'s champion can use, the gold, and the time; how well the item fits the champion decides the order.',
-  "You may get the popular builds for the player's champion (from OP.GG: what players of that champion usually buy, with how often and how often they win). Use them to judge what fits the champion, but the situation can call for something else.",
-  'The catalog tags each item with what it gives (AD, AP, crit, attack speed, on-hit, health, mana, ability haste, armor, magic resist, armor pen, magic pen, tenacity, lifesteal, omnivamp, reduces healing).',
-  'Give each item a reason of at most 8 words, in English. These are options for the player to weigh, not orders.',
-  'Also give "summary": at most 24 characters naming the main threat, such as "3 AD, 1 healer".',
-].join(' ')
+/** The panel's own words by language (the model writes the rest in the client's language). */
+const LABELS = {
+  en: { title: 'Consider next', gold: 'gold' },
+  zh: { title: '下一步考虑', gold: '金币' },
+  zhTW: { title: '下一步考慮', gold: '金幣' },
+  ja: { title: '次に検討', gold: 'ゴールド' },
+  ko: { title: '다음 추천', gold: '골드' },
+}
+
+/** @param {string} locale  `zh_CN`, `en_GB` ... */
+const labelsFor = (locale) =>
+  locale === 'zh_TW' ? LABELS.zhTW : (LABELS[/** @type {'en'} */ (locale.slice(0, 2))] ?? LABELS.en)
+
+/** @param {string} locale  `zh_CN` -> `Chinese (China)`, for telling the model what to write in. */
+const languageName = (locale) =>
+  new Intl.DisplayNames(['en'], { type: 'language' }).of(locale.replace('_', '-')) ?? 'English'
+
+/** @param {string} language  What the player's client is written in (`Chinese (China)`). */
+const systemFor = (language) =>
+  [
+    'You help a League of Legends player decide which items to consider buying next.',
+    "You get the game mode, the time, the player's gold, items and stats, their team and the enemy team (each champion with a short profile: roles, melee or ranged, main damage type, and ratings from 0 to 3) with the items everyone owns, what the items on the board do, and a catalog of buyable finished items with what each one does in this patch.",
+    `Suggest ${MAX_ITEMS} items from the catalog (2 only if fewer than ${MAX_ITEMS} make sense), by id, best first. Never suggest an item the player already owns or an id that is not in the catalog. Go by what the catalog says each item does, not by what you remember of it.`,
+    "Think about what the enemy team deals (physical, magic, true damage), healing and shields, crowd control, who is ahead, what the player's champion needs, and what the player can afford now or soon.",
+    'You may also get your previous suggestions and what changed since. Judge the game again from scratch: keep a previous pick only if it is still among the best now, and replace any that the changes make less useful (items the enemies or the player bought, kills, gold). The list should follow the game, so do not repeat it out of habit.',
+    'Everything is for the player\'s own champion (the "Me" line). Judge how well each item fits that champion: its role (marksman, mage, assassin, fighter, tank, enchanter or other support), its damage type, what it scales with and how it plays. Any champion can build an off-role item when the game calls for it, and some roles overlap (a support can be an enchanter or a tank), so this is a ranking, not a ban: put the items that fit the champion best first, and suggest an off-role item only when the situation makes it clearly better than the items that fit.',
+    'First set "healing" for the enemy team: "heavy" when two or more enemies heal or shield a lot (healers and enchanters, champions with strong self-heal, lifesteal or omnivamp items), "some" when one does, "none" otherwise. Think of the champions\' kits, not only their items. When healing is "some" or "heavy" and nobody on the player\'s team has an item that reduces healing yet, set "antiHealItemId" to the id of the item marked [reduces healing] that fits the player\'s champion best, and put it among the picks; otherwise set it to 0 (none fits the champion at all, or healing is "none", or the player\'s team already has one).',
+    'Answer the situation, not just the champion. First write "analysis": the player reads it in the game under the items, so make it at most two short sentences (under 170 characters; for Chinese, Japanese or Korean under 70) in plain {LANG} that say what the enemy team and the game call for and why you picked these items. Base it on the two or three things about the enemy team and this game that should decide the picks, for example heavy healing or shields, many tanks or high armor, mostly magic damage, lots of crowd control, burst that kills the player fast, or who is ahead. Then choose items that counter those things. For example: a lot of enemy healing and no item that reduces it on the player\'s team yet calls for an item marked [reduces healing]; several tanks or stacked armor calls for armor or magic penetration or percent-health damage; mostly one damage type calls for resistance to it; heavy crowd control calls for tenacity or a cleanse; a fast burst threat calls for a defensive or stasis item. These are examples of reasoning, not a checklist: weigh them against what the player\'s champion can use, the gold, and the time; how well the item fits the champion decides the order.',
+    "You may get the popular builds for the player's champion (from OP.GG: what players of that champion usually buy, with how often and how often they win). Use them to judge what fits the champion, but the situation can call for something else.",
+    'The catalog tags each item with what it gives (AD, AP, crit, attack speed, on-hit, health, mana, ability haste, armor, magic resist, armor pen, magic pen, tenacity, lifesteal, omnivamp, reduces healing).',
+    'Give each item a reason of at most 8 words (for Chinese, Japanese or Korean at most 16 characters), in {LANG}. These are options for the player to weigh, not orders.',
+    'Also give "summary": at most 24 characters naming the main threat, such as "3 AD, 1 healer".',
+    'Write "analysis", "summary" and every reason in {LANG}, the language of the player\'s game client; item and champion names are given in it already.',
+  ]
+    .join(' ')
+    .replaceAll('{LANG}', language)
 
 const SCHEMA = {
   type: 'OBJECT',
@@ -92,7 +115,7 @@ const clock = (/** @type {number} */ seconds) =>
  * @param {{
  *   clientState: Pick<ClientStateService, 'get' | 'onChange'>,
  *   live: Pick<LiveClient, 'get'>,
- *   gameData: Pick<GameDataService, 'names' | 'itemCatalog' | 'itemTexts' | 'itemFlags' | 'championProfiles' | 'championId'>,
+ *   gameData: Pick<GameDataService, 'names' | 'itemCatalog' | 'itemTexts' | 'itemFlags' | 'championProfiles' | 'championId' | 'locale'>,
  *   ai: Pick<GeminiClient, 'generateJson'>,
  *   championBuild?: (request: { championId: number, mode: string, position?: string }) => Promise<{ ok: boolean, build?: import('../stats/types.js').ChampionBuild, source?: string }>,
  *   settings: Pick<SettingsService, 'get' | 'onChange'>,
@@ -127,6 +150,7 @@ export function createItemAdviceService({
     summary: '',
     note: '',
     gold: 0,
+    labels: LABELS.en,
     items: [],
     error: null,
   }
@@ -215,6 +239,8 @@ export function createItemAdviceService({
         return
       }
       const names = await gameData.names('item')
+      const locale = await gameData.locale()
+      const language = languageName(locale)
       const { aiApiKey, aiModel } = settings.get()
       const board = [...new Set(snapshot.players.flatMap((p) => p.items))]
       const [texts, flags, profiles] = await Promise.all([
@@ -236,7 +262,7 @@ export function createItemAdviceService({
       const result = await ai.generateJson({
         apiKey: aiApiKey,
         model: aiModel,
-        system: SYSTEM,
+        system: systemFor(language),
         prompt,
         schema: SCHEMA,
       })
@@ -305,6 +331,7 @@ export function createItemAdviceService({
         summary: answer.summary.trim().slice(0, 40),
         note: answer.analysis.trim().slice(0, 220),
         gold: snapshot.gold,
+        labels: labelsFor(locale),
         error: null,
       })
     } catch (error) {

@@ -122,7 +122,8 @@ export default function OverlayApp() {
 
 /**
  * The items the AI suggests to consider, at the right of the screen: icon, name, a short reason
- * and the price, with the enemy summary and the player's gold on top.
+ * and the price, with the enemy summary and the player's gold on top and the model's short read of
+ * the game under the items.
  *
  * @param {{ advice: AdviceState }} props
  */
@@ -145,6 +146,7 @@ function AdvicePanel({ advice }) {
           <div className="advice-price">{item.price}g</div>
         </div>
       ))}
+      {advice.note && <p className="advice-note">{advice.note}</p>}
     </div>
   )
 }

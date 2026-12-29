@@ -51,6 +51,7 @@ function setup({ answer, settings: overrides = {}, catalog = CATALOG, flags = {}
           ok: true,
           data: {
             summary: '1 AD assassin',
+            analysis: ' One assassin: armor first. ',
             items: [
               { id: 3084, reason: 'already owned' },
               { id: 3075, reason: 'armor vs AD' },
@@ -139,6 +140,7 @@ describe('the item advice', () => {
       active: true,
       visible: true,
       summary: '1 AD assassin',
+      note: 'One assassin: armor first.',
       gold: 1130,
     })
     // the owned item, the unknown id and the repeat are dropped

@@ -19,13 +19,13 @@
  *   final?: boolean,
  *   text?: string,
  *   antiHeal?: boolean,
- *   heals?: boolean,
+ *   tags?: string[],
  * }} GameDataEntry
  *   rarity: augments only; null for others such as event augments.
  *   price, final, text: items only: the full price, whether it is a finished item that can be
  *   bought (no component of anything, not a champion's own or an enchantment), and what it does
- *   as plain text. antiHeal: it applies Grievous Wounds (reduces healing); heals: it gives
- *   lifesteal or omnivamp.
+ *   as plain text. antiHeal: it applies Grievous Wounds (reduces healing); tags: what it
+ *   builds into, from the client's categories (`armor pen`, `lifesteal`, …).
  *   nameId: augments only, the internal name (`ARAM_Quest_SteelYourHeart`).
  *   alias: champions only, Riot's champion key (`TahmKench`).
  *   gameModes: summoner spells only, the modes the spell can be picked in (`KIWI` is Mayhem).
@@ -78,6 +78,14 @@ export function plainText(description) {
  * @property {number} crowdControl
  * @property {number} mobility
  * @property {number} utility
+ */
+
+/**
+ * @typedef {Object} ItemFlags
+ * @property {boolean} antiHeal  Reduces healing (Grievous Wounds).
+ * @property {boolean} heals  Gives lifesteal or omnivamp.
+ * @property {boolean} armor
+ * @property {boolean} magicResist
  */
 
 const DAMAGE_TYPES = /** @type {Record<string, string>} */ ({
@@ -202,11 +210,7 @@ export function parseList(kind, json) {
         iconPath,
         price: Number.isFinite(price) ? price : 0,
         text: plainText(raw.description),
-        heals:
-          Array.isArray(raw.categories) &&
-          /** @type {string[]} */ (raw.categories).some(
-            (c) => c === 'LifeSteal' || c === 'SpellVamp',
-          ),
+        tags: itemTags(raw.categories),
         final:
           raw.inStore === true &&
           Array.isArray(raw.to) &&
@@ -223,6 +227,28 @@ export function parseList(kind, json) {
   }
   if (kind === 'item') markAntiHeal(map, keywords)
   return map
+}
+
+const TAGS = /** @type {Record<string, string>} */ ({
+  Armor: 'armor',
+  SpellBlock: 'magic resist',
+  MagicResist: 'magic resist',
+  ArmorPenetration: 'armor pen',
+  MagicPenetration: 'magic pen',
+  Tenacity: 'tenacity',
+  LifeSteal: 'lifesteal',
+  SpellVamp: 'omnivamp',
+})
+
+/**
+ * What an item gives, from the client's own categories (they do not depend on the language).
+ *
+ * @param {unknown} categories
+ * @returns {string[]}
+ */
+function itemTags(categories) {
+  if (!Array.isArray(categories)) return []
+  return [...new Set(categories.map((c) => TAGS[c]).filter(Boolean))]
 }
 
 /** @param {unknown} description */
@@ -315,7 +341,7 @@ export function createGameDataService({ lcu }) {
      * The finished items that can be bought, with their price, in the client's language. Empty when
      * the list is unavailable.
      *
-     * @returns {Promise<{ id: number, name: string, price: number, text: string, antiHeal: boolean }[]>}
+     * @returns {Promise<{ id: number, name: string, price: number, text: string, antiHeal: boolean, tags: string[] }[]>}
      */
     async itemCatalog() {
       try {
@@ -327,6 +353,7 @@ export function createGameDataService({ lcu }) {
             price: entry.price ?? 0,
             text: entry.text ?? '',
             antiHeal: entry.antiHeal === true,
+            tags: entry.tags ?? [],
           }))
       } catch {
         return []
@@ -356,20 +383,28 @@ export function createGameDataService({ lcu }) {
     },
 
     /**
-     * Which of these items reduce healing (Grievous Wounds) and which give lifesteal or omnivamp.
+     * Which of these items reduce healing (Grievous Wounds), give lifesteal or omnivamp, armor or
+     * magic resist.
      * Empty when the list is unavailable.
      *
      * @param {number[]} ids
-     * @returns {Promise<Record<number, { antiHeal: boolean, heals: boolean }>>}
+     * @returns {Promise<Record<number, ItemFlags>>}
      */
     async itemFlags(ids) {
       try {
         const map = await list('item')
-        /** @type {Record<number, { antiHeal: boolean, heals: boolean }>} */
+        /** @type {Record<number, ItemFlags>} */
         const out = {}
         for (const id of ids) {
           const entry = map.get(id)
-          if (entry) out[id] = { antiHeal: entry.antiHeal === true, heals: entry.heals === true }
+          if (!entry) continue
+          const tags = entry.tags ?? []
+          out[id] = {
+            antiHeal: entry.antiHeal === true,
+            heals: tags.includes('lifesteal') || tags.includes('omnivamp'),
+            armor: tags.includes('armor'),
+            magicResist: tags.includes('magic resist'),
+          }
         }
         return out
       } catch {

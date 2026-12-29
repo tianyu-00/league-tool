@@ -185,6 +185,9 @@ describe('the item advice', () => {
     expect(prompt).toContain('Ghostblade stuff')
     expect(prompt).toContain('Reduces healing already on my team: none')
     expect(prompt).toContain('enemy team: Zed (item)')
+    expect(prompt).toContain('Enemy summary: 1 champions known; tanks 0')
+    expect(prompt).toContain('main damage physical 1, magic 0, mixed 0')
+    expect(prompt).toContain('lifesteal or omnivamp 1.')
   })
 
   it('asks again about the same picture when the last question got no answer', async () => {
@@ -301,7 +304,11 @@ describe('the prompt', () => {
     }
     const text = buildPrompt(
       snapshot,
-      CATALOG.map((i) => (i.id === 3075 ? { ...i, text: '150 health, 75 armor | Thorns' } : i)),
+      CATALOG.map((i) =>
+        i.id === 3075
+          ? { ...i, text: '150 health, 75 armor | Thorns', antiHeal: true, tags: ['armor'] }
+          : i,
+      ),
       NAMES,
     )
     expect(text).toContain('time 10:03')
@@ -309,7 +316,9 @@ describe('the prompt', () => {
     expect(text).toContain('Alistar L9 1/2/3: 心之钢(3084)')
     expect(text).toContain('Zed L9 5/0/1 dead: none')
     expect(text).toContain('3111 水银之靴 1100')
-    expect(text).toContain('3075 荆棘之甲 2700: 150 health, 75 armor | Thorns')
+    expect(text).toContain(
+      '3075 荆棘之甲 2700 [reduces healing, armor]: 150 health, 75 armor | Thorns',
+    )
   })
 })
 

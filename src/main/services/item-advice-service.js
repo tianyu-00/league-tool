@@ -31,16 +31,17 @@ const SYSTEM = [
   `Suggest ${MAX_ITEMS} items from the catalog (2 only if fewer than ${MAX_ITEMS} make sense), by id, best first. Never suggest an item the player already owns or an id that is not in the catalog. Go by what the catalog says each item does, not by what you remember of it.`,
   "Think about what the enemy team deals (physical, magic, true damage), healing and shields, crowd control, who is ahead, what the player's champion needs, and what the player can afford now or soon.",
   'You may also get your previous suggestions and what changed since. Judge the game again from scratch: keep a previous pick only if it is still among the best now, and replace any that the changes make less useful (items the enemies or the player bought, kills, gold). The list should follow the game, so do not repeat it out of habit.',
-  'Healing matters: judge how much the enemy team heals and shields from what you know of their champions and from their lifesteal and healing items, and write it in "healing" first. Catalog entries marked [reduces healing] apply Grievous Wounds. When the enemy heals a lot and nobody on the player\'s team has such an item yet (the prompt says), include one that suits the player\'s champion, and the sooner the better.',
+  'Answer the situation, not just the champion. First write "analysis": the two or three things about the enemy team and this game that should decide the picks, for example heavy healing or shields, many tanks or high armor, mostly magic damage, lots of crowd control, burst that kills the player fast, or who is ahead. Then choose items that counter those things. For example: a lot of enemy healing and no item that reduces it on the player\'s team yet calls for an item marked [reduces healing]; several tanks or stacked armor calls for armor or magic penetration or percent-health damage; mostly one damage type calls for resistance to it; heavy crowd control calls for tenacity or a cleanse; a fast burst threat calls for a defensive or stasis item. These are examples of reasoning, not a checklist: weigh them against what the player\'s champion can use, the gold, and the time.',
+  'The catalog tags each item with what it gives (armor, magic resist, armor pen, magic pen, tenacity, lifesteal, omnivamp, reduces healing).',
   'Give each item a reason of at most 8 words, in English. These are options for the player to weigh, not orders.',
   'Also give "summary": at most 24 characters naming the main threat, such as "3 AD, 1 healer".',
 ].join(' ')
 
 const SCHEMA = {
   type: 'OBJECT',
-  propertyOrdering: ['healing', 'summary', 'items'],
+  propertyOrdering: ['analysis', 'summary', 'items'],
   properties: {
-    healing: { type: 'STRING' },
+    analysis: { type: 'STRING' },
     summary: { type: 'STRING' },
     items: {
       type: 'ARRAY',
@@ -51,10 +52,11 @@ const SCHEMA = {
       },
     },
   },
-  required: ['healing', 'summary', 'items'],
+  required: ['analysis', 'summary', 'items'],
 }
 
 const answerSchema = z.object({
+  analysis: z.string().catch(''),
   summary: z.string().catch(''),
   items: z.array(z.object({ id: z.number().int(), reason: z.string().catch('') })).catch([]),
 })
@@ -129,7 +131,7 @@ export function createItemAdviceService({
   let lastCall = 0
   let calls = 0
   let blocked = false // the key was refused: wait for the settings to change
-  /** @type {{ id: number, name: string, price: number, text?: string, antiHeal?: boolean }[] | null} */
+  /** @type {{ id: number, name: string, price: number, text?: string, antiHeal?: boolean, tags?: string[] }[] | null} */
   let catalog = null
   // The last answer, shown to the model next time so the list stays steady.
   /** @type {{ id: number, name: string, reason: string }[]} */
@@ -215,6 +217,7 @@ export function createItemAdviceService({
         calls,
         ms: now() - started,
         promptChars: prompt.length,
+        analysis: answer.analysis.slice(0, 300),
         asked: answer.items.map((i) => i.id),
         shown: items.map((i) => i.id),
       })
@@ -368,7 +371,7 @@ export function describeChanges(before, after, names) {
  * @param {Record<number, string>} names  Item names by id.
  * @param {{
  *   texts?: Record<number, string>,
- *   flags?: Record<number, { antiHeal: boolean, heals: boolean }>,
+ *   flags?: Record<number, import('./game-data-service.js').ItemFlags>,
  *   profiles?: Record<string, import('./game-data-service.js').ChampionProfile>,
  *   previous?: { id: number, name: string, reason: string }[],
  *   changes?: string[],
@@ -399,7 +402,7 @@ export function buildPrompt(
   // Who already reduces healing, and who has lifesteal or omnivamp (from the items on the board).
   const who = (
     /** @type {(p: import('../live/snapshot.js').LivePlayer) => boolean} */ keep,
-    /** @type {'antiHeal' | 'heals'} */ flag,
+    /** @type {'antiHeal' | 'heals' | 'armor' | 'magicResist'} */ flag,
   ) =>
     snapshot.players
       .filter(keep)
@@ -412,6 +415,21 @@ export function buildPrompt(
   const mineSide = (/** @type {import('../live/snapshot.js').LivePlayer} */ p) => p.side === 'mine'
   const enemySide = (/** @type {import('../live/snapshot.js').LivePlayer} */ p) =>
     p.side === 'enemy'
+  // The enemy team in numbers, so the model does not have to count.
+  const enemies = snapshot.players.filter(enemySide)
+  const enemyProfiles = enemies.map((p) => profiles[p.champion]).filter((p) => p !== undefined)
+  const count = (
+    /** @type {(p: import('./game-data-service.js').ChampionProfile) => boolean} */ f,
+  ) => enemyProfiles.filter(f).length
+  const itemCount = (/** @type {'heals' | 'armor' | 'magicResist'} */ flag) =>
+    enemies.reduce((sum, p) => sum + p.items.filter((id) => flags[id]?.[flag]).length, 0)
+  const enemySummary = enemyProfiles.length
+    ? `Enemy summary: ${enemyProfiles.length} champions known; tanks ${count((p) => p.roles.includes('tank'))}, ` +
+      `high durability (3) ${count((p) => p.durability >= 3)}; main damage physical ${count((p) => p.damageType === 'physical')}, ` +
+      `magic ${count((p) => p.damageType === 'magic')}, mixed ${count((p) => p.damageType === 'mixed')}; ` +
+      `crowd control ratings total ${enemyProfiles.reduce((sum, p) => sum + p.crowdControl, 0)}; ` +
+      `enemy items: armor ${itemCount('armor')}, magic resist ${itemCount('magicResist')}, lifesteal or omnivamp ${itemCount('heals')}.`
+    : ''
   // Items on the board that are not in the catalog (components, boots): the catalog already says
   // what the rest do.
   const others = Object.entries(texts)
@@ -426,6 +444,7 @@ export function buildPrompt(
     ...snapshot.players.filter((p) => p.side === 'mine' && !p.isMe).map(line),
     'Enemy team:',
     ...snapshot.players.filter((p) => p.side === 'enemy').map(line),
+    ...(enemySummary ? [enemySummary] : []),
     `Reduces healing already on my team: ${who(mineSide, 'antiHeal')}`,
     `Lifesteal or omnivamp items on the enemy team: ${who(enemySide, 'heals')}`,
     ...(others.length ? ['Other items on the board (what they do):', ...others] : []),
@@ -433,14 +452,20 @@ export function buildPrompt(
       ? ['Your previous suggestions:', ...previous.map((p) => `${p.name}(${p.id}): ${p.reason}`)]
       : []),
     ...(previous.length && changes.length ? ['Changes since then:', ...changes] : []),
-    'Catalog (id name price: what it does):',
+    'Catalog (id name price [what it gives]: what it does):',
     catalog
       .map(
         (item) =>
-          `${item.id} ${item.name} ${item.price}${item.antiHeal ? ' [reduces healing]' : ''}${item.text ? `: ${item.text}` : ''}`,
+          `${item.id} ${item.name} ${item.price}${tagText(item)}${item.text ? `: ${item.text}` : ''}`,
       )
       .join('\n'),
   ].join('\n')
+}
+
+/** @param {{ antiHeal?: boolean, tags?: string[] }} item */
+function tagText(item) {
+  const tags = [...(item.antiHeal ? ['reduces healing'] : []), ...(item.tags ?? [])]
+  return tags.length ? ` [${tags.join(', ')}]` : ''
 }
 
 /** @typedef {ReturnType<typeof createItemAdviceService>} ItemAdviceService */

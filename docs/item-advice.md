@@ -19,7 +19,9 @@ Text only: game mode and time, the player's gold, items and stats, each player's
 scores and item names, each champion's profile (roles, melee or ranged, damage type, ratings 0-3
 from the client's champion files), what the items on the board do, the model's previous
 suggestions (so the list stays steady), and a catalog of buyable finished items (id, name, price,
-what it does in this patch) from the client's own item list. The prompt is roughly 10,000 tokens. No screenshots, no account or player names. The key is sent in a header, kept in the
+what it gives and does in this patch) from the client's own item list, counts for the enemy team
+(tanks, damage types, armor and magic resist items, lifesteal) and whether the player's team already
+reduces healing. The model writes its read of the situation (`analysis`, kept in the debug log) before it picks. The prompt is roughly 10,000 tokens. No screenshots, no account or player names. The key is sent in a header, kept in the
 settings file, redacted from the debug log (a test covers the key and a bare `AIza…` string).
 
 ## When it asks

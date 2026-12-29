@@ -71,6 +71,7 @@ describe('the item catalog', () => {
       price: 1100,
       text: '',
       antiHeal: false,
+      tags: [],
     })
   })
 })
@@ -84,7 +85,7 @@ describe('parseList', () => {
       iconPath: '/lol-game-data/assets/ASSETS/Items/Icons2D/1001_Boots.png',
       price: 0,
       text: '',
-      heals: false,
+      tags: [],
       final: false,
     })
     expect(items.get(2003)?.iconPath).toBeNull()
@@ -228,15 +229,15 @@ describe('items that reduce healing', () => {
       3075, 3072, 4242,
     ])
     expect(flags).toEqual({
-      3075: { antiHeal: true, heals: false },
-      3072: { antiHeal: false, heals: true },
+      3075: { antiHeal: true, heals: false, armor: true, magicResist: false },
+      3072: { antiHeal: false, heals: true, armor: false, magicResist: false },
     })
   })
 
   it('flags nothing when the anchors are missing', async () => {
     const lcu = { get: async () => raw.slice(3) }
     expect(await createGameDataService({ lcu }).itemFlags([3075])).toEqual({
-      3075: { antiHeal: false, heals: false },
+      3075: { antiHeal: false, heals: false, armor: true, magicResist: false },
     })
   })
 })

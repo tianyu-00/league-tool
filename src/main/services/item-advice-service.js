@@ -277,7 +277,7 @@ export function createItemAdviceService({
         system: 'Reply with the JSON {"reply":"ok"}.',
         prompt: 'ping',
         schema: { type: 'OBJECT', properties: { reply: { type: 'STRING' } }, required: ['reply'] },
-        maxOutputTokens: 20,
+        maxOutputTokens: 512,
       })
       debug('Item advice: connection test', { ok: result.ok, ms: now() - started })
       return result.ok

@@ -27,7 +27,7 @@ export function createGeminiClient({ fetchImpl = fetch, timeoutMs = 20_000 } = {
      * }} request
      * @returns {Promise<AiResult>}
      */
-    async generateJson({ apiKey, model, system, prompt, schema, maxOutputTokens = 600 }) {
+    async generateJson({ apiKey, model, system, prompt, schema, maxOutputTokens = 2048 }) {
       if (!apiKey) return { ok: false, reason: 'NO_KEY', message: 'No API key.' }
       if (!MODEL_NAME.test(model)) {
         return { ok: false, reason: 'FAILED', message: 'The model name is not valid.' }
@@ -61,9 +61,28 @@ export function createGeminiClient({ fetchImpl = fetch, timeoutMs = 20_000 } = {
           return { ok: false, reason: 'FAILED', message: `The API answered ${response.status}.` }
         }
         const body = /** @type {any} */ (await response.json())
-        const parts = body?.candidates?.[0]?.content?.parts
-        const text = Array.isArray(parts) ? parts.map((p) => p?.text ?? '').join('') : ''
-        return { ok: true, data: JSON.parse(text) }
+        const candidate = body?.candidates?.[0]
+        const parts = candidate?.content?.parts
+        // A model that thinks first spends part of the limit on it; the answer is the text parts.
+        const text = Array.isArray(parts)
+          ? parts
+              .filter((p) => !p?.thought)
+              .map((p) => p?.text ?? '')
+              .join('')
+          : ''
+        const data = parseJson(text)
+        if (data === undefined) {
+          const why = body?.promptFeedback?.blockReason ?? candidate?.finishReason ?? 'no answer'
+          return {
+            ok: false,
+            reason: 'FAILED',
+            message:
+              why === 'MAX_TOKENS'
+                ? 'The model ran out of room before it answered.'
+                : `The model did not give a usable answer (${why}).`,
+          }
+        }
+        return { ok: true, data }
       } catch (error) {
         return {
           ok: false,
@@ -72,6 +91,23 @@ export function createGeminiClient({ fetchImpl = fetch, timeoutMs = 20_000 } = {
         }
       }
     },
+  }
+}
+
+/**
+ * The JSON in a model's text (some wrap it in a code fence), or undefined when there is none.
+ *
+ * @param {string} text
+ */
+function parseJson(text) {
+  const bare = text
+    .trim()
+    .replace(/^```(?:json)?\s*/i, '')
+    .replace(/\s*```$/, '')
+  try {
+    return JSON.parse(bare)
+  } catch {
+    return undefined
   }
 }
 

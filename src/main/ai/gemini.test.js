@@ -30,6 +30,15 @@ describe('the Gemini client', () => {
     expect((await run(reply(404, {}))).message).toMatch(/model name/)
     expect((await run(reply(500, {}))).reason).toBe('FAILED')
     expect((await run(reply(200, { candidates: [] }))).reason).toBe('FAILED') // not JSON
+    // the limit was used up before an answer: say that, not "SyntaxError"
+    const cut = await run(
+      reply(200, {
+        candidates: [
+          { finishReason: 'MAX_TOKENS', content: { parts: [{ thought: true, text: 'hmm' }] } },
+        ],
+      }),
+    )
+    expect(cut.message).toMatch(/ran out of room/)
     expect(
       (
         await run(
@@ -40,6 +49,22 @@ describe('the Gemini client', () => {
       ).reason,
     ).toBe('FAILED')
     expect((await run(reply(200, {}), { apiKey: '' })).reason).toBe('NO_KEY')
+  })
+
+  it('reads the answer after the thinking, and out of a code fence', async () => {
+    const fetchImpl = reply(200, {
+      candidates: [
+        {
+          content: {
+            parts: [{ thought: true, text: 'let me think' }, { text: '```json\n{"a":2}\n```' }],
+          },
+        },
+      ],
+    })
+    expect(await createGeminiClient({ fetchImpl }).generateJson(request)).toEqual({
+      ok: true,
+      data: { a: 2 },
+    })
   })
 
   it('does not put a model name that is not a plain name into the address', async () => {

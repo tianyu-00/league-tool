@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { createAdviceKey } from './advice-key.js'
 
-function setup({ key = 'Tab' } = {}) {
+function setup({ key = 'Tab', mode = 'hold' } = {}) {
   let active = false
   let current = key
   const adviceListeners = []
@@ -26,7 +26,7 @@ function setup({ key = 'Tab' } = {}) {
     watcher,
     advice,
     settings: {
-      get: () => ({ adviceKey: current }),
+      get: () => ({ adviceKey: current, adviceMode: mode }),
       onChange: (fn) => (settingsListeners.push(fn), () => {}),
     },
     log,
@@ -68,6 +68,18 @@ describe('the item advice key', () => {
     t.setKey('Alt+I')
     expect(t.stops[0]).toHaveBeenCalled()
     expect(t.watcher.start).toHaveBeenLastCalledWith([0x12, 0x49], expect.any(Function))
+  })
+
+  it('in press mode, each press shows or hides it and letting go changes nothing', () => {
+    const t = setup({ mode: 'press' })
+    t.setActive(true)
+    t.callbacks[0](false) // the first state: not down
+    t.callbacks[0](true)
+    expect(t.advice.setHeld).toHaveBeenLastCalledWith(true)
+    t.callbacks[0](false)
+    expect(t.advice.setHeld).toHaveBeenLastCalledWith(true)
+    t.callbacks[0](true)
+    expect(t.advice.setHeld).toHaveBeenLastCalledWith(false)
   })
 
   it('says so when it does not know the key', () => {

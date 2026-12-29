@@ -97,6 +97,7 @@ describe('settings store', () => {
       itemAdvice: false,
       aiApiKey: '',
       aiModel: 'gemini-3.5-flash-lite',
+      adviceMode: 'hold',
       adviceKey: 'Tab',
       flashKey: 'D',
     })

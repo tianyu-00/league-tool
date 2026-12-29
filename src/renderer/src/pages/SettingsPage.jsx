@@ -50,6 +50,7 @@ export default function SettingsPage({ settings, onSave, savedAt }) {
   const [aiKey, setAiKey] = useState(settings.aiApiKey)
   const [aiModel, setAiModel] = useState(settings.aiModel)
   const [adviceKey, setAdviceKey] = useState(settings.adviceKey)
+  const [adviceMode, setAdviceMode] = useState(settings.adviceMode)
   const [flashKey, setFlashKey] = useState(settings.flashKey)
   const [source, setSource] = useState(settings.championInfoSource)
   const [opggCombos, setOpggCombos] = useState(settings.opggCombos)
@@ -93,6 +94,7 @@ export default function SettingsPage({ settings, onSave, savedAt }) {
     aiKey.trim() !== settings.aiApiKey ||
     aiModel.trim() !== settings.aiModel ||
     adviceKey.trim() !== settings.adviceKey ||
+    adviceMode !== settings.adviceMode ||
     flashKey !== settings.flashKey ||
     source !== settings.championInfoSource ||
     opggCombos !== settings.opggCombos
@@ -127,6 +129,7 @@ export default function SettingsPage({ settings, onSave, savedAt }) {
       aiApiKey: aiKey.trim(),
       aiModel: aiModel.trim(),
       adviceKey: adviceKey.trim(),
+      adviceMode,
       flashKey,
       championInfoSource: source,
       opggCombos,
@@ -165,6 +168,7 @@ export default function SettingsPage({ settings, onSave, savedAt }) {
     aiKey.trim(),
     aiModel.trim(),
     adviceKey.trim(),
+    adviceMode,
     flashKey,
     source,
     opggCombos,
@@ -701,6 +705,22 @@ export default function SettingsPage({ settings, onSave, savedAt }) {
             />
           </SettingRow>
           <SettingRow
+            id="advice-mode"
+            title="Show when"
+            description="Hold the key to see the advice, or press it once to show it and again to hide it."
+            sub
+          >
+            <select
+              id="advice-mode"
+              value={adviceMode}
+              onChange={(e) => setAdviceMode(/** @type {'hold' | 'press'} */ (e.target.value))}
+              className={CONTROL}
+            >
+              <option value="hold">I hold the key</option>
+              <option value="press">I press the key</option>
+            </select>
+          </SettingRow>
+          <SettingRow
             title="Connection"
             description="Checks that the saved key and model work. Nothing about a game is sent."
             sub
@@ -710,7 +730,7 @@ export default function SettingsPage({ settings, onSave, savedAt }) {
           <SettingRow
             id="advice-key"
             title="Show key"
-            description="The advice shows while you hold this key. Tab is the scoreboard’s key, so it appears with it. Use a key name (Tab, Alt, Z, F3) or a combination like Alt+I."
+            description="The key that shows the advice. Tab is the scoreboard’s key, so it appears with it. Use a key name (Tab, Alt, Z, F3) or a combination like Alt+I."
             sub
           >
             <input

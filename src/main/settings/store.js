@@ -60,6 +60,8 @@ import { parseKeys } from '../overlay/keys.js'
  *   show them in the overlay. Needs the player's own API key. Off by default.
  * @property {string} aiApiKey  The player's Gemini API key (kept in this file, never logged).
  * @property {string} aiModel  The Gemini model to ask.
+ * @property {'hold' | 'press'} adviceMode  The advice shows while the key is held (`hold`), or the
+ *   key shows and hides it with each press (`press`).
  * @property {string} adviceKey  The key to hold to see the item advice in a game (`Tab`, the
  *   scoreboard's key, by default; `Alt+I` style combinations work).
  * @property {'keep' | 'D' | 'F'} flashKey  Which key Flash goes on when the app sets the
@@ -98,6 +100,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   itemAdvice: false,
   aiApiKey: '',
   aiModel: 'gemini-3.5-flash-lite',
+  adviceMode: 'hold',
   adviceKey: 'Tab',
   flashKey: 'keep',
 })
@@ -145,6 +148,7 @@ const fields = {
     .string()
     .trim()
     .regex(/^[\w.-]{1,80}$/),
+  adviceMode: z.enum(['hold', 'press']),
   adviceKey: z
     .string()
     .trim()

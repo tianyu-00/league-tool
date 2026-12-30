@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import {
   buildPrompt,
+  catalogFor,
   createItemAdviceService,
   describeBuild,
   describeChanges,
@@ -415,5 +416,42 @@ describe('the popular build', () => {
     expect(
       describeBuild({ games: 1, starterItems: [], coreItems: [], boots: [], lastItems: [] }, {}),
     ).toEqual([])
+  })
+})
+
+describe('what can be bought in the mode', () => {
+  const items = [
+    { id: 3026, name: 'Guardian Angel', price: 3200 },
+    { id: 3031, name: 'Infinity Edge', price: 3500 },
+    { id: 1036, name: 'Long Sword', price: 350, part: true, to: [3031] },
+    { id: 1038, name: 'B. F. Sword', price: 1300, part: true, to: [3026] },
+    { id: 9999, name: 'New Item', price: 3000 },
+  ]
+  const maps = new Map([
+    [3026, new Set([11])], // not on the Howling Abyss
+    [3031, new Set([11, 12])],
+    [1036, new Set([11, 12])],
+    [1038, new Set([11, 12])],
+  ])
+
+  it('drops items not sold on the mode’s map, and parts that only build into them', () => {
+    const ids = catalogFor(items, maps, 'KIWI').map((i) => i.id)
+    expect(ids).toEqual([3031, 1036, 9999]) // an item the data does not know is kept
+    expect(catalogFor(items, maps, 'CLASSIC').map((i) => i.id)).toContain(3026)
+  })
+
+  it('keeps everything when the data is unavailable', () => {
+    expect(catalogFor(items, null, 'KIWI')).toEqual(items)
+  })
+
+  it('lists parts in the prompt only while the gold is short, with what they build into', () => {
+    const base = { mode: 'KIWI', time: 30, stats: {}, players: [] }
+    const cheap = buildPrompt({ ...base, gold: 1400 }, catalogFor(items, maps, 'KIWI'), {
+      3031: 'Infinity Edge',
+    })
+    expect(cheap).toContain('Components and starters')
+    expect(cheap).toContain('1036 Long Sword 350 -> Infinity Edge')
+    const rich = buildPrompt({ ...base, gold: 4000 }, catalogFor(items, maps, 'KIWI'), {})
+    expect(rich).not.toContain('Components and starters')
   })
 })

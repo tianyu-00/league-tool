@@ -36,6 +36,7 @@ src/main/            Electron main process
   stats/             third-party stats (OP.GG, arammayhem.com): client, cache, zod schemas
   live/              the game's own Live Client Data API (local, only while a game runs)
   ai/                Gemini client for the item advice (player's own key; docs/item-advice.md)
+  ddragon/           Riot's public static data (Data Dragon): which maps each item is sold on
   vision/            reading the augment choice off the League window: capture, OCR, matching
   overlay/           the in-game overlay window (transparent, click-through, always on top)
   services/          service layer combining LCU + SGP; the only API IPC handlers use

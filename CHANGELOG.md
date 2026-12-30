@@ -4,6 +4,13 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/) (fix = patch, feature = minor, breaking = major).
 
+## [0.41.1] - 2026-12-30
+
+### Fixed
+
+- Item advice no longer suggests items that are not sold in the game mode (Guardian Angel in ARAM: Mayhem, for example): the list of items is checked against which maps each item is sold on (Riot’s public Data Dragon).
+- Item advice suggests what you can afford now: early in the game, or whenever you have little gold, it offers starters and components (with the finished item each builds into) as well as finished items.
+
 ## [0.41.0] - 2026-12-30
 
 ### Added

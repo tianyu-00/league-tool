@@ -32,6 +32,7 @@ import { createMayhemService } from './mayhem-service.js'
 import { createOverlayService } from './overlay-service.js'
 import { createItemAdviceService } from './item-advice-service.js'
 import { createGeminiClient } from '../ai/gemini.js'
+import { createItemMaps } from '../ddragon/item-maps.js'
 import { createPlayerService } from './player-service.js'
 import { createReplayService } from './replay-service.js'
 import { createMatchRosterService } from './match-roster-service.js'
@@ -187,6 +188,7 @@ export async function createServices({
     live: createLiveClient(),
     gameData,
     ai: createGeminiClient({ fetchImpl: tracedFetch }),
+    itemMaps: createItemMaps({ fetchImpl: tracedFetch }),
     // Mayhem's build comes from the site the player chose for builds (OP.GG's normal ARAM build if
     // that site fails).
     championBuild: async (request) => {

@@ -33,6 +33,35 @@ const BUILD_MODES = /** @type {Record<string, string>} */ ({
   URF: 'urf',
 })
 
+/** The map each mode is played on (Data Dragon's map ids): Howling Abyss and Summoner's Rift. */
+const MAP_IDS = /** @type {Record<string, number>} */ ({ KIWI: 12, ARAM: 12, CLASSIC: 11, URF: 11 })
+
+/** Starters and components are offered only while the player cannot afford much more than them. */
+const PARTS_BELOW_GOLD = 3000
+
+/**
+ * Keeps what can be bought in this mode. `maps` is Data Dragon's list of the maps each item is sold
+ * on (null when unavailable: nothing is removed; an item it does not know is kept). A component
+ * whose finished items are all gone is dropped too.
+ *
+ * @template {{ id: number, part?: boolean, to?: number[] }} T
+ * @param {T[]} catalog
+ * @param {Map<number, Set<number>> | null} maps
+ * @param {string} mode
+ * @returns {T[]}
+ */
+export function catalogFor(catalog, maps, mode) {
+  const map = MAP_IDS[mode]
+  if (!maps || map === undefined) return catalog
+  const sold = (/** @type {number} */ id) => maps.get(id)?.has(map) ?? true
+  const available = new Set(catalog.filter((item) => sold(item.id)).map((item) => item.id))
+  return catalog
+    .filter((item) => available.has(item.id))
+    .map((item) => ({ item, to: item.to?.filter((t) => available.has(t)) }))
+    .filter(({ item, to }) => !(item.part && item.to?.length && to?.length === 0))
+    .map(({ item, to }) => (item.part && to ? { ...item, to } : item))
+}
+
 const IN_GAME_PHASES = new Set(['InProgress', 'Reconnect'])
 const MAX_ITEMS = 3
 
@@ -59,6 +88,7 @@ const systemFor = (language) =>
     'You help a League of Legends player decide which items to consider buying next.',
     "You get the game mode, the time, the player's gold, items and stats, their team and the enemy team (each champion with a short profile: roles, melee or ranged, main damage type, and ratings from 0 to 3) with the items everyone owns, what the items on the board do, and a catalog of buyable finished items with what each one does in this patch.",
     `Suggest ${MAX_ITEMS} items from the catalog (2 only if fewer than ${MAX_ITEMS} make sense), by id, best first. Never suggest an item the player already owns or an id that is not in the catalog. Go by what the catalog says each item does, not by what you remember of it.`,
+    'The catalog may also list starters and components ("Components" section, each with the finished items it builds into). When the player cannot yet afford a finished item, suggest what to buy now with the gold they have: a component or starter they can afford that builds toward the finished item that fits best, with that item named in the reason, and a finished item once they can afford it. Never suggest a component the player cannot afford, and early in the game (little gold, no items) lead with affordable starters and components.',
     "Think about what the enemy team deals (physical, magic, true damage), healing and shields, crowd control, who is ahead, what the player's champion needs, and what the player can afford now or soon.",
     'You may also get your previous suggestions and what changed since. Judge the game again from scratch: keep a previous pick only if it is still among the best now, and replace any that the changes make less useful (items the enemies or the player bought, kills, gold). The list should follow the game, so do not repeat it out of habit.',
     'Everything is for the player\'s own champion (the "Me" line). Judge how well each item fits that champion: its role (marksman, mage, assassin, fighter, tank, enchanter or other support), its damage type, what it scales with and how it plays. Any champion can build an off-role item when the game calls for it, and some roles overlap (a support can be an enchanter or a tank), so this is a ranking, not a ban: put the items that fit the champion best first, and suggest an off-role item only when the situation makes it clearly better than the items that fit.',
@@ -117,6 +147,7 @@ const clock = (/** @type {number} */ seconds) =>
  *   live: Pick<LiveClient, 'get'>,
  *   gameData: Pick<GameDataService, 'names' | 'itemCatalog' | 'itemTexts' | 'itemFlags' | 'championProfiles' | 'championId' | 'locale'>,
  *   ai: Pick<GeminiClient, 'generateJson'>,
+ *   itemMaps?: () => Promise<Map<number, Set<number>> | null>,
  *   championBuild?: (request: { championId: number, mode: string, position?: string }) => Promise<{ ok: boolean, build?: import('../stats/types.js').ChampionBuild, source?: string }>,
  *   settings: Pick<SettingsService, 'get' | 'onChange'>,
  *   now?: () => number,
@@ -133,6 +164,7 @@ export function createItemAdviceService({
   gameData,
   ai,
   championBuild = async () => ({ ok: false }),
+  itemMaps = async () => null,
   settings,
   now = Date.now,
   pollMs = 3000,
@@ -175,7 +207,7 @@ export function createItemAdviceService({
   let lastCall = 0
   let calls = 0
   let blocked = false // the key was refused: wait for the settings to change
-  /** @type {{ id: number, name: string, price: number, text?: string, antiHeal?: boolean, tags?: string[] }[] | null} */
+  /** @type {{ id: number, name: string, price: number, text?: string, antiHeal?: boolean, tags?: string[], part?: boolean, to?: number[] }[] | null} */
   let catalog = null
   // The last answer, shown to the model next time so the list stays steady.
   /** @type {{ id: number, name: string, reason: string }[]} */
@@ -232,7 +264,7 @@ export function createItemAdviceService({
     lastCall = now()
     askedSignature = itemSignature(snapshot)
     try {
-      catalog ??= await gameData.itemCatalog()
+      catalog ??= catalogFor(await gameData.itemCatalog(), await itemMaps(), snapshot.mode)
       if (catalog.length === 0) {
         askedSignature = ''
         set({ error: 'The League client’s item list is not available.' })
@@ -283,6 +315,7 @@ export function createItemAdviceService({
       for (const pick of answer.items) {
         const item = byId.get(pick.id)
         if (!item || mine.has(item.id) || seen.has(item.id)) continue
+        if (item.part && item.price > snapshot.gold) continue // a part the player cannot buy now
         seen.add(item.id)
         items.push({
           id: item.id,
@@ -508,7 +541,7 @@ export function describeChanges(before, after, names) {
  * The picture of the game as text for the model: names, numbers, nothing about the people.
  *
  * @param {LiveSnapshot} snapshot
- * @param {{ id: number, name: string, price: number, text?: string }[]} catalog
+ * @param {{ id: number, name: string, price: number, text?: string, part?: boolean, to?: number[] }[]} catalog
  * @param {Record<number, string>} names  Item names by id.
  * @param {{
  *   texts?: Record<number, string>,
@@ -541,6 +574,8 @@ export function buildPrompt(
     .map(([key, value]) => `${key} ${value}`)
     .join(', ')
   const inCatalog = new Set(catalog.map((item) => item.id))
+  // Starters and components, only while the player cannot afford much more than them.
+  const parts = snapshot.gold < PARTS_BELOW_GOLD ? catalog.filter((item) => item.part) : []
   // Who already reduces healing, and who has lifesteal or omnivamp (from the items on the board).
   const who = (
     /** @type {(p: import('../live/snapshot.js').LivePlayer) => boolean} */ keep,
@@ -597,11 +632,26 @@ export function buildPrompt(
     ...(previous.length && changes.length ? ['Changes since then:', ...changes] : []),
     'Catalog (id name price [what it gives]: what it does):',
     catalog
+      .filter((item) => !item.part)
       .map(
         (item) =>
           `${item.id} ${item.name} ${item.price}${tagText(item)}${item.text ? `: ${item.text}` : ''}`,
       )
       .join('\n'),
+    ...(parts.length
+      ? [
+          'Components and starters (id name price [what it gives] -> builds into: what it does):',
+          parts
+            .map((item) => {
+              const into = (item.to ?? [])
+                .filter((id) => inCatalog.has(id))
+                .slice(0, 5)
+                .map((id) => names[id] ?? 'item')
+              return `${item.id} ${item.name} ${item.price}${tagText(item)}${into.length ? ` -> ${into.join(', ')}` : ''}${item.text ? `: ${item.text}` : ''}`
+            })
+            .join('\n'),
+        ]
+      : []),
   ].join('\n')
 }
 

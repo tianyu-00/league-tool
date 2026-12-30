@@ -3,6 +3,7 @@ import { dirname } from 'node:path'
 import { z } from 'zod'
 import { REGION_CODES } from '@shared/regions.js'
 import { DEFAULT_UI_SCALE, UI_SCALE_VALUES } from '@shared/ui-scale.js'
+import { parseKeys } from '../overlay/keys.js'
 
 /**
  * @typedef {Object} Settings
@@ -21,9 +22,13 @@ import { DEFAULT_UI_SCALE, UI_SCALE_VALUES } from '@shared/ui-scale.js'
  *   `celebration` line in the champion select chat. Off by default.
  * @property {number} togetherThreshold  How many of two players' recent games on the same team make
  *   them "often together" on the Current match page (2 to 10). 3 by default.
- * @property {'opgg' | 'arammayhem'} championInfoSource  Where the ARAM: Mayhem data (augments,
- *   build, combos) comes from on the Champion info page and in the overlay: OP.GG, or
- *   arammayhem.com. OP.GG by default.
+ * @property {'opgg' | 'arammayhem'} championInfoSource  Where the ARAM: Mayhem augments, tiers and
+ *   combos come from on the Champion info page and in the overlay: OP.GG, or arammayhem.com. OP.GG
+ *   by default.
+ * @property {'opgg' | 'arammayhem'} buildSource  Where the ARAM: Mayhem build (items) comes from:
+ *   on the Champion info page, for the item set import and for the item advice. A file saved
+ *   before this existed takes the value of `championInfoSource`. OP.GG by default. The summoner
+ *   spells always come from OP.GG (arammayhem.com has none).
  * @property {boolean} opggCombos  Show arammayhem.com's combos (and their comments) next to OP.GG's
  *   data too, on Champion info and in the overlay. Off by default; arammayhem.com data needs no
  *   setting.
@@ -55,6 +60,14 @@ import { DEFAULT_UI_SCALE, UI_SCALE_VALUES } from '@shared/ui-scale.js'
  * @property {boolean} augmentRecognition  In an ARAM: Mayhem game, read the augment choice off the
  *   display the game is on (screen capture) to know which augments are offered, and show the in-game
  *   overlay (stats and combos over the cards) for them. Off by default.
+ * @property {boolean} itemAdvice  In a game, ask an AI model (Gemini) which items to consider and
+ *   show them in the overlay. Needs the player's own API key. Off by default.
+ * @property {string} aiApiKey  The player's Gemini API key (kept in this file, never logged).
+ * @property {string} aiModel  The Gemini model to ask.
+ * @property {'hold' | 'press'} adviceMode  The advice shows while the key is held (`hold`), or the
+ *   key shows and hides it with each press (`press`).
+ * @property {string} adviceKey  The key to hold to see the item advice in a game (`Tab`, the
+ *   scoreboard's key, by default; `Alt+I` style combinations work).
  * @property {'keep' | 'D' | 'F'} flashKey  Which key Flash goes on when the app sets the
  *   player's spells: the first slot (D by default), the second (F), or wherever the player already
  *   has it.
@@ -73,6 +86,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   postGameAutoOpen: true,
   checkUpdatesOnStart: true,
   championInfoSource: 'opgg',
+  buildSource: 'opgg',
   opggCombos: false,
   debugMode: false,
   togetherThreshold: 3,
@@ -88,6 +102,11 @@ export const DEFAULT_SETTINGS = Object.freeze({
   autoRunes: false,
   champSelectAutoOpen: true,
   augmentRecognition: false,
+  itemAdvice: false,
+  aiApiKey: '',
+  aiModel: 'gemini-3.5-flash-lite',
+  adviceMode: 'hold',
+  adviceKey: 'Tab',
   flashKey: 'keep',
 })
 
@@ -110,6 +129,7 @@ const fields = {
   postGameAutoOpen: z.boolean(),
   checkUpdatesOnStart: z.boolean(),
   championInfoSource: z.enum(['opgg', 'arammayhem']),
+  buildSource: z.enum(['opgg', 'arammayhem']),
   opggCombos: z.boolean(),
   debugMode: z.boolean(),
   togetherThreshold: z.number().int().min(2).max(10),
@@ -125,6 +145,20 @@ const fields = {
   autoRunes: z.boolean(),
   champSelectAutoOpen: z.boolean(),
   augmentRecognition: z.boolean(),
+  itemAdvice: z.boolean(),
+  aiApiKey: z
+    .string()
+    .max(200)
+    .transform((value) => value.trim()),
+  aiModel: z
+    .string()
+    .trim()
+    .regex(/^[\w.-]{1,80}$/),
+  adviceMode: z.enum(['hold', 'press']),
+  adviceKey: z
+    .string()
+    .trim()
+    .refine((value) => parseKeys(value) !== null, { message: 'Unknown key' }),
   flashKey: z.enum(['keep', 'D', 'F']),
 }
 
@@ -156,6 +190,8 @@ export function parseSettings(raw) {
     const result = schema.safeParse(/** @type {Record<string, unknown>} */ (source)[key])
     if (result.success) settings[key] = result.data
   }
+  // Before the build had its own source, the one setting covered both: keep what the player chose.
+  if (!('buildSource' in source)) settings.buildSource = settings.championInfoSource
   return /** @type {Settings} */ (settings)
 }
 

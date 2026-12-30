@@ -36,6 +36,7 @@ export default function MayhemPage() {
   // Where the Mayhem data comes from: the player's choice (also used by the overlay).
   const { settings, update } = useSettings()
   const source = settings?.championInfoSource
+  const buildSource = settings?.buildSource
   const tiers = useMayhemTiers(source)
   const realChampSelect = useChampSelect()
   // Debug mode's sample game stands in for a champion select when none is running.
@@ -97,6 +98,7 @@ export default function MayhemPage() {
     mayhem ? selected : null,
     source,
     settings?.opggCombos ?? false,
+    buildSource,
   )
   const arenaData = useArenaChampion(arena ? selected : null)
   const arenaTiers = useArenaTiers(arena)
@@ -178,13 +180,22 @@ export default function MayhemPage() {
               <Tabs label="Role" items={ROLES} value={role} onChange={setRole} small />
             )}
             {mayhem && (
-              <Tabs
-                label="Data from"
-                items={SOURCES}
-                value={source ?? null}
-                onChange={(id) => void update({ championInfoSource: id })}
-                small
-              />
+              <>
+                <Tabs
+                  label="Augments from"
+                  items={SOURCES}
+                  value={source ?? null}
+                  onChange={(id) => void update({ championInfoSource: id })}
+                  small
+                />
+                <Tabs
+                  label="Build from"
+                  items={SOURCES}
+                  value={buildSource ?? null}
+                  onChange={(id) => void update({ buildSource: id })}
+                  small
+                />
+              </>
             )}
           </div>
 
@@ -237,6 +248,7 @@ export default function MayhemPage() {
               reload={reload}
               inChampSelect={champMode === 'mayhem'}
               source={data?.ok ? data.source : source}
+              buildSource={data?.ok ? data.buildSource : buildSource}
             />
           ) : (
             <ModeBody
@@ -262,9 +274,10 @@ export default function MayhemPage() {
  *   reload: () => void,
  *   inChampSelect: boolean,
  *   source: 'opgg' | 'arammayhem' | undefined,
+ *   buildSource: 'opgg' | 'arammayhem' | undefined,
  * }} props
  */
-function Body({ selected, loading, data, reload, inChampSelect, source }) {
+function Body({ selected, loading, data, reload, inChampSelect, source, buildSource }) {
   if (!selected) return <Empty>Pick a champion to see its augments, combos and build.</Empty>
   if (loading) return <Skeleton />
   if (!data?.ok) {
@@ -276,6 +289,9 @@ function Body({ selected, loading, data, reload, inChampSelect, source }) {
     )
   }
   const missing = /** @type {string[]} */ (data.unavailable)
+  // The sites the page used: the augments' and the build's, and arammayhem.com's combos.
+  const fromSite = source === 'arammayhem' || buildSource === 'arammayhem' || !!data.combos
+  const fromOpgg = source !== 'arammayhem' || buildSource !== 'arammayhem'
   return (
     <div className="space-y-8">
       {missing.length > 0 && (
@@ -293,31 +309,18 @@ function Body({ selected, loading, data, reload, inChampSelect, source }) {
         <BuildPanel
           championId={data.championId}
           build={data.build}
-          canApplySpells={inChampSelect && source !== 'arammayhem'}
+          canApplySpells={inChampSelect}
           note={
-            source === 'arammayhem'
-              ? 'From arammayhem.com: ARAM: Mayhem games, pick rates and win rates of the build (not augments)'
+            buildSource === 'arammayhem'
+              ? 'From arammayhem.com: ARAM: Mayhem games, pick rates and win rates of the build (not augments); summoner spells from OP.GG'
               : undefined
           }
         />
       )}
       <p className="text-xs text-fg-subtle">
-        Data from{' '}
-        {source === 'arammayhem' ? (
-          <ExternalLink href="https://arammayhem.com/">arammayhem.com</ExternalLink>
-        ) : (
-          <>
-            <ExternalLink href="https://op.gg/">OP.GG</ExternalLink>
-            {data.combos && (
-              <>
-                {' '}
-                and <ExternalLink href="https://arammayhem.com/">arammayhem.com</ExternalLink>{' '}
-                (combos)
-              </>
-            )}
-          </>
-        )}
-        .
+        Data from {fromOpgg && <ExternalLink href="https://op.gg/">OP.GG</ExternalLink>}
+        {fromOpgg && fromSite && ' and '}
+        {fromSite && <ExternalLink href="https://arammayhem.com/">arammayhem.com</ExternalLink>}.
       </p>
     </div>
   )
@@ -500,7 +503,7 @@ function ModeBody({ selected, mode, loading, data, reload, inChampSelect }) {
   )
 }
 
-/** Where the ARAM: Mayhem data can come from (the overlay follows the same choice). */
+/** Where the ARAM: Mayhem augments and the build can come from (the overlay follows the augments' choice). */
 const SOURCES = [
   { id: 'opgg', label: 'OP.GG' },
   { id: 'arammayhem', label: 'ARAM Mayhem (arammayhem.com)' },

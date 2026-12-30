@@ -39,6 +39,11 @@ describe('redact', () => {
     expect(redact('Authorization: Bearer abcdefghijklmnop12345')).toBe(
       'Authorization: Bearer [hidden]',
     )
+    // a Gemini API key, bare or under a key name, never reaches the log
+    expect(redact('key AIzaSyA1234567890abcdefghijKLMNOP_-x ok')).toBe('key [hidden] ok')
+    expect(redact({ aiApiKey: 'AIzaSyA1234567890abcdefghijKLMNOP_-x' })).toEqual({
+      aiApiKey: '[hidden]',
+    })
     // ordinary text that merely starts like one is left alone
     expect(redact('eyJ')).toBe('eyJ')
     expect(redact('Bearer')).toBe('Bearer')

@@ -170,6 +170,8 @@ const api = {
    * @returns {Promise<{ state: 'unavailable' | 'checking' | 'ok' | 'error', region: string | null, error: string | null }>}
    */
   getSgpStatus: () => ipcRenderer.invoke(IPC.SGP_STATUS),
+  /** @returns {Promise<{ ok: boolean, message: string }>} */
+  testAi: () => ipcRenderer.invoke(IPC.AI_TEST),
 
   /** Check again; resolves with the new status. */
   checkSgp: () => ipcRenderer.invoke(IPC.SGP_CHECK),

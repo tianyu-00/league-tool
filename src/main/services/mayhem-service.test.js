@@ -67,9 +67,15 @@ const TIERS = [
   { championId: 25, tier: 1, rank: 6 },
 ]
 
-function setup({ stats = {}, gameData = {}, source = 'opgg', opggCombos = false } = {}) {
+function setup({
+  stats = {},
+  gameData = {},
+  source = 'opgg',
+  buildSource = source,
+  opggCombos = false,
+} = {}) {
   const deps = {
-    settings: { get: () => ({ championInfoSource: source, opggCombos }) },
+    settings: { get: () => ({ championInfoSource: source, buildSource, opggCombos }) },
     stats: {
       opgg: {
         getBuild: vi.fn(async () => BUILD),
@@ -113,6 +119,7 @@ describe('Mayhem service', () => {
       ok: true,
       championId: 25,
       source: 'opgg',
+      buildSource: 'opgg',
       tier: { tier: 1, rank: 6 },
       build: { ...BUILD, summonerSpells: [spellOption([4, 6])] },
       augments: [
@@ -144,14 +151,17 @@ describe('Mayhem service', () => {
     // Items matched to the client's ids; a row with an unknown item is dropped; no spells or runes.
     expect(result.build.starterItems.map((o) => o.ids)).toEqual([[3010]])
     expect(result.build.coreItems.map((o) => o.ids)).toEqual([[2503, 3010]])
-    expect(result.build.summonerSpells).toEqual([])
     expect(result.build.skillPriorities[0].order).toEqual(['Q', 'E', 'W'])
+    // The site has no summoner spells: OP.GG's (the ones Mayhem has) are used.
+    expect(result.build.summonerSpells.map((s) => s.ids)).toEqual([[4, 6]])
     // The dataset's combo with the page's note.
     expect(result.combos).toEqual([
       expect.objectContaining({ id: 1, augmentIds: [1105], note: null, rating: null }),
     ])
     expect(result.overall).toEqual([{ id: 1105, pickRate: 0.25, tier: 1, label: 'S-' }])
-    for (const call of Object.values(stats.opgg)) expect(call).not.toHaveBeenCalled()
+    // Nothing else of OP.GG's: only the build, for its spells.
+    expect(stats.opgg.getAugments).not.toHaveBeenCalled()
+    expect(stats.opgg.getChampionTiers).not.toHaveBeenCalled()
   })
 
   it('adds arammayhem.com’s combos, with their notes, to OP.GG’s data only when the player turned that on', async () => {
@@ -225,7 +235,32 @@ describe('Mayhem service', () => {
     expect(await service.getMayhemChampion(25, 'arammayhem')).toMatchObject({
       source: 'arammayhem',
     })
-    expect(stats.opgg.getBuild).not.toHaveBeenCalled()
+    expect(stats.opgg.getAugments).not.toHaveBeenCalled()
+  })
+
+  it('takes the augments and the build from different sites when the player chose so', async () => {
+    // OP.GG's augments with arammayhem.com's build (and OP.GG's spells for it)
+    const a = setup({ source: 'opgg', buildSource: 'arammayhem' })
+    const first = await a.service.getMayhemChampion(25)
+    expect(first).toMatchObject({ ok: true, source: 'opgg', buildSource: 'arammayhem' })
+    expect(first.augments.map((x) => x.id)).toEqual([1105, 1152, 5000])
+    expect(first.build.coreItems.map((o) => o.ids)).toEqual([[2503, 3010]])
+    expect(first.build.summonerSpells.map((s) => s.ids)).toEqual([[4, 6]])
+    // arammayhem.com's augments with OP.GG's build
+    const b = setup({ source: 'arammayhem', buildSource: 'opgg' })
+    const second = await b.service.getMayhemChampion(25)
+    expect(second).toMatchObject({ ok: true, source: 'arammayhem', buildSource: 'opgg' })
+    expect(second.augments.map((x) => x.id)).toEqual([1105])
+    expect(second.build.games).toBe(BUILD.games)
+  })
+
+  it('gives only the build from a chosen site, without touching the augments', async () => {
+    const { service, stats } = setup({ source: 'opgg' })
+    const result = await service.getMayhemBuild(25, 'arammayhem')
+    expect(result).toMatchObject({ ok: true, source: 'arammayhem' })
+    expect(result.build.coreItems.map((o) => o.ids)).toEqual([[2503, 3010]])
+    expect(stats.opgg.getAugments).not.toHaveBeenCalled()
+    expect((await service.getMayhemBuild(25)).source).toBe('opgg') // the player's choice
   })
 
   it('lists the champions arammayhem.com has a page for when that is the source', async () => {

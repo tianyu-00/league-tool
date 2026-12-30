@@ -38,6 +38,20 @@ describe('parseSettings', () => {
   })
 })
 
+describe('the build source', () => {
+  it('takes the augment source of a file saved before it existed, and keeps its own once saved', () => {
+    expect(parseSettings({ championInfoSource: 'arammayhem' })).toMatchObject({
+      championInfoSource: 'arammayhem',
+      buildSource: 'arammayhem',
+    })
+    expect(parseSettings({ championInfoSource: 'arammayhem', buildSource: 'opgg' })).toMatchObject({
+      championInfoSource: 'arammayhem',
+      buildSource: 'opgg',
+    })
+    expect(parseSettings({})).toMatchObject({ buildSource: 'opgg' })
+  })
+})
+
 describe('settings store', () => {
   it('gives defaults when the file is missing or corrupt', async () => {
     expect(await createSettingsStore({ filePath }).load()).toEqual(DEFAULT_SETTINGS)
@@ -79,6 +93,7 @@ describe('settings store', () => {
       postGameAutoOpen: true,
       checkUpdatesOnStart: true,
       championInfoSource: 'opgg',
+      buildSource: 'opgg',
       opggCombos: false,
       debugMode: false,
       togetherThreshold: 3,
@@ -94,6 +109,11 @@ describe('settings store', () => {
       autoRunes: false,
       champSelectAutoOpen: true,
       augmentRecognition: false,
+      itemAdvice: false,
+      aiApiKey: '',
+      aiModel: 'gemini-3.5-flash-lite',
+      adviceMode: 'hold',
+      adviceKey: 'Tab',
       flashKey: 'D',
     })
     // Changing the spells by themselves is an opt-in: off until the player turns it on.

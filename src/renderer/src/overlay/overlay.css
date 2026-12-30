@@ -169,3 +169,88 @@ body,
   color: #ff6b6b;
   font-weight: 700;
 }
+
+/* The item advice: a narrow panel at the right edge. It starts to the right of the scoreboard's
+   augment columns (which end about 370 px from the right edge at 16:9) so it hides none of them. */
+.advice-panel {
+  position: absolute;
+  right: 14px;
+  top: 560px;
+  width: 340px;
+  box-sizing: border-box;
+  padding: 9px 11px;
+  border: 2px solid var(--gold);
+  border-radius: 10px;
+  background: var(--panel);
+  box-shadow: 0 0 14px rgba(230, 191, 90, 0.35);
+  color: #efe9da;
+}
+.advice-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 5px;
+  font-size: 13px;
+  color: #a9b6bd;
+}
+.advice-head b {
+  flex: none;
+  font-size: 14px;
+  color: var(--gold);
+}
+.advice-head span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.advice-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 5px 0;
+  border-top: 1px solid rgba(230, 191, 90, 0.2);
+}
+.advice-row img {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: 6px;
+  border: 1px solid #6b5a2a;
+}
+.advice-text {
+  min-width: 0;
+}
+.advice-name {
+  font-size: 15px;
+  font-weight: 700;
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.advice-reason {
+  margin-top: 1px;
+  font-size: 12.5px;
+  line-height: 1.2;
+  color: #cfd8dc;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.advice-note {
+  margin: 4px 0 0;
+  padding-top: 6px;
+  border-top: 1px solid rgba(230, 191, 90, 0.2);
+  font-size: 12.5px;
+  line-height: 1.3;
+  color: #cfd8dc;
+}
+.advice-price {
+  flex: none;
+  margin-left: auto;
+  font-size: 12.5px;
+  color: var(--gold);
+  white-space: nowrap;
+}

@@ -5,6 +5,8 @@ import { titleBarHeight } from '@shared/ui-scale.js'
 import { WINDOW_THEME } from '@shared/window-theme.js'
 import { registerIpc } from './ipc.js'
 import { handleAssetProtocol, registerAssetScheme } from './protocol.js'
+import { createAdviceKey } from './overlay/advice-key.js'
+import { createKeyWatcher } from './overlay/key-watcher.js'
 import { createOverlayWindow } from './overlay/window.js'
 import { createServices } from './services/index.js'
 import { createScreenCapture } from './vision/capture.js'
@@ -108,6 +110,13 @@ app.whenReady().then(async () => {
         : win.loadFile(join(import.meta.dirname, '../renderer/overlay.html')),
     overlay: services.overlay,
     augments: services.augments,
+    advice: services.itemAdvice,
+  })
+  const adviceKey = createAdviceKey({
+    watcher: createKeyWatcher(),
+    advice: services.itemAdvice,
+    settings: services.settings,
+    log: (message) => console.warn(message),
   })
   handleAssetProtocol(services)
   createWindow(services.settings.get().uiScale)
@@ -121,6 +130,8 @@ app.whenReady().then(async () => {
   app.on('will-quit', () => {
     services.connection.stop()
     services.augments.stop()
+    services.itemAdvice.stop()
+    adviceKey.stop()
     overlayWindow.close()
   })
   app.on('activate', () => {

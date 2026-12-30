@@ -15,14 +15,106 @@
  *   nameId?: string,
  *   alias?: string,
  *   gameModes?: string[],
+ *   price?: number,
+ *   final?: boolean,
+ *   text?: string,
+ *   antiHeal?: boolean,
+ *   tags?: string[],
  * }} GameDataEntry
  *   rarity: augments only; null for others such as event augments.
+ *   price, final, text: items only: the full price, whether it is a finished item that can be
+ *   bought (no component of anything, not a champion's own or an enchantment), and what it does
+ *   as plain text. antiHeal: it applies Grievous Wounds (reduces healing); tags: what it
+ *   builds into, from the client's categories (`armor pen`, `lifesteal`, …).
  *   nameId: augments only, the internal name (`ARAM_Quest_SteelYourHeart`).
  *   alias: champions only, Riot's champion key (`TahmKench`).
  *   gameModes: summoner spells only, the modes the spell can be picked in (`KIWI` is Mayhem).
  */
 
 const ASSET_PREFIX = '/lol-game-data/assets/'
+
+const MAX_ITEM_TEXT = 320
+
+/**
+ * Items that apply Grievous Wounds in every patch so far (Bramble Vest, Executioner's Calling,
+ * Oblivion Orb). The client names that effect in the player's language, so the name is learned from
+ * what these three share, and every item carrying the same keyword counts.
+ */
+const GRIEVOUS_ANCHORS = [3076, 3123, 3916]
+
+/**
+ * An item's description as plain text: the client marks it up with tags (`<stats>`, `<passive>`,
+ * `<br>`); paragraphs become " | ". Kept short for the AI prompt.
+ *
+ * @param {unknown} description
+ * @returns {string}
+ */
+export function plainText(description) {
+  if (typeof description !== 'string') return ''
+  const text = description
+    .replace(/(?:<br\s*\/?>\s*){2,}/gi, ' | ')
+    .replace(/<br\s*\/?>/gi, ' ')
+    .replace(/<[^>]*>/g, '')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&amp;/g, '&')
+    .replace(/\s+/g, ' ')
+    .replace(/(?:\s*\|\s*)+/g, ' | ')
+    .replace(/^ \| | \| $/g, '')
+    .trim()
+  return text.length > MAX_ITEM_TEXT ? `${text.slice(0, MAX_ITEM_TEXT - 1)}…` : text
+}
+
+/**
+ * How a champion plays, from the client's own data. The ratings run 0 to 3.
+ *
+ * @typedef {Object} ChampionProfile
+ * @property {string} alias  Riot's English champion key (`Soraka`), for models that know it better.
+ * @property {string[]} roles
+ * @property {string} attackType  `melee` or `ranged`.
+ * @property {string} damageType  `physical`, `magic` or `mixed`.
+ * @property {number} damage
+ * @property {number} durability
+ * @property {number} crowdControl
+ * @property {number} mobility
+ * @property {number} utility
+ */
+
+/**
+ * @typedef {Object} ItemFlags
+ * @property {boolean} antiHeal  Reduces healing (Grievous Wounds).
+ * @property {boolean} heals  Gives lifesteal or omnivamp.
+ * @property {boolean} armor
+ * @property {boolean} magicResist
+ */
+
+const DAMAGE_TYPES = /** @type {Record<string, string>} */ ({
+  kPhysical: 'physical',
+  kMagic: 'magic',
+  kMixed: 'mixed',
+})
+
+/**
+ * @param {any} json  A champion's file (`champions/<id>.json`).
+ * @returns {ChampionProfile | null}
+ */
+export function parseChampionProfile(json) {
+  if (!json || typeof json !== 'object') return null
+  const rating = (/** @type {unknown} */ n) => (Number.isFinite(Number(n)) ? Number(n) : 0)
+  const play = json.playstyleInfo ?? {}
+  return {
+    alias: '',
+    roles: Array.isArray(json.roles) ? json.roles.filter((r) => typeof r === 'string') : [],
+    attackType: json.tacticalInfo?.attackType === 'ranged' ? 'ranged' : 'melee',
+    damageType: DAMAGE_TYPES[json.tacticalInfo?.damageType] ?? 'mixed',
+    damage: rating(play.damage),
+    durability: rating(play.durability),
+    crowdControl: rating(play.crowdControl),
+    mobility: rating(play.mobility),
+    utility: rating(play.utility),
+  }
+}
 
 /** The client's augment rarities (`rarity` in cherry-augments.json). */
 const RARITIES = /** @type {Record<string, AugmentRarity>} */ ({
@@ -86,6 +178,8 @@ export function parseList(kind, json) {
   const map = new Map()
   const entries = spec.entries(json)
   if (!Array.isArray(entries)) return map
+  /** @type {Map<number, Set<string>>} */
+  const keywords = new Map()
   for (const raw of entries) {
     const id = Number(raw?.id)
     if (!Number.isInteger(id) || id <= 0) continue
@@ -111,11 +205,84 @@ export function parseList(kind, json) {
     } else if (kind === 'summoner-spell') {
       const modes = Array.isArray(raw.gameModes) ? raw.gameModes : []
       map.set(id, { name, iconPath, gameModes: modes.filter((m) => typeof m === 'string') })
+    } else if (kind === 'item') {
+      const price = Number(raw.priceTotal)
+      map.set(id, {
+        name,
+        iconPath,
+        price: Number.isFinite(price) ? price : 0,
+        text: plainText(raw.description),
+        tags: itemTags(raw.categories),
+        final:
+          raw.inStore === true &&
+          Array.isArray(raw.to) &&
+          raw.to.length === 0 &&
+          price >= 900 &&
+          id < 100000 &&
+          !raw.requiredChampion &&
+          raw.isEnchantment !== true,
+      })
+      keywords.set(id, itemKeywords(raw.description))
     } else {
       map.set(id, { name, iconPath })
     }
   }
+  if (kind === 'item') markAntiHeal(map, keywords)
   return map
+}
+
+const TAGS = /** @type {Record<string, string>} */ ({
+  Armor: 'armor',
+  SpellBlock: 'magic resist',
+  MagicResist: 'magic resist',
+  ArmorPenetration: 'armor pen',
+  MagicPenetration: 'magic pen',
+  Tenacity: 'tenacity',
+  LifeSteal: 'lifesteal',
+  SpellVamp: 'omnivamp',
+  Damage: 'AD',
+  SpellDamage: 'AP',
+  CriticalStrike: 'crit',
+  AttackSpeed: 'attack speed',
+  OnHit: 'on-hit',
+  Health: 'health',
+  Mana: 'mana',
+  AbilityHaste: 'ability haste',
+})
+
+/**
+ * What an item gives, from the client's own categories (they do not depend on the language).
+ *
+ * @param {unknown} categories
+ * @returns {string[]}
+ */
+function itemTags(categories) {
+  if (!Array.isArray(categories)) return []
+  return [...new Set(categories.map((c) => TAGS[c]).filter(Boolean))]
+}
+
+/** @param {unknown} description */
+function itemKeywords(description) {
+  const found =
+    typeof description === 'string' ? description.matchAll(/<keyword>([^<]+)<\/keyword>/g) : []
+  // "40%重伤" and "重伤" are the same effect: drop a leading number.
+  return new Set([...found].map((m) => m[1].replace(/^[\d.,%\s]+/, '').trim()))
+}
+
+/**
+ * Flags the items that carry the Grievous Wounds keyword.
+ *
+ * @param {Map<number, GameDataEntry>} map
+ * @param {Map<number, Set<string>>} keywords
+ */
+function markAntiHeal(map, keywords) {
+  const anchors = GRIEVOUS_ANCHORS.map((id) => keywords.get(id)).filter((set) => set !== undefined)
+  if (anchors.length === 0) return
+  const shared = [...anchors[0]].filter((word) => anchors.every((set) => set.has(word)))
+  if (shared.length !== 1) return
+  for (const [id, entry] of map) {
+    if (keywords.get(id)?.has(shared[0])) entry.antiHeal = true
+  }
 }
 
 /**
@@ -125,6 +292,8 @@ export function createGameDataService({ lcu }) {
   /** @type {Map<GameDataKind, Promise<Map<number, GameDataEntry>>>} */
   const lists = new Map()
   let generation = 0
+  /** @type {Map<number, Promise<ChampionProfile | null>>} */
+  const profiles = new Map()
 
   /**
    * @param {GameDataKind} kind
@@ -176,6 +345,149 @@ export function createGameDataService({ lcu }) {
       } catch {
         return {}
       }
+    },
+
+    /**
+     * The finished items that can be bought, with their price, in the client's language. Empty when
+     * the list is unavailable.
+     *
+     * @returns {Promise<{ id: number, name: string, price: number, text: string, antiHeal: boolean, tags: string[] }[]>}
+     */
+    async itemCatalog() {
+      try {
+        return [...(await list('item'))]
+          .filter(([, entry]) => entry.final && entry.name)
+          .map(([id, entry]) => ({
+            id,
+            name: entry.name,
+            price: entry.price ?? 0,
+            text: entry.text ?? '',
+            antiHeal: entry.antiHeal === true,
+            tags: entry.tags ?? [],
+          }))
+      } catch {
+        return []
+      }
+    },
+
+    /**
+     * What each of these items does, as plain text (any item, finished or not). Items without a
+     * description are left out. Empty when the list is unavailable.
+     *
+     * @param {number[]} ids
+     * @returns {Promise<Record<number, string>>}
+     */
+    async itemTexts(ids) {
+      try {
+        const map = await list('item')
+        /** @type {Record<number, string>} */
+        const out = {}
+        for (const id of ids) {
+          const text = map.get(id)?.text
+          if (text) out[id] = text
+        }
+        return out
+      } catch {
+        return {}
+      }
+    },
+
+    /**
+     * Which of these items reduce healing (Grievous Wounds), give lifesteal or omnivamp, armor or
+     * magic resist.
+     * Empty when the list is unavailable.
+     *
+     * @param {number[]} ids
+     * @returns {Promise<Record<number, ItemFlags>>}
+     */
+    async itemFlags(ids) {
+      try {
+        const map = await list('item')
+        /** @type {Record<number, ItemFlags>} */
+        const out = {}
+        for (const id of ids) {
+          const entry = map.get(id)
+          if (!entry) continue
+          const tags = entry.tags ?? []
+          out[id] = {
+            antiHeal: entry.antiHeal === true,
+            heals: tags.includes('lifesteal') || tags.includes('omnivamp'),
+            armor: tags.includes('armor'),
+            magicResist: tags.includes('magic resist'),
+          }
+        }
+        return out
+      } catch {
+        return {}
+      }
+    },
+
+    /**
+     * The client's language as a locale (`zh_CN`, `en_GB`), `en_US` when it cannot be read.
+     *
+     * @returns {Promise<string>}
+     */
+    async locale() {
+      try {
+        const locale = (await lcu.get('/riotclient/region-locale'))?.locale
+        return typeof locale === 'string' && /^[a-z]{2}_[A-Z]{2}$/.test(locale) ? locale : 'en_US'
+      } catch {
+        return 'en_US'
+      }
+    },
+
+    /**
+     * A champion's id from its name in the client's language, or null.
+     *
+     * @param {string} name
+     * @returns {Promise<number | null>}
+     */
+    async championId(name) {
+      try {
+        for (const [id, entry] of await list('champion')) if (entry.name === name) return id
+      } catch {
+        // the list is unavailable
+      }
+      return null
+    },
+
+    /**
+     * How each champion plays (damage type, roles, ratings), by champion name in the client's
+     * language. Champions that cannot be found or read are left out. Each is fetched once.
+     *
+     * @param {string[]} championNames
+     * @returns {Promise<Record<string, ChampionProfile>>}
+     */
+    async championProfiles(championNames) {
+      /** @type {Record<string, ChampionProfile>} */
+      const out = {}
+      try {
+        const map = await list('champion')
+        const idByName = new Map([...map].map(([id, entry]) => [entry.name, id]))
+        await Promise.all(
+          [...new Set(championNames)].map(async (name) => {
+            const id = idByName.get(name)
+            if (id === undefined) return
+            let pending = profiles.get(id)
+            if (!pending) {
+              const started = generation
+              pending = lcu.get(`${ASSET_PREFIX}v1/champions/${id}.json`).then(
+                (json) => parseChampionProfile(json),
+                () => {
+                  if (started === generation) profiles.delete(id)
+                  return null
+                },
+              )
+              profiles.set(id, pending)
+            }
+            const profile = await pending
+            if (profile) out[name] = { ...profile, alias: map.get(id)?.alias ?? '' }
+          }),
+        )
+      } catch {
+        // the champion list is unavailable: no profiles
+      }
+      return out
     },
 
     /**
@@ -249,6 +561,7 @@ export function createGameDataService({ lcu }) {
     reset() {
       generation++
       lists.clear()
+      profiles.clear()
     },
   }
 }

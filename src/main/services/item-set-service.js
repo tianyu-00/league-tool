@@ -163,13 +163,13 @@ export function createItemSetService({ lcu, gameData, stats, settings, mayhemBui
   async function run(championId, target, announce) {
     let build
     try {
-      // In ARAM: Mayhem the player may have chosen arammayhem.com as the data source.
+      // In ARAM: Mayhem the player may have chosen arammayhem.com as the build source.
       build =
         target.opgg === 'arena'
           ? await (
               arenaBuild ?? (async () => (await stats.opgg.getArenaChampion(championId)).build)
             )(championId)
-          : target.mayhem && mayhemBuild && settings.get().championInfoSource === 'arammayhem'
+          : target.mayhem && mayhemBuild && settings.get().buildSource === 'arammayhem'
             ? await mayhemBuild(championId)
             : await stats.opgg.getBuild(championId, {
                 mode: target.opgg,

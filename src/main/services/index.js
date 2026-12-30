@@ -30,6 +30,8 @@ import { createBenchService } from './bench-service.js'
 import { createBuildImportService } from './build-import-service.js'
 import { createMayhemService } from './mayhem-service.js'
 import { createOverlayService } from './overlay-service.js'
+import { createItemAdviceService } from './item-advice-service.js'
+import { createGeminiClient } from '../ai/gemini.js'
 import { createPlayerService } from './player-service.js'
 import { createReplayService } from './replay-service.js'
 import { createMatchRosterService } from './match-roster-service.js'
@@ -169,8 +171,8 @@ export async function createServices({
     stats,
     settings,
     mayhemBuild: async (championId) => {
-      const result = await mayhem.getMayhemChampion(championId, 'arammayhem')
-      if (!result.ok || !result.build) throw new Error('No build from arammayhem.com')
+      const result = await mayhem.getMayhemBuild(championId, 'arammayhem')
+      if (!result.ok) throw new Error('No build from arammayhem.com')
       return result.build
     },
   })
@@ -178,6 +180,33 @@ export async function createServices({
   createAutoAcceptService({ lcu, clientState, settings, debug })
   createAfterGameService({ lcu, clientState, settings, debug })
   createAutoQueueService({ lcu, clientState, settings, debug })
+  // Not traced: it asks every few seconds for the whole game, which would flood the debug log; the
+  // advice service tells the log what it asks and gets instead.
+  const itemAdvice = createItemAdviceService({
+    clientState,
+    live: createLiveClient(),
+    gameData,
+    ai: createGeminiClient({ fetchImpl: tracedFetch }),
+    // Mayhem's build comes from the site the player chose for builds (OP.GG's normal ARAM build if
+    // that site fails).
+    championBuild: async (request) => {
+      const label = (/** @type {string} */ source) =>
+        source === 'arammayhem' ? 'arammayhem.com' : 'OP.GG'
+      if (request.mode === 'mayhem') {
+        let result = await mayhem.getMayhemBuild(request.championId)
+        if (!result.ok && settings.get().buildSource === 'arammayhem') {
+          result = await mayhem.getMayhemBuild(request.championId, 'opgg')
+        }
+        return result.ok
+          ? { ok: true, build: result.build, source: label(result.source) }
+          : { ok: false }
+      }
+      const result = await mayhem.getChampionBuild(request)
+      return result.ok ? { ok: true, build: result.build, source: 'OP.GG' } : { ok: false }
+    },
+    settings,
+    debug,
+  })
   const matchRoster = createMatchRosterService({
     champSelect,
     postGame,
@@ -230,6 +259,7 @@ export async function createServices({
     matchHistory: createMatchHistoryService({ players, sgp, gameData }),
     mayhem,
     overlay,
+    itemAdvice,
     postGame,
     matchRoster,
     sample: createSampleService({ debugLog, postGame, matchRoster }),

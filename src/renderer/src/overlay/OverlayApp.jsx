@@ -31,6 +31,29 @@ function useOverlayState() {
   return state
 }
 
+/** @typedef {import('../../../main/services/item-advice-service.js').AdviceState} AdviceState */
+
+/** @returns {AdviceState | null} The item advice, kept current. */
+function useAdviceState() {
+  const [state, setState] = useState(/** @type {AdviceState | null} */ (null))
+  useEffect(() => {
+    let active = true
+    let pushed = false
+    const unsubscribe = window.overlayApi.onAdviceChange((next) => {
+      pushed = true
+      setState(/** @type {AdviceState} */ (next))
+    })
+    window.overlayApi.getAdvice().then((current) => {
+      if (active && !pushed) setState(/** @type {AdviceState} */ (current))
+    })
+    return () => {
+      active = false
+      unsubscribe()
+    }
+  }, [])
+  return state
+}
+
 /** The window's size, so the 1440 px design can be scaled to it. */
 function useWindowSize() {
   const [size, setSize] = useState({ width: window.innerWidth, height: window.innerHeight })
@@ -58,26 +81,30 @@ const chipClass = (/** @type {string | null} */ tag) =>
  * of. It is click-through and shows nothing the rest of the time.
  */
 export default function OverlayApp() {
-  const state = useOverlayState()
+  const overlay = useOverlayState()
+  const advice = useAdviceState()
   const { width, height } = useWindowSize()
-  if (!state?.visible) return null
+  const state = overlay?.visible ? overlay : null
+  if (!state && !advice?.visible) return null
 
   // Everything is laid out for 1440 px of height, then scaled to the window.
   const scale = height / DESIGN_HEIGHT
   const stageWidth = width / scale
-  const centres = cardCentres(
-    stageWidth,
-    DESIGN_HEIGHT,
-    state.cards.length,
-    state.game === 'arena' ? 'arena' : 'mayhem',
-  )
+  const centres = state
+    ? cardCentres(
+        stageWidth,
+        DESIGN_HEIGHT,
+        state.cards.length,
+        state.game === 'arena' ? 'arena' : 'mayhem',
+      )
+    : []
 
   return (
     <div
       className="stage"
       style={{ width: stageWidth, height: DESIGN_HEIGHT, transform: `scale(${scale})` }}
     >
-      {state.cards.map((card, i) => (
+      {state?.cards.map((card, i) => (
         <CardBox
           key={i}
           card={card}
@@ -87,7 +114,40 @@ export default function OverlayApp() {
           left={centres[i] - 212}
         />
       ))}
-      {state.combos.length > 0 && <ComboPanel state={state} />}
+      {state && state.combos.length > 0 && <ComboPanel state={state} />}
+      {advice?.visible && <AdvicePanel advice={advice} />}
+    </div>
+  )
+}
+
+/**
+ * The items the AI suggests to consider, at the right of the screen: icon, name, a short reason
+ * and the price, with the enemy summary and the player's gold on top and the model's short read of
+ * the game under the items.
+ *
+ * @param {{ advice: AdviceState }} props
+ */
+function AdvicePanel({ advice }) {
+  return (
+    <div className="advice-panel">
+      <div className="advice-head">
+        <b>{advice.labels.title}</b>
+        <span>
+          {advice.summary && `${advice.summary} · `}
+          {advice.labels.gold} {advice.gold}
+        </span>
+      </div>
+      {advice.items.map((item) => (
+        <div key={item.id} className="advice-row">
+          <img src={`lcu-asset://item/${item.id}`} alt="" />
+          <div className="advice-text">
+            <div className="advice-name">{item.name}</div>
+            <div className="advice-reason">{item.reason}</div>
+          </div>
+          <div className="advice-price">{item.price}g</div>
+        </div>
+      ))}
+      {advice.note && <p className="advice-note">{advice.note}</p>}
     </div>
   )
 }

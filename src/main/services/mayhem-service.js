@@ -24,8 +24,11 @@ import { StatsError, createAugmentMatcher, mapCombos, mapCommunityCombos } from 
  * @property {{ tier: number, rank: number, label?: string } | null} tier  Place in the Mayhem tier
  *   list; null when the champion is not listed or `unavailable` has `tier`. `label`: the source's
  *   own letter (arammayhem.com's `S+`), else the number is the label.
- * @property {'opgg' | 'arammayhem'} source  Which site the data is from (the player's choice).
- * @property {ChampionBuild | null} build  Normal ARAM build (Mayhem has none); null if unavailable.
+ * @property {'opgg' | 'arammayhem'} source  Which site the augments, tier and combos are from (the
+ *   player's choice).
+ * @property {'opgg' | 'arammayhem'} buildSource  Which site the build is from (the player's own
+ *   choice; OP.GG's is normal ARAM's, as Mayhem has none). Its summoner spells are always OP.GG's.
+ * @property {ChampionBuild | null} build  The build; null if unavailable.
  * @property {MayhemAugment[] | null} augments  Best first; null if unavailable.
  * @property {{ id: number, pickRate: number, tier?: number, label?: string }[] | null} [overall]
  *   arammayhem.com only: every augment's pick rate (and overall tier, when the site's list could be
@@ -80,7 +83,13 @@ function toErrorResult(error) {
  * @param {{
  *   stats: Pick<StatsClient, 'opgg' | 'arammayhem'>,
  *   gameData: Pick<GameDataService, 'augments' | 'champions' | 'augmentRarities' | 'spellsForMode'>,
- *   settings?: { get: () => { championInfoSource?: 'opgg' | 'arammayhem', opggCombos?: boolean } },
+ *   settings?: {
+ *     get: () => {
+ *       championInfoSource?: 'opgg' | 'arammayhem',
+ *       buildSource?: 'opgg' | 'arammayhem',
+ *       opggCombos?: boolean,
+ *     },
+ *   },
  * }} deps
  */
 export function createMayhemService({ stats, gameData, settings }) {
@@ -89,6 +98,61 @@ export function createMayhemService({ stats, gameData, settings }) {
     const source =
       asked === 'opgg' || asked === 'arammayhem' ? asked : settings?.get().championInfoSource
     return source === 'arammayhem' ? 'arammayhem' : 'opgg'
+  }
+
+  /** Which site the build comes from now: the player's choice (OP.GG by default). */
+  const buildSourceNow = () =>
+    settings?.get().buildSource === 'arammayhem' ? 'arammayhem' : 'opgg'
+
+  /**
+   * @param {ChampionBuild} build
+   * @param {number[]} spellIds
+   * @returns {ChampionBuild}
+   */
+  function withMayhemSpells(build, spellIds) {
+    // The build is normal ARAM data, which can recommend a spell Mayhem does not have (Exhaust):
+    // leave those out. If the client's spell list is unavailable, keep everything.
+    const playable = new Set(spellIds)
+    return playable.size === 0
+      ? build
+      : {
+          ...build,
+          summonerSpells: build.summonerSpells.filter((o) => o.ids.every((id) => playable.has(id))),
+        }
+  }
+
+  /**
+   * OP.GG's build for ARAM (Mayhem has none of its own).
+   *
+   * @param {number} id
+   * @returns {Promise<ChampionBuild>}
+   */
+  async function opggBuild(id) {
+    const [build, spellIds] = await Promise.allSettled([
+      attempt(() => stats.opgg.getBuild(id)),
+      gameData.spellsForMode(MAYHEM_GAME_MODE),
+    ])
+    if (build.status === 'rejected') throw build.reason
+    return withMayhemSpells(build.value, spellIds.status === 'fulfilled' ? spellIds.value : [])
+  }
+
+  /**
+   * The build from the chosen site. arammayhem.com has no summoner spells, so those come from
+   * OP.GG whenever they can be loaded.
+   *
+   * @param {number} id
+   * @param {'opgg' | 'arammayhem'} from
+   * @returns {Promise<ChampionBuild>}
+   */
+  async function buildFrom(id, from) {
+    if (from === 'opgg') return opggBuild(id)
+    const [site, spells] = await Promise.allSettled([fromArammayhem(id), opggBuild(id)])
+    const build = site.status === 'fulfilled' && site.value.ok ? site.value.build : null
+    if (!build) throw site.status === 'rejected' ? site.reason : new Error('No build')
+    return {
+      ...build,
+      summonerSpells: spells.status === 'fulfilled' ? spells.value.summonerSpells : [],
+    }
   }
 
   /**
@@ -317,10 +381,76 @@ export function createMayhemService({ stats, gameData, settings }) {
   /** Turns a synchronous throw (bad input) into a rejection, so allSettled sees it. */
   const attempt = (/** @type {() => Promise<any>} */ run) => Promise.resolve().then(run)
 
+  /**
+   * A champion with the augments, tier and combos from `source` and the build of the same site.
+   *
+   * @param {number} id
+   * @param {unknown} source
+   * @returns {Promise<Result<MayhemChampion>>}
+   */
+  async function championFrom(id, source) {
+    if (sourceNow(source) === 'arammayhem') {
+      try {
+        const own = await fromArammayhem(id)
+        return own.ok ? { ...own, buildSource: 'arammayhem' } : own
+      } catch (error) {
+        return toErrorResult(error)
+      }
+    }
+    const withCombos = settings?.get().opggCombos === true
+    const [build, augments, tiers, rarities, spellIds, combos] = await Promise.allSettled([
+      attempt(() => stats.opgg.getBuild(id)),
+      attempt(() => stats.opgg.getAugments(id)),
+      attempt(() => stats.opgg.getChampionTiers()),
+      gameData.augmentRarities(),
+      gameData.spellsForMode(MAYHEM_GAME_MODE),
+      // Only when the player asked for arammayhem.com's combos next to OP.GG's data.
+      withCombos ? attempt(() => combosWithNotes(id)) : Promise.resolve(null),
+    ])
+
+    /** @type {MayhemPart[]} */
+    const unavailable = []
+    const parts = /** @type {const} */ ([
+      ['build', build],
+      ['augments', augments],
+      ['tier', tiers],
+    ])
+    for (const [part, result] of parts) if (result.status === 'rejected') unavailable.push(part)
+    if (unavailable.length === parts.length) {
+      // Nothing loaded: report why instead of an empty page.
+      return toErrorResult(/** @type {PromiseRejectedResult} */ (build).reason)
+    }
+
+    const rarityOf = rarities.status === 'fulfilled' ? rarities.value : {}
+    const mayhemBuild =
+      build.status !== 'fulfilled'
+        ? null
+        : withMayhemSpells(build.value, spellIds.status === 'fulfilled' ? spellIds.value : [])
+    const listed =
+      tiers.status === 'fulfilled' ? tiers.value.find((t) => t.championId === id) : undefined
+    return {
+      ok: true,
+      championId: id,
+      source: 'opgg',
+      buildSource: 'opgg',
+      tier: listed ? { tier: listed.tier, rank: listed.rank } : null,
+      build: mayhemBuild,
+      augments:
+        augments.status === 'fulfilled'
+          ? augments.value.map((a) => ({ ...a, rarity: rarityOf[a.id] ?? null }))
+          : null,
+      // The combos are extra: OP.GG's own data still shows when they cannot be loaded.
+      combos: combos.status === 'fulfilled' ? combos.value : null,
+      unavailable:
+        withCombos && combos.status === 'rejected' ? [...unavailable, 'combos'] : unavailable,
+    }
+  }
+
   return {
     /**
      * @param {unknown} championId
-     * @param {unknown} [source]  `opgg` or `arammayhem`; the player's setting when not given.
+     * @param {unknown} [source]  `opgg` or `arammayhem`; the player's setting when not given. It
+     *   is the source of the augments, tier and combos; the build has a choice of its own.
      * @returns {Promise<Result<MayhemChampion>>}
      */
     async getMayhemChampion(championId, source) {
@@ -328,68 +458,39 @@ export function createMayhemService({ stats, gameData, settings }) {
         return { ok: false, error: { code: 'INVALID_INPUT', message: 'Invalid champion.' } }
       }
       const id = /** @type {number} */ (championId)
-      if (sourceNow(source) === 'arammayhem') {
-        try {
-          return await fromArammayhem(id)
-        } catch (error) {
-          return toErrorResult(error)
-        }
+      const result = await championFrom(id, source)
+      if (!result.ok) return result
+      const wanted = buildSourceNow()
+      if (wanted === 'opgg' && result.buildSource === 'opgg') return result
+      // The build has a source of its own: swap it in when it is not the one the page came with.
+      try {
+        return { ...result, buildSource: wanted, build: await buildFrom(id, wanted) }
+      } catch {
+        const unavailable = result.unavailable.includes('build')
+          ? result.unavailable
+          : [...result.unavailable, 'build']
+        return { ...result, buildSource: wanted, build: null, unavailable }
       }
-      const withCombos = settings?.get().opggCombos === true
-      const [build, augments, tiers, rarities, spellIds, combos] = await Promise.allSettled([
-        attempt(() => stats.opgg.getBuild(id)),
-        attempt(() => stats.opgg.getAugments(id)),
-        attempt(() => stats.opgg.getChampionTiers()),
-        gameData.augmentRarities(),
-        gameData.spellsForMode(MAYHEM_GAME_MODE),
-        // Only when the player asked for arammayhem.com's combos next to OP.GG's data.
-        withCombos ? attempt(() => combosWithNotes(id)) : Promise.resolve(null),
-      ])
+    },
 
-      /** @type {MayhemPart[]} */
-      const unavailable = []
-      const parts = /** @type {const} */ ([
-        ['build', build],
-        ['augments', augments],
-        ['tier', tiers],
-      ])
-      for (const [part, result] of parts) if (result.status === 'rejected') unavailable.push(part)
-      if (unavailable.length === parts.length) {
-        // Nothing loaded: report why instead of an empty page.
-        return toErrorResult(/** @type {PromiseRejectedResult} */ (build).reason)
+    /**
+     * Only the build, from a chosen site (the item set import and the item advice ask for their
+     * own). The summoner spells are OP.GG's either way.
+     *
+     * @param {unknown} championId
+     * @param {unknown} [source]  `opgg` or `arammayhem`; the player's choice when not given.
+     * @returns {Promise<Result<{ build: ChampionBuild, source: 'opgg' | 'arammayhem' }>>}
+     */
+    async getMayhemBuild(championId, source) {
+      if (!isChampionId(championId)) {
+        return { ok: false, error: { code: 'INVALID_INPUT', message: 'Invalid champion.' } }
       }
-
-      const rarityOf = rarities.status === 'fulfilled' ? rarities.value : {}
-      // The build is normal ARAM data, which can recommend a spell Mayhem does not have (Exhaust):
-      // leave those out. If the client's spell list is unavailable, keep everything.
-      const playable = new Set(spellIds.status === 'fulfilled' ? spellIds.value : [])
-      const mayhemBuild =
-        build.status !== 'fulfilled'
-          ? null
-          : playable.size === 0
-            ? build.value
-            : {
-                ...build.value,
-                summonerSpells: build.value.summonerSpells.filter((option) =>
-                  option.ids.every((id) => playable.has(id)),
-                ),
-              }
-      const listed =
-        tiers.status === 'fulfilled' ? tiers.value.find((t) => t.championId === id) : undefined
-      return {
-        ok: true,
-        championId: id,
-        source: 'opgg',
-        tier: listed ? { tier: listed.tier, rank: listed.rank } : null,
-        build: mayhemBuild,
-        augments:
-          augments.status === 'fulfilled'
-            ? augments.value.map((a) => ({ ...a, rarity: rarityOf[a.id] ?? null }))
-            : null,
-        // The combos are extra: OP.GG's own data still shows when they cannot be loaded.
-        combos: combos.status === 'fulfilled' ? combos.value : null,
-        unavailable:
-          withCombos && combos.status === 'rejected' ? [...unavailable, 'combos'] : unavailable,
+      const from = source === 'opgg' || source === 'arammayhem' ? source : buildSourceNow()
+      try {
+        const build = await buildFrom(/** @type {number} */ (championId), from)
+        return { ok: true, build, source: from }
+      } catch (error) {
+        return toErrorResult(error)
       }
     },
 

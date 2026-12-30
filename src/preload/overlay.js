@@ -17,4 +17,15 @@ contextBridge.exposeInMainWorld('overlayApi', {
     ipcRenderer.on('overlay:changed', listener)
     return () => ipcRenderer.removeListener('overlay:changed', listener)
   },
+  /** @returns {Promise<object>} The item advice showing now. */
+  getAdvice: () => ipcRenderer.invoke('advice:state'),
+  /**
+   * @param {(state: object) => void} callback
+   * @returns {() => void} unsubscribe
+   */
+  onAdviceChange(callback) {
+    const listener = (_event, state) => callback(state)
+    ipcRenderer.on('advice:changed', listener)
+    return () => ipcRenderer.removeListener('advice:changed', listener)
+  },
 })

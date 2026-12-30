@@ -4,7 +4,43 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/) (fix = patch, feature = minor, breaking = major).
 
-## [Unreleased]
+## [0.40.0] - 2026-12-30
+
+### Changed
+
+- Settings is split into tabs along the top (General, Lobby automation, Champion select, ARAM: Mayhem, AI item advice, About), with the options grouped under small headings. The page remembers the tab while the app is open.
+- The Automations menu in the title bar has a switch for AI item advice, under "In the game".
+
+### Added
+
+- Item advice (experimental, off by default): in a game, asks Google's Gemini model (your own API
+  key) which items to consider, from your gold, items and stats and what everyone owns (the Live
+  Client Data API, what the Tab scoreboard shows). Shows up to three with a short reason at the
+  right of the screen, only while you hold Tab (or another key you choose, e.g. Alt+I), or with
+  one press to show and another to hide, as you choose. Asks when items change (30 seconds
+  apart at least, never twice for the same picture), at most 40 times a game. Only champion and item names and numbers are sent.
+  Settings has a Test connection button for the key and model. The model gets what each item does
+  in the current patch, how each champion plays (damage type, roles, ratings), and its last
+  suggestions and what changed since (purchases, kills, gold), so it goes by this patch's items
+  and re-judges the list as the game moves. It first states what the enemy team and the game call
+  for (healing, tanks, one damage type, crowd control, burst) and then picks items that counter
+  it. For that it gets counts for the enemy team (tanks, damage types, armor and magic resist
+  items, lifesteal), tags on each item (armor pen, magic pen, tenacity, reduces healing, …) and
+  whether your team already has an item that reduces healing. It rates the enemy's healing
+  (none, some, heavy) and, when it is some or heavy and your team has no such item, names the
+  one that suits your champion, which then always makes the list. The model's own short read of the game (what the enemy
+  team calls for and why) is shown under the items. The model
+  writes its reasons and that message in the language of your League client, and the panel's own
+  words (title, gold) are translated for Chinese, Japanese and Korean. It also gets the popular builds for your champion (for Mayhem from the site chosen for builds, OP.GG's
+  for other modes) (core builds, boots, late
+  picks, with how often they are played and won), so it knows what your champion usually buys.
+  Picks are ranked by how well they fit your
+  own champion and its role, and an off-role item only comes up when the game clearly calls for it.
+- ARAM: Mayhem build source: the build (items and skill order) has its own source setting, apart
+  from the augments, tiers and combos, so you can take arammayhem.com's build with OP.GG's augments
+  (or the other way round). It is used on Champion info, for the item set import and for the AI
+  item advice. Summoner spells always come from OP.GG (arammayhem.com has none). A settings file
+  from before takes the old single choice for both.
 
 ## [0.39.1] - 2026-12-28
 

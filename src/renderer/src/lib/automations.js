@@ -4,7 +4,7 @@
  * row to this list. All are off until the player turns them on. The list is in the order a match
  * goes, and each automation names the moment it acts in (`group`, one of `AUTOMATION_GROUPS`).
  *
- * @typedef {{ key: 'autoAcceptMatch' | 'autoHonor' | 'autoPlayAgain' | 'autoStartMatch' | 'mayhemAutoItems' | 'mayhemAutoSpells' | 'autoRunes' | 'augmentRecognition', label: string, note: string, group: string }} Automation
+ * @typedef {{ key: 'autoAcceptMatch' | 'autoHonor' | 'autoPlayAgain' | 'autoStartMatch' | 'mayhemAutoItems' | 'mayhemAutoSpells' | 'autoRunes' | 'augmentRecognition' | 'itemAdvice', label: string, note: string, group: string }} Automation
  */
 
 /** When an automation acts, in the order a match goes. */
@@ -40,6 +40,12 @@ export const AUTOMATIONS = [
     key: 'augmentRecognition',
     label: 'Augment overlay',
     note: 'Shows augment tiers over the cards in ARAM: Mayhem. The first time, it downloads about 20 MB.',
+    group: 'In the game',
+  },
+  {
+    key: 'itemAdvice',
+    label: 'AI item advice',
+    note: 'Suggests items during the game with Gemini. Needs your API key (Settings, AI item advice).',
     group: 'In the game',
   },
   {

@@ -117,7 +117,7 @@ describe('importItemSet', () => {
           get: () => ({
             itemSetDiversify: true,
             mayhemChatNote: chatNote,
-            championInfoSource: source,
+            buildSource: source,
           }),
         },
       }),

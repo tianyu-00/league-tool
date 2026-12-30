@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { createGameDataService, parseList } from './game-data-service.js'
+import { createGameDataService, parseList, plainText } from './game-data-service.js'
 
 // Shapes as the live client serves them (docs/lcu.md); names in the client's language.
 const ITEMS = [
@@ -41,6 +41,41 @@ const SPELLS = [
   { id: 54, name: '占位', iconPath: null },
 ]
 
+describe('the item catalog', () => {
+  const entry = (id, extra) => ({
+    id,
+    name: `item${id}`,
+    priceTotal: 3000,
+    inStore: true,
+    to: [],
+    ...extra,
+  })
+  const raw = [
+    entry(3084),
+    entry(3010, { to: [3003] }), // a component
+    entry(1001, { priceTotal: 300 }), // too cheap to be a finished item
+    entry(223084), // an Arena copy
+    entry(3500, { requiredChampion: 'Viego' }),
+    entry(3501, { inStore: false }),
+    entry(3502, { isEnchantment: true }),
+    entry(3111, { priceTotal: 1100 }), // boots
+  ]
+
+  it('lists the finished items that can be bought, and nothing else', async () => {
+    const lcu = { get: vi.fn(async () => raw) }
+    const catalog = await createGameDataService({ lcu }).itemCatalog()
+    expect(catalog.map((i) => i.id)).toEqual([3084, 3111])
+    expect(catalog[1]).toEqual({
+      id: 3111,
+      name: 'item3111',
+      price: 1100,
+      text: '',
+      antiHeal: false,
+      tags: [],
+    })
+  })
+})
+
 describe('parseList', () => {
   it('maps ids to names and icon paths, dropping bad ids and paths outside game data', () => {
     const items = parseList('item', ITEMS)
@@ -48,6 +83,10 @@ describe('parseList', () => {
     expect(items.get(1001)).toEqual({
       name: '鞋子',
       iconPath: '/lol-game-data/assets/ASSETS/Items/Icons2D/1001_Boots.png',
+      price: 0,
+      text: '',
+      tags: [],
+      final: false,
     })
     expect(items.get(2003)?.iconPath).toBeNull()
     expect(items.get(2004)?.iconPath).toBeNull()
@@ -125,5 +164,91 @@ describe('game data service', () => {
     gameData.reset()
     await gameData.iconPath('item', 1001)
     expect(lcu.get).toHaveBeenCalledTimes(4)
+  })
+})
+
+describe('what items do, and how champions play (for the AI advice)', () => {
+  it('turns the item markup into plain text', () => {
+    const raw =
+      '<mainText><stats><attention>900</attention>HP<br><attention>100%</attention>regen</stats><br><br><passive>Eat</passive> deals <physicalDamage>70</physicalDamage> &amp; more.</mainText>'
+    expect(plainText(raw)).toBe('900HP 100%regen | Eat deals 70 & more.')
+    expect(plainText(undefined)).toBe('')
+    expect(plainText('x'.repeat(500))).toHaveLength(320)
+  })
+
+  it('reads a champion by name, once, and skips one that cannot be read', async () => {
+    const files = {
+      '/lol-game-data/assets/v1/champion-summary.json': [
+        { id: 238, name: 'Zed', alias: 'Zed' },
+        { id: 98, name: 'Shen', alias: 'Shen' },
+      ],
+      '/lol-game-data/assets/v1/champions/238.json': {
+        roles: ['assassin'],
+        tacticalInfo: { damageType: 'kPhysical', attackType: 'melee' },
+        playstyleInfo: { damage: 3, durability: 1, crowdControl: 1, mobility: 3, utility: 0 },
+      },
+    }
+    const lcu = {
+      get: vi.fn(async (path) => {
+        if (!(path in files)) throw new Error('404')
+        return files[path]
+      }),
+    }
+    const gameData = createGameDataService({ lcu })
+    const names = ['Zed', 'Zed', 'Shen', 'Nobody']
+    const first = await gameData.championProfiles(names)
+    expect(first).toEqual({
+      Zed: {
+        alias: 'Zed',
+        roles: ['assassin'],
+        attackType: 'melee',
+        damageType: 'physical',
+        damage: 3,
+        durability: 1,
+        crowdControl: 1,
+        mobility: 3,
+        utility: 0,
+      },
+    })
+    const calls = lcu.get.mock.calls.length
+    await gameData.championProfiles(['Zed'])
+    expect(lcu.get.mock.calls.length).toBe(calls) // Zed was kept
+  })
+})
+
+describe('items that reduce healing', () => {
+  const kw = (word) => `<mainText><keyword>${word}</keyword></mainText>`
+  const raw = [
+    { id: 3076, name: 'Bramble', description: kw('40%重伤') },
+    { id: 3123, name: 'Calling', description: kw('重伤') },
+    { id: 3916, name: 'Orb', description: kw('重伤') },
+    { id: 3075, name: 'Thornmail', description: kw('重伤'), categories: ['Armor'] },
+    { id: 3072, name: 'Thirster', description: kw('别的'), categories: ['Damage', 'LifeSteal'] },
+  ]
+  it('learns the keyword from the anchor items, and flags lifesteal from the categories', async () => {
+    const flags = await createGameDataService({ lcu: { get: async () => raw } }).itemFlags([
+      3075, 3072, 4242,
+    ])
+    expect(flags).toEqual({
+      3075: { antiHeal: true, heals: false, armor: true, magicResist: false },
+      3072: { antiHeal: false, heals: true, armor: false, magicResist: false },
+    })
+  })
+
+  it('flags nothing when the anchors are missing', async () => {
+    const lcu = { get: async () => raw.slice(3) }
+    expect(await createGameDataService({ lcu }).itemFlags([3075])).toEqual({
+      3075: { antiHeal: false, heals: false, armor: true, magicResist: false },
+    })
+  })
+})
+
+describe('the client language', () => {
+  const locale = (answer) =>
+    createGameDataService({ lcu: { get: vi.fn(async () => answer) } }).locale()
+  it('is the client locale, or en_US when it cannot be read', async () => {
+    expect(await locale({ locale: 'zh_CN' })).toBe('zh_CN')
+    expect(await locale({ locale: 'nonsense' })).toBe('en_US')
+    expect(await locale(null)).toBe('en_US')
   })
 })

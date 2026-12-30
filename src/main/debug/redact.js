@@ -12,6 +12,8 @@ const SECRET_KEY = /token|jwt|password|passwd|secret|authorization|cookie|creden
 // A token written out as text, whatever key it is under (or none: the League client pushes its
 // session token as a bare string). A JWT is three dot-separated parts that start `eyJ`.
 const JWT = /eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]*/g
+// A Google API key written out as text (they start `AIza`).
+const GOOGLE_KEY = /AIza[A-Za-z0-9_-]{20,}/g
 const BEARER = /\bBearer\s+[A-Za-z0-9._~+/=-]{8,}/gi
 
 // An address (a request path or an event's uri) whose data is never kept: it is a credential.
@@ -33,7 +35,10 @@ export const MAX_DATA_CHARS = 20_000
 export function redact(value, depth = 0) {
   if (value === null || value === undefined) return value
   if (typeof value === 'string') {
-    const text = value.replace(JWT, '[hidden]').replace(BEARER, 'Bearer [hidden]')
+    const text = value
+      .replace(JWT, '[hidden]')
+      .replace(GOOGLE_KEY, '[hidden]')
+      .replace(BEARER, 'Bearer [hidden]')
     return text.length > MAX_STRING
       ? `${text.slice(0, MAX_STRING)}… (+${text.length - MAX_STRING} characters)`
       : text

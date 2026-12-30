@@ -87,8 +87,6 @@ describe('parseList', () => {
       text: '',
       tags: [],
       final: false,
-      to: [],
-      part: false,
     })
     expect(items.get(2003)?.iconPath).toBeNull()
     expect(items.get(2004)?.iconPath).toBeNull()

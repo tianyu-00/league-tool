@@ -188,40 +188,6 @@ describe('the item advice', () => {
     expect(t.ai.generateJson).toHaveBeenCalledTimes(1) // it never comes: ask anyway
   })
 
-  it('puts affordable starters first on the first purchase, and only then', async () => {
-    const catalog = [
-      ...CATALOG,
-      { id: 1036, name: 'Long Sword', price: 350, part: true, to: [3084] },
-      { id: 1038, name: 'B. F. Sword', price: 1300, part: true, to: [3084] },
-    ]
-    const answer = {
-      ok: true,
-      data: {
-        summary: 's',
-        analysis: 'a',
-        starters: [
-          { id: 1036, reason: 'builds to it' },
-          { id: 1038, reason: 'too dear' },
-        ],
-        items: [{ id: 3075, reason: 'armor' }],
-      },
-    }
-    const t = setup({ answer, catalog })
-    t.own([]) // nothing bought yet
-    t.service.setHeld(true)
-    await t.service.tick()
-    t.wait(7000)
-    await t.service.tick()
-    // 1130 gold: the 1300 part is out of reach
-    expect(t.service.get().items.map((i) => i.id)).toEqual([1036, 3075])
-    // with a finished item owned, starters are ignored
-    const u = setup({ answer, catalog })
-    await u.service.tick()
-    u.wait(7000)
-    await u.service.tick()
-    expect(u.service.get().items.map((i) => i.id)).toEqual([3075])
-  })
-
   it('asks again when someone buys, but not in a burst of purchases', async () => {
     const t = setup()
     await t.service.tick()
@@ -492,53 +458,19 @@ describe('what can be bought in the mode', () => {
   const items = [
     { id: 3026, name: 'Guardian Angel', price: 3200 },
     { id: 3031, name: 'Infinity Edge', price: 3500 },
-    { id: 1036, name: 'Long Sword', price: 350, part: true, to: [3031] },
-    { id: 1038, name: 'B. F. Sword', price: 1300, part: true, to: [3026] },
     { id: 9999, name: 'New Item', price: 3000 },
   ]
   const maps = new Map([
     [3026, new Set([11])], // not on the Howling Abyss
     [3031, new Set([11, 12])],
-    [1036, new Set([11, 12])],
-    [1038, new Set([11, 12])],
   ])
 
-  it('drops items not sold on the mode’s map, and parts that only build into them', () => {
-    const ids = catalogFor(items, maps, 'KIWI').map((i) => i.id)
-    expect(ids).toEqual([3031, 1036, 9999]) // an item the data does not know is kept
+  it('drops items not sold on the mode’s map, and keeps ones the data does not know', () => {
+    expect(catalogFor(items, maps, 'KIWI').map((i) => i.id)).toEqual([3031, 9999])
     expect(catalogFor(items, maps, 'CLASSIC').map((i) => i.id)).toContain(3026)
   })
 
   it('keeps everything when the data is unavailable', () => {
     expect(catalogFor(items, null, 'KIWI')).toEqual(items)
-  })
-
-  it('lists parts in the prompt only for the first purchase, with what they build into', () => {
-    const me = (owned) => ({
-      champion: 'Janna',
-      side: 'mine',
-      isMe: true,
-      level: 1,
-      kills: 0,
-      deaths: 0,
-      assists: 0,
-      isDead: false,
-      items: owned,
-    })
-    const base = { mode: 'KIWI', time: 30, stats: {}, gold: 1400 }
-    const names = { 3031: 'Infinity Edge' }
-    const first = buildPrompt(
-      { ...base, players: [me([])] },
-      catalogFor(items, maps, 'KIWI'),
-      names,
-    )
-    expect(first).toContain('Components and starters')
-    expect(first).toContain('1036 Long Sword 350 -> Infinity Edge')
-    const later = buildPrompt(
-      { ...base, players: [me([3031])] },
-      catalogFor(items, maps, 'KIWI'),
-      names,
-    )
-    expect(later).not.toContain('Components and starters')
   })
 })

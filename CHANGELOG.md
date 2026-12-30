@@ -9,7 +9,6 @@ All notable changes to this project are documented here. The format follows
 ### Fixed
 
 - Item advice no longer suggests items that are not sold in the game mode (Guardian Angel in ARAM: Mayhem, for example): the list of items is checked against which maps each item is sold on (Riot’s public Data Dragon).
-- Item advice leads with starters and components you can afford (with the finished item each builds into) on your first purchase, then suggests finished items even if you cannot afford them yet.
 - Item advice waits (a few seconds) for your champion’s details when the client has not loaded them yet; asked too early, the model could mistake your role (a support got fighter items at the start of a game).
 
 ## [0.41.0] - 2026-12-30

@@ -221,8 +221,6 @@ export function parseList(kind, json) {
           id < 100000 &&
           !raw.requiredChampion &&
           raw.isEnchantment !== true,
-        to: Array.isArray(raw.to) ? raw.to.filter((n) => typeof n === 'number') : [],
-        part: isPart(raw, price, id),
       })
       keywords.set(id, itemKeywords(raw.description))
     } else {
@@ -231,25 +229,6 @@ export function parseList(kind, json) {
   }
   if (kind === 'item') markAntiHeal(map, keywords)
   return map
-}
-
-/**
- * A starter or a component that is worth buying on its way to a finished item: a piece that builds
- * into something (300 to 1600 gold), or a lane starter such as Doran's.
- *
- * @param {any} raw
- * @param {number} price
- * @param {number} id
- */
-function isPart(raw, price, id) {
-  if (raw.inStore !== true || raw.requiredChampion || raw.isEnchantment === true || id >= 100000) {
-    return false
-  }
-  const categories = Array.isArray(raw.categories) ? raw.categories : []
-  if (categories.includes('Consumable') || categories.includes('Trinket')) return false
-  const builds = Array.isArray(raw.to) && raw.to.length > 0
-  const starter = categories.includes('Lane') && price >= 400 && price <= 500
-  return (builds && price >= 300 && price <= 1600) || starter
 }
 
 const TAGS = /** @type {Record<string, string>} */ ({
@@ -369,16 +348,16 @@ export function createGameDataService({ lcu }) {
     },
 
     /**
-     * The finished items that can be bought, with their price (and the starters and components that build into them), in the client's language. Empty when
+     * The finished items that can be bought, with their price in the client's language. Empty when
      * the list is unavailable.
      *
-     * @returns {Promise<{ id: number, name: string, price: number, text: string, antiHeal: boolean, tags: string[], part?: boolean, to?: number[] }[]>}
+     * @returns {Promise<{ id: number, name: string, price: number, text: string, antiHeal: boolean, tags: string[] }[]>}
      */
     async itemCatalog() {
       try {
         const all = await list('item')
         return [...all]
-          .filter(([, entry]) => (entry.final || entry.part) && entry.name)
+          .filter(([, entry]) => entry.final && entry.name)
           .map(([id, entry]) => ({
             id,
             name: entry.name,
@@ -386,10 +365,6 @@ export function createGameDataService({ lcu }) {
             text: entry.text ?? '',
             antiHeal: entry.antiHeal === true,
             tags: entry.tags ?? [],
-            // A starter or component, with the finished items it builds into.
-            ...(entry.final
-              ? {}
-              : { part: true, to: (entry.to ?? []).filter((t) => all.get(t)?.final) }),
           }))
       } catch {
         return []

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { createAdviceKey } from './advice-key.js'
 
-function setup({ key = 'Tab', mode = 'hold' } = {}) {
+function setup({ key = 'Tab', mode = 'hold', atStart = false } = {}) {
   let active = false
   let current = key
   const adviceListeners = []
@@ -26,7 +26,7 @@ function setup({ key = 'Tab', mode = 'hold' } = {}) {
     watcher,
     advice,
     settings: {
-      get: () => ({ adviceKey: current, adviceMode: mode }),
+      get: () => ({ adviceKey: current, adviceMode: mode, adviceAtStart: atStart }),
       onChange: (fn) => (settingsListeners.push(fn), () => {}),
     },
     log,
@@ -80,6 +80,22 @@ describe('the item advice key', () => {
     expect(t.advice.setHeld).toHaveBeenLastCalledWith(true)
     t.callbacks[0](true)
     expect(t.advice.setHeld).toHaveBeenLastCalledWith(false)
+  })
+
+  it('shows on its own at game start until the key is pressed once', () => {
+    for (const mode of ['hold', 'press']) {
+      const t = setup({ mode, atStart: true })
+      t.setActive(true)
+      expect(t.advice.setHeld).toHaveBeenLastCalledWith(true)
+      t.callbacks[0](false) // nothing happens until a press
+      expect(t.advice.setHeld).toHaveBeenLastCalledWith(true)
+      t.callbacks[0](true)
+      expect(t.advice.setHeld).toHaveBeenLastCalledWith(mode === 'hold') // hold: shown while down
+      t.callbacks[0](false)
+      expect(t.advice.setHeld).toHaveBeenLastCalledWith(false)
+      t.callbacks[0](true) // then it behaves as usual
+      expect(t.advice.setHeld).toHaveBeenLastCalledWith(true)
+    }
   })
 
   it('says so when it does not know the key', () => {

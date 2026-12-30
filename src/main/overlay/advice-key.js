@@ -18,6 +18,8 @@ export function createAdviceKey({ watcher, advice, settings, log = () => {} }) {
   let watching = null
   // The `press` mode: whether a press has turned the advice on.
   let toggled = false
+  // Shown on its own since the game started, until the key is used once.
+  let pinned = false
   /** @type {(() => void) | null} */
   let stopWatching = null
 
@@ -28,11 +30,12 @@ export function createAdviceKey({ watcher, advice, settings, log = () => {} }) {
   }
 
   function sync() {
-    const { adviceKey, adviceMode } = settings.get()
+    const { adviceKey, adviceMode, adviceAtStart } = settings.get()
     const wanted = advice.get().active ? `${adviceMode}:${adviceKey}` : null
     if (wanted === watching) return
     stop()
     toggled = false
+    pinned = false
     advice.setHeld(false)
     if (!wanted) return
     const codes = parseKeys(adviceKey)
@@ -42,6 +45,13 @@ export function createAdviceKey({ watcher, advice, settings, log = () => {} }) {
     }
     watching = wanted
     stopWatching = watcher.start(codes, (down) => {
+      if (pinned) {
+        // The first press ends the on-its-own display; it is held while the key stays down.
+        if (!down) return
+        pinned = false
+        toggled = false
+        return advice.setHeld(adviceMode === 'hold')
+      }
       if (adviceMode === 'hold') return advice.setHeld(down)
       // A press counts when the key goes down; letting go changes nothing.
       if (down) {
@@ -49,6 +59,11 @@ export function createAdviceKey({ watcher, advice, settings, log = () => {} }) {
         advice.setHeld(toggled)
       }
     })
+    if (adviceAtStart) {
+      pinned = true
+      toggled = true
+      advice.setHeld(true)
+    }
   }
   advice.onChange(sync)
   settings.onChange(sync)

@@ -44,7 +44,7 @@ catalog; unknown, repeated and already owned items are dropped, so the model can
 
 The panel is shown in the overlay window at the right edge, only while the player holds a key, or
 in the `press` mode between one press and the next (`Tab` by default, the scoreboard's key; a name like `Alt`, `Z`, `F3` or a combination like `Alt+I`
-can be set). A global shortcut cannot see a key being released and would take Tab from the game, so
+can be set). With the setting "Show at game start" the panel also appears on its own when a game starts (once there is advice) and stays until the key is used once. A global shortcut cannot see a key being released and would take Tab from the game, so
 `src/main/overlay/key-watcher.js` runs a small hidden PowerShell process that asks Windows
 (`GetAsyncKeyState`) whether just the chosen keys are down, about 80 times a second, only while the advice
 is working. No other key is read and nothing is recorded; the game keeps the key. It is a list of options with short

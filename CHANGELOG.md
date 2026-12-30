@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/) (fix = patch, feature = minor, breaking = major).
 
+## [0.41.0] - 2026-12-30
+
+### Added
+
+- Item advice: a "Show at game start" setting (off by default) shows the advice on its own when a game starts, until you use the show key once.
+
 ## [0.40.0] - 2026-12-30
 
 ### Changed

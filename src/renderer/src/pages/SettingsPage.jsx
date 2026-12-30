@@ -81,6 +81,7 @@ export default function SettingsPage({ settings, onSave, savedAt }) {
   const [aiModel, setAiModel] = useState(settings.aiModel)
   const [adviceKey, setAdviceKey] = useState(settings.adviceKey)
   const [adviceMode, setAdviceMode] = useState(settings.adviceMode)
+  const [adviceAtStart, setAdviceAtStart] = useState(settings.adviceAtStart)
   const [flashKey, setFlashKey] = useState(settings.flashKey)
   const [source, setSource] = useState(settings.championInfoSource)
   const [buildSource, setBuildSource] = useState(settings.buildSource)
@@ -126,6 +127,7 @@ export default function SettingsPage({ settings, onSave, savedAt }) {
     aiModel.trim() !== settings.aiModel ||
     adviceKey.trim() !== settings.adviceKey ||
     adviceMode !== settings.adviceMode ||
+    adviceAtStart !== settings.adviceAtStart ||
     flashKey !== settings.flashKey ||
     source !== settings.championInfoSource ||
     buildSource !== settings.buildSource ||
@@ -162,6 +164,7 @@ export default function SettingsPage({ settings, onSave, savedAt }) {
       aiModel: aiModel.trim(),
       adviceKey: adviceKey.trim(),
       adviceMode,
+      adviceAtStart,
       flashKey,
       championInfoSource: source,
       buildSource,
@@ -202,6 +205,7 @@ export default function SettingsPage({ settings, onSave, savedAt }) {
     aiModel.trim(),
     adviceKey.trim(),
     adviceMode,
+    adviceAtStart,
     flashKey,
     source,
     buildSource,
@@ -825,6 +829,23 @@ export default function SettingsPage({ settings, onSave, savedAt }) {
                       <option value="hold">I hold the key</option>
                       <option value="press">I press the key</option>
                     </select>
+                  </SettingRow>
+                  <SettingRow
+                    id="advice-at-start"
+                    title="Show at game start"
+                    description="Shows the advice on its own when a game starts, until you press the show key once."
+                    sub
+                  >
+                    <label className="flex items-center gap-3 text-sm text-fg-muted sm:justify-end">
+                      <input
+                        id="advice-at-start"
+                        type="checkbox"
+                        role="switch"
+                        checked={adviceAtStart}
+                        onChange={(e) => setAdviceAtStart(e.target.checked)}
+                      />
+                      {adviceAtStart ? 'On' : 'Off'}
+                    </label>
                   </SettingRow>
                   <SettingRow
                     title="Connection"

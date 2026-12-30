@@ -66,6 +66,8 @@ import { parseKeys } from '../overlay/keys.js'
  * @property {string} aiModel  The Gemini model to ask.
  * @property {'hold' | 'press'} adviceMode  The advice shows while the key is held (`hold`), or the
  *   key shows and hides it with each press (`press`).
+ * @property {boolean} adviceAtStart  Show the advice on its own when a game starts, until the
+ *   player uses the show key once.
  * @property {string} adviceKey  The key to hold to see the item advice in a game (`Tab`, the
  *   scoreboard's key, by default; `Alt+I` style combinations work).
  * @property {'keep' | 'D' | 'F'} flashKey  Which key Flash goes on when the app sets the
@@ -106,6 +108,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   aiApiKey: '',
   aiModel: 'gemini-3.5-flash-lite',
   adviceMode: 'hold',
+  adviceAtStart: false,
   adviceKey: 'Tab',
   flashKey: 'keep',
 })
@@ -155,6 +158,7 @@ const fields = {
     .trim()
     .regex(/^[\w.-]{1,80}$/),
   adviceMode: z.enum(['hold', 'press']),
+  adviceAtStart: z.boolean(),
   adviceKey: z
     .string()
     .trim()

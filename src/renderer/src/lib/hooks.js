@@ -36,6 +36,7 @@ import { appendEntries } from './log.js'
  * @property {string} aiApiKey
  * @property {string} aiModel
  * @property {'hold' | 'press'} adviceMode
+ * @property {boolean} adviceAtStart
  * @property {string} adviceKey
  * @property {'keep' | 'D' | 'F'} flashKey
  */

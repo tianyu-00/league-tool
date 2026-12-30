@@ -36,8 +36,8 @@ const BUILD_MODES = /** @type {Record<string, string>} */ ({
 /** The map each mode is played on (Data Dragon's map ids): Howling Abyss and Summoner's Rift. */
 const MAP_IDS = /** @type {Record<string, number>} */ ({ KIWI: 12, ARAM: 12, CLASSIC: 11, URF: 11 })
 
-/** Starters and components are offered only while the player cannot afford much more than them. */
-const PARTS_BELOW_GOLD = 3000
+/** How many times to wait for the player's champion profile before asking without it. */
+const PROFILE_TRIES = 5
 
 /**
  * Keeps what can be bought in this mode. `maps` is Data Dragon's list of the maps each item is sold
@@ -88,7 +88,7 @@ const systemFor = (language) =>
     'You help a League of Legends player decide which items to consider buying next.',
     "You get the game mode, the time, the player's gold, items and stats, their team and the enemy team (each champion with a short profile: roles, melee or ranged, main damage type, and ratings from 0 to 3) with the items everyone owns, what the items on the board do, and a catalog of buyable finished items with what each one does in this patch.",
     `Suggest ${MAX_ITEMS} items from the catalog (2 only if fewer than ${MAX_ITEMS} make sense), by id, best first. Never suggest an item the player already owns or an id that is not in the catalog. Go by what the catalog says each item does, not by what you remember of it.`,
-    'The catalog may also list starters and components ("Components" section, each with the finished items it builds into). When the player cannot yet afford a finished item, suggest what to buy now with the gold they have: a component or starter they can afford that builds toward the finished item that fits best, with that item named in the reason, and a finished item once they can afford it. Never suggest a component the player cannot afford, and early in the game (little gold, no items) lead with affordable starters and components.',
+    'The catalog may also have a "Components and starters" section (each with the finished items it builds into). It is there only while the player has no finished item yet, for their first purchase: then fill "starters" with one or two starters or components from that section that the player can afford now and that fit their champion, naming the finished item each builds toward in the reason, and put finished items to work toward in "items", even ones they cannot afford yet. Without that section leave "starters" empty and suggest finished items freely, whether or not the player can afford them yet.',
     "Think about what the enemy team deals (physical, magic, true damage), healing and shields, crowd control, who is ahead, what the player's champion needs, and what the player can afford now or soon.",
     'You may also get your previous suggestions and what changed since. Judge the game again from scratch: keep a previous pick only if it is still among the best now, and replace any that the changes make less useful (items the enemies or the player bought, kills, gold). The list should follow the game, so do not repeat it out of habit.',
     'Everything is for the player\'s own champion (the "Me" line). Judge how well each item fits that champion: its role (marksman, mage, assassin, fighter, tank, enchanter or other support), its damage type, what it scales with and how it plays. Any champion can build an off-role item when the game calls for it, and some roles overlap (a support can be an enchanter or a tank), so this is a ranking, not a ban: put the items that fit the champion best first, and suggest an off-role item only when the situation makes it clearly better than the items that fit.',
@@ -105,12 +105,20 @@ const systemFor = (language) =>
 
 const SCHEMA = {
   type: 'OBJECT',
-  propertyOrdering: ['healing', 'antiHealItemId', 'analysis', 'summary', 'items'],
+  propertyOrdering: ['healing', 'antiHealItemId', 'analysis', 'summary', 'starters', 'items'],
   properties: {
     healing: { type: 'STRING', format: 'enum', enum: ['none', 'some', 'heavy'] },
     antiHealItemId: { type: 'INTEGER' },
     analysis: { type: 'STRING' },
     summary: { type: 'STRING' },
+    starters: {
+      type: 'ARRAY',
+      items: {
+        type: 'OBJECT',
+        properties: { id: { type: 'INTEGER' }, reason: { type: 'STRING' } },
+        required: ['id', 'reason'],
+      },
+    },
     items: {
       type: 'ARRAY',
       items: {
@@ -120,7 +128,7 @@ const SCHEMA = {
       },
     },
   },
-  required: ['healing', 'antiHealItemId', 'analysis', 'summary', 'items'],
+  required: ['healing', 'antiHealItemId', 'analysis', 'summary', 'starters', 'items'],
 }
 
 const answerSchema = z.object({
@@ -128,6 +136,7 @@ const answerSchema = z.object({
   healing: z.string().catch(''),
   analysis: z.string().catch(''),
   summary: z.string().catch(''),
+  starters: z.array(z.object({ id: z.number().int(), reason: z.string().catch('') })).catch([]),
   items: z.array(z.object({ id: z.number().int(), reason: z.string().catch('') })).catch([]),
 })
 
@@ -206,6 +215,7 @@ export function createItemAdviceService({
   let askedSignature = ''
   let lastCall = 0
   let calls = 0
+  let profileTries = 0
   let blocked = false // the key was refused: wait for the settings to change
   /** @type {{ id: number, name: string, price: number, text?: string, antiHeal?: boolean, tags?: string[], part?: boolean, to?: number[] }[] | null} */
   let catalog = null
@@ -227,6 +237,7 @@ export function createItemAdviceService({
     askedSignature = ''
     lastCall = 0
     calls = 0
+    profileTries = 0
     blocked = false
   }
 
@@ -280,6 +291,16 @@ export function createItemAdviceService({
         gameData.itemFlags(board),
         gameData.championProfiles(snapshot.players.map((p) => p.champion)),
       ])
+      // Without the player's own champion profile the model can mistake its role (it only has a
+      // translated name): the client is probably still loading, so try again shortly.
+      const self = snapshot.players.find((p) => p.isMe)
+      if (self && !profiles[self.champion] && profileTries++ < PROFILE_TRIES) {
+        debug('Item advice: waiting for the champion profile', { tries: profileTries })
+        askedSignature = ''
+        lastCall = 0
+        calls--
+        return
+      }
       buildLines ??= await popularBuild(snapshot, names)
       const changes = previousSnapshot ? describeChanges(previousSnapshot, snapshot, names) : []
       const prompt = buildPrompt(snapshot, catalog, names, {
@@ -312,7 +333,15 @@ export function createItemAdviceService({
       const byId = new Map(catalog.map((item) => [item.id, item]))
       const seen = new Set()
       const items = []
-      for (const pick of answer.items) {
+      // The first purchase: affordable starters or components come first.
+      const firstPurchase = ![...mine].some((id) => byId.get(id) && !byId.get(id)?.part)
+      const starters = (firstPurchase ? answer.starters : [])
+        .filter((pick) => {
+          const item = byId.get(pick.id)
+          return item?.part && item.price <= snapshot.gold
+        })
+        .slice(0, 2)
+      for (const pick of [...starters, ...answer.items]) {
         const item = byId.get(pick.id)
         if (!item || mine.has(item.id) || seen.has(item.id)) continue
         if (item.part && item.price > snapshot.gold) continue // a part the player cannot buy now
@@ -574,8 +603,10 @@ export function buildPrompt(
     .map(([key, value]) => `${key} ${value}`)
     .join(', ')
   const inCatalog = new Set(catalog.map((item) => item.id))
-  // Starters and components, only while the player cannot afford much more than them.
-  const parts = snapshot.gold < PARTS_BELOW_GOLD ? catalog.filter((item) => item.part) : []
+  // Starters and components, only for the first purchase (the player has no finished item yet).
+  const finals = new Set(catalog.filter((item) => !item.part).map((item) => item.id))
+  const first = !me?.items.some((id) => finals.has(id))
+  const parts = first ? catalog.filter((item) => item.part) : []
   // Who already reduces healing, and who has lifesteal or omnivamp (from the items on the board).
   const who = (
     /** @type {(p: import('../live/snapshot.js').LivePlayer) => boolean} */ keep,

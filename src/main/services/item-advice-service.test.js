@@ -24,7 +24,7 @@ const player = (championName, team, riotId, itemIDs) => ({
   scores: { kills: 1, deaths: 2, assists: 3 },
   items: itemIDs.map((itemID) => ({ itemID, consumable: false })),
 })
-const game = (enemyItems = [3142]) => ({
+const game = (enemyItems = [3142], mine = [3084]) => ({
   activePlayer: {
     currentGold: 1130,
     riotId: 'Me#1',
@@ -32,13 +32,19 @@ const game = (enemyItems = [3142]) => ({
     championStats: { armor: 80 },
   },
   allPlayers: [
-    player('Alistar', 'ORDER', 'Me#1', [3084]),
+    player('Alistar', 'ORDER', 'Me#1', mine),
     player('Zed', 'CHAOS', 'Foe#1', enemyItems),
   ],
   gameData: { gameMode: 'KIWI', gameTime: 600 },
 })
 
-function setup({ answer, settings: overrides = {}, catalog = CATALOG, flags = {} } = {}) {
+function setup({
+  answer,
+  settings: overrides = {},
+  catalog = CATALOG,
+  flags = {},
+  profiles = true,
+} = {}) {
   let time = 1_000_000
   let phase = 'InProgress'
   let current = { itemAdvice: true, aiApiKey: 'AIzaKEY', aiModel: 'm', ...overrides }
@@ -92,18 +98,36 @@ function setup({ answer, settings: overrides = {}, catalog = CATALOG, flags = {}
         3142: { antiHeal: false, heals: true, armor: false, magicResist: false },
         ...flags,
       }),
-      championProfiles: async () => ({
-        Zed: {
-          roles: ['assassin'],
-          attackType: 'melee',
-          damageType: 'physical',
-          damage: 3,
-          durability: 1,
-          crowdControl: 1,
-          mobility: 3,
-          utility: 0,
-        },
-      }),
+      championProfiles: async (names = []) =>
+        !profiles
+          ? {}
+          : {
+              ...Object.fromEntries(
+                names.map((name) => [
+                  name,
+                  {
+                    roles: ['support'],
+                    attackType: 'ranged',
+                    damageType: 'magic',
+                    damage: 1,
+                    durability: 1,
+                    crowdControl: 2,
+                    mobility: 1,
+                    utility: 3,
+                  },
+                ]),
+              ),
+              Zed: {
+                roles: ['assassin'],
+                attackType: 'melee',
+                damageType: 'physical',
+                damage: 3,
+                durability: 1,
+                crowdControl: 1,
+                mobility: 3,
+                utility: 0,
+              },
+            },
     },
     ai,
     championBuild,
@@ -117,6 +141,7 @@ function setup({ answer, settings: overrides = {}, catalog = CATALOG, flags = {}
     championBuild,
     wait: (ms) => (time += ms),
     buy: (items) => (board = game(items)),
+    own: (items) => (board = game([3142], items)),
     setPhase(next) {
       phase = next
       for (const fn of clientListeners) fn()
@@ -151,6 +176,50 @@ describe('the item advice', () => {
     // the owned item, the unknown id and the repeat are dropped
     expect(state.items.map((i) => i.id)).toEqual([3075, 3111])
     expect(state.items[0]).toMatchObject({ name: '荆棘之甲', reason: 'armor vs AD', price: 2700 })
+  })
+
+  it('waits for the player’s champion profile instead of asking without it', async () => {
+    const t = setup({ profiles: false })
+    await t.service.tick()
+    t.wait(7000)
+    for (let i = 0; i < 5; i++) await t.service.tick()
+    expect(t.ai.generateJson).not.toHaveBeenCalled() // the client may still be loading
+    await t.service.tick()
+    expect(t.ai.generateJson).toHaveBeenCalledTimes(1) // it never comes: ask anyway
+  })
+
+  it('puts affordable starters first on the first purchase, and only then', async () => {
+    const catalog = [
+      ...CATALOG,
+      { id: 1036, name: 'Long Sword', price: 350, part: true, to: [3084] },
+      { id: 1038, name: 'B. F. Sword', price: 1300, part: true, to: [3084] },
+    ]
+    const answer = {
+      ok: true,
+      data: {
+        summary: 's',
+        analysis: 'a',
+        starters: [
+          { id: 1036, reason: 'builds to it' },
+          { id: 1038, reason: 'too dear' },
+        ],
+        items: [{ id: 3075, reason: 'armor' }],
+      },
+    }
+    const t = setup({ answer, catalog })
+    t.own([]) // nothing bought yet
+    t.service.setHeld(true)
+    await t.service.tick()
+    t.wait(7000)
+    await t.service.tick()
+    // 1130 gold: the 1300 part is out of reach
+    expect(t.service.get().items.map((i) => i.id)).toEqual([1036, 3075])
+    // with a finished item owned, starters are ignored
+    const u = setup({ answer, catalog })
+    await u.service.tick()
+    u.wait(7000)
+    await u.service.tick()
+    expect(u.service.get().items.map((i) => i.id)).toEqual([3075])
   })
 
   it('asks again when someone buys, but not in a burst of purchases', async () => {
@@ -444,14 +513,32 @@ describe('what can be bought in the mode', () => {
     expect(catalogFor(items, null, 'KIWI')).toEqual(items)
   })
 
-  it('lists parts in the prompt only while the gold is short, with what they build into', () => {
-    const base = { mode: 'KIWI', time: 30, stats: {}, players: [] }
-    const cheap = buildPrompt({ ...base, gold: 1400 }, catalogFor(items, maps, 'KIWI'), {
-      3031: 'Infinity Edge',
+  it('lists parts in the prompt only for the first purchase, with what they build into', () => {
+    const me = (owned) => ({
+      champion: 'Janna',
+      side: 'mine',
+      isMe: true,
+      level: 1,
+      kills: 0,
+      deaths: 0,
+      assists: 0,
+      isDead: false,
+      items: owned,
     })
-    expect(cheap).toContain('Components and starters')
-    expect(cheap).toContain('1036 Long Sword 350 -> Infinity Edge')
-    const rich = buildPrompt({ ...base, gold: 4000 }, catalogFor(items, maps, 'KIWI'), {})
-    expect(rich).not.toContain('Components and starters')
+    const base = { mode: 'KIWI', time: 30, stats: {}, gold: 1400 }
+    const names = { 3031: 'Infinity Edge' }
+    const first = buildPrompt(
+      { ...base, players: [me([])] },
+      catalogFor(items, maps, 'KIWI'),
+      names,
+    )
+    expect(first).toContain('Components and starters')
+    expect(first).toContain('1036 Long Sword 350 -> Infinity Edge')
+    const later = buildPrompt(
+      { ...base, players: [me([3031])] },
+      catalogFor(items, maps, 'KIWI'),
+      names,
+    )
+    expect(later).not.toContain('Components and starters')
   })
 })
